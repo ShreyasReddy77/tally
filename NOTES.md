@@ -17,3 +17,9 @@ Running log: what was tried, what worked, what did not.
   The one miss (dev-002) is a name: label "S-Ovaltine 50%", read "S-Ovaltine". Latency per call 7-84 s
   (`data/cache/calls.jsonl`); total tokens exceed prompt + completion, so the model spends thinking tokens.
   The same command again took 1.7 s with no new line in the call log (all cache hits).
+- Code review fixes: label minus signs were dropped everywhere (dev-021 has a line "Discount BCA 15%" at
+  "-Rp 34,363"), cents were cut not rounded (dev-077 tax "Rp 5272.73"), accented letters were dropped from
+  names. All three now have tests. The prompt gained the rounding and minus-sign lines, so the real run was
+  repeated: **gemini-3.8-flash: 4/5 fully correct**, the same dev-002 name miss. Google answered **503 Service
+  Unavailable** on 3 of the 8 calls this took; each re-run resumed from the cache. Retry on 503 belongs in the
+  runner (#4). Latency this time 32-114 s per call (last 5 lines of `data/cache/calls.jsonl`).

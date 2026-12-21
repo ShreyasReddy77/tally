@@ -8,24 +8,25 @@ from typing import Any, Literal
 import httpx
 import pyarrow.parquet as pq
 
+from tally import DATA_DIR
 from tally.receipt import LineItem, Receipt, ReceiptFields
 
 type Split = Literal["dev", "test"]
 
-CORD_DIR = Path(__file__).resolve().parents[2] / "data" / "cord"
+CORD_DIR = DATA_DIR / "cord"
 REVISION = "7f0115a4b758a71d6473b8d085751692da2fef98"
 # Only dev is listed: the test file is never downloaded before the freeze (T1).
 SPLIT_FILES = {"dev": "data/validation-00000-of-00001-cc3c5779fe22e8ca.parquet"}
 DOWNLOAD_TIMEOUT_SECONDS = 600
 
-_CENTS = re.compile(r"[.,]\d{2}$")  # "8000.00": thousands groups have 3 digits, so 2 after the mark are cents
+_CENTS = re.compile(r"[.,](\d{2})$")  # "8000.00": thousands groups have 3 digits, so 2 after the mark are cents
 
 
-def load_split(split: Split, data_dir: Path = CORD_DIR) -> list[Receipt]:
+def load_split(split: Split) -> list[Receipt]:
     """Every receipt of the split with its label, in file order; ids are "dev-000" and so on."""
     if split not in SPLIT_FILES:
         raise ValueError(f"The {split} split is sealed until the freeze (CODING_STANDARDS T1-T2).")
-    path = data_dir / f"{split}.parquet"
+    path = CORD_DIR / f"{split}.parquet"
     if not path.exists():
         _download(SPLIT_FILES[split], path)
     rows = pq.read_table(path, columns=["image", "ground_truth"]).to_pylist()
@@ -56,7 +57,7 @@ def _label(ground_truth: str) -> ReceiptFields:
         subtotal=_number(sub_total.get("subtotal_price")),
         tax=_number(sub_total.get("tax_price")),
         service_charge=_number(sub_total.get("service_price")),
-        discount=_number(sub_total.get("discount_price")),
+        discount=_positive(_number(sub_total.get("discount_price"))),
         total=_number(parse.get("total", {}).get("total_price")),
     )
 
@@ -71,11 +72,20 @@ def _line_item(item: dict[str, Any]) -> LineItem:
 
 
 def _number(text: str | None) -> int | None:
-    """The whole number in a label string: "Rp. 99.000" -> 99000, "8000.00" -> 8000, "2 x" -> 2, "-5,000" -> 5000.
+    """The whole number in a label string: "Rp. 99.000" -> 99000, "-Rp 34,363" -> -34363, "2 x" -> 2.
 
-    A discount's minus sign is dropped: the validation rules subtract the discount themselves.
+    Cents round to the nearest Rupiah: "5272.73" -> 5273.
     """
     if text is None:
         return None
-    digits = re.sub(r"\D", "", _CENTS.sub("", text))
-    return int(digits) if digits else None
+    cents = _CENTS.search(text)
+    digits = re.sub(r"\D", "", text[: cents.start()] if cents else text)
+    if not digits:
+        return None
+    rounded = int(digits) + (1 if cents and int(cents.group(1)) >= 50 else 0)
+    return -rounded if text.lstrip().startswith("-") else rounded
+
+
+def _positive(amount: int | None) -> int | None:
+    """Labels print a discount either way ("-5,000" or "5,000"); Tally keeps it positive and subtracts it."""
+    return None if amount is None else abs(amount)

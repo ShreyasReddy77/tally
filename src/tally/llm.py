@@ -16,7 +16,9 @@ from pathlib import Path
 import httpx
 from pydantic import BaseModel
 
-CACHE_DIR = Path(__file__).resolve().parents[2] / "data" / "cache"
+from tally import DATA_DIR
+
+CACHE_DIR = DATA_DIR / "cache"
 REQUEST_TIMEOUT_SECONDS = 120
 
 
@@ -93,10 +95,13 @@ def _call_provider(model: str, body: dict[str, object], request_hash: str, cache
     reply = response.json()
 
     CACHE_DIR.mkdir(parents=True, exist_ok=True)
-    cached.write_text(
+    # The raw answer is cached even if it fails the shape: it is what the model said, and a re-run costs no quota.
+    partial = cached.with_suffix(".part")
+    partial.write_text(
         json.dumps({"model": model, "answer": reply["choices"][0]["message"]["content"], "usage": reply["usage"]}),
         encoding="utf-8",
     )
+    partial.replace(cached)  # a crash mid-write never leaves a cut-off cache file
     log_line = {"request_hash": request_hash, "model": model, "latency_seconds": latency_seconds, **reply["usage"]}
     with (CACHE_DIR / "calls.jsonl").open("a", encoding="utf-8") as log:
         log.write(json.dumps(log_line) + "\n")

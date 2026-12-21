@@ -25,6 +25,8 @@ def test_text_matches_after_normalising() -> None:
     assert mismatches(read, label) == []
     misread = fields([LineItem(name="Ovaltine", quantity=1, price=20_000)])
     assert mismatches(misread, label) != []
+    accent = fields([LineItem(name="Café Latte", quantity=1, price=20_000)])
+    assert mismatches(fields([LineItem(name="Caf Latte", quantity=1, price=20_000)]), accent) != []
 
 
 def test_line_items_match_as_multiset() -> None:

@@ -33,8 +33,9 @@ Short versions of portfolio decisions D65-D67 (`C:\My-Portfolio\DECISIONS.md` ha
 - **Chosen:** CORD loaded from one pinned parquet with `httpx` + `pyarrow` (the test file is never listed, so it
   cannot be downloaded); every model through its OpenAI-compatible chat endpoint with `httpx`; the answer held to
   the pydantic `ReceiptFields` schema via `response_format`; cache = one JSON file per request hash in
-  `data/cache/`. Text matches on letters and digits only, lower case. Label strings like "Rp. 99.000" and
-  "8000.00" become whole Rupiah; a discount's minus sign is dropped.
+  `data/cache/`. Text matches on letters and digits only (any script), case-folded. Label strings like
+  "Rp. 99.000" become whole Rupiah; cents round ("5272.73" -> 5273); a minus sign is kept on line items (a
+  discount line) and dropped on the discount field, which is always positive. A malformed answer stays cached.
 - **Given up:** the `datasets` library (many dependencies), provider SDKs (two code paths), a SQLite cache (hard
   to read and to save back in Actions), retry in the gateway (a failed call stops the run; the re-run resumes from
   the cache; the runner in #4 decides on retry).
