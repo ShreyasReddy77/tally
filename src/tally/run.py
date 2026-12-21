@@ -34,6 +34,8 @@ def main() -> None:
     RUNS_DIR.mkdir(exist_ok=True)
     partial = path.with_suffix(".part")
     partial.write_text("".join(lines), encoding="utf-8")
+    if path.exists():  # another run of the same command finished first
+        sys.exit(f"{path} was saved by another run meanwhile; this run's records are in {partial}.")
     partial.replace(path)  # a run cut short leaves no saved records, only the cache to resume from
     sys.stdout.write(f"saved {len(lines)} records to {path}\n")
 

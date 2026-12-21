@@ -1,3 +1,4 @@
+import pytest
 from conftest import FakeProvider
 
 from tally.check import check_receipt
@@ -93,4 +94,34 @@ def test_reader_answer_off_shape_sends_receipt_to_review(provider: FakeProvider)
     assert verdict.readings[NEMOTRON_READER] is None
     assert verdict.fields == GOOD
     assert set(verdict.confidence.values()) == {0.75}
+    assert verdict.outcome == "review queue"
+
+
+def test_total_that_does_not_add_up_makes_the_summary_doubtful(provider: FakeProvider) -> None:
+    # 29,000 subtotal + 2,900 tax is 31,900, but both readers read a total of 39,100.
+    wrong_total = GOOD.model_copy(update={"total": 39_100})
+    provider.answers = {GEMINI_READER: answer(wrong_total), NEMOTRON_READER: answer(wrong_total)}
+
+    verdict = check_receipt(IMAGE)
+
+    summary = ["subtotal", "tax", "service_charge", "discount", "total"]
+    assert verdict.doubtful == {name: ["failed sum"] for name in summary}
+    assert verdict.confidence["line_items"] == 1.0
+
+
+def test_items_sum_stands_in_for_a_missing_subtotal(provider: FakeProvider) -> None:
+    no_subtotal = GOOD.model_copy(update={"subtotal": None})
+    provider.answers = {GEMINI_READER: answer(no_subtotal), NEMOTRON_READER: answer(no_subtotal)}
+
+    assert check_receipt(IMAGE).outcome == "auto-approve"
+
+
+@pytest.mark.parametrize("total", [0, None])
+def test_zero_or_missing_total_is_malformed(provider: FakeProvider, total: int | None) -> None:
+    empty = ReceiptFields(line_items=[], subtotal=None, tax=0, service_charge=None, discount=None, total=total)
+    provider.answers = {GEMINI_READER: answer(empty), NEMOTRON_READER: answer(empty)}
+
+    verdict = check_receipt(IMAGE)
+
+    assert verdict.doubtful["total"] == ["malformed"]
     assert verdict.outcome == "review queue"

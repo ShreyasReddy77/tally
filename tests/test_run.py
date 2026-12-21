@@ -16,3 +16,10 @@ def test_run_refuses_to_overwrite_saved_records(tmp_path: Path, monkeypatch: pyt
         run.main()
 
     assert saved.read_text(encoding="utf-8") == '{"receipt_id": "dev-000"}\n'
+
+
+def test_run_refuses_the_test_split_before_the_freeze(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(sys, "argv", ["tally.run", "test", "--limit", "1"])
+
+    with pytest.raises(ValueError, match="sealed until the freeze"):
+        run.main()

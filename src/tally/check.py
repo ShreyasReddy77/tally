@@ -10,7 +10,7 @@ from tally.receipt import FIELD_NAMES, DoubtReason, FieldName, Outcome, ReceiptF
 from tally.rules import broken_rules
 from tally.scoring import mismatches
 
-THRESHOLD = 1.0  # until the full dev run picks it by the written rule (#4)
+THRESHOLD = 1.0  # shortcut: fixed for the pilot, pick it by the written rule after the full dev run (#4)
 # (the readers agreed, the sums pass) -> confidence. No majority or malformed is 0. Plan: learn/plans/slice-02.md.
 CONFIDENCE = {(True, True): 1.0, (False, True): 0.75, (True, False): 0.5, (False, False): 0.25}
 
@@ -22,16 +22,15 @@ def check_receipt(image: bytes) -> Verdict:
     if disagreeing:
         readings[FLASH_LITE] = _read(FLASH_LITE, image)
 
-    answers = [reading for reading in readings.values() if reading is not None]
+    usable = [reading for reading in readings.values() if reading is not None]
     values: dict[FieldName, object] = {}
     no_majority: set[FieldName] = set()
     for name in FIELD_NAMES:
-        # The first answer another one agrees with: reader 1 where both readers agree, else the vote's majority.
-        majority = next((a for a in answers if any(_same(name, a, b) for b in answers if b is not a)), None)
+        majority = _majority(name, usable)
         if majority is None:
             no_majority.add(name)
-            # No two answers agree: keep the first reader that answered; no answer at all leaves the field empty.
-            majority = answers[0] if answers else None
+            # No two readings agree: keep the first usable one; none at all leaves the field empty.
+            majority = usable[0] if usable else None
         values[name] = getattr(majority, name) if majority else ([] if name == "line_items" else None)
     fields = ReceiptFields.model_validate(values)
 
@@ -58,7 +57,15 @@ def _disagreeing(first: ReceiptFields | None, second: ReceiptFields | None) -> s
     return {mismatch.field for mismatch in mismatches(first, second)}
 
 
-def _same(name: FieldName, first: ReceiptFields, second: ReceiptFields) -> bool:
+def _majority(name: FieldName, readings: list[ReceiptFields]) -> ReceiptFields | None:
+    """The first reading another one agrees with on this field: reader 1 where both readers agree, else the vote's."""
+    for reading in readings:
+        if any(_agree_on(name, reading, other) for other in readings if other is not reading):
+            return reading
+    return None
+
+
+def _agree_on(name: FieldName, first: ReceiptFields, second: ReceiptFields) -> bool:
     return all(mismatch.field != name for mismatch in mismatches(first, second))
 
 

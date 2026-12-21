@@ -19,16 +19,16 @@ class Mismatch(BaseModel):
     """One scored field where a reading differs from the label (or from another reading)."""
 
     field: FieldName
-    failure: Literal["wrong", "missed", "extra"]  # an amount is wrong; a line item is missed or extra
+    kind: Literal["wrong", "missed", "extra"]  # an amount is wrong; a line item is missed or extra
     detail: str
 
     @property
-    def kind(self) -> str:
+    def failure_type(self) -> str:
         """The failure type it is counted under, such as "total wrong" or "line_items missed"."""
-        return f"{self.field} {self.failure}"
+        return f"{self.field} {self.kind}"
 
     def __str__(self) -> str:
-        return f"{self.kind}: {self.detail}"
+        return f"{self.failure_type}: {self.detail}"
 
 
 class CurvePoint(BaseModel):
@@ -49,7 +49,7 @@ class Report(BaseModel):
     accept_all: int  # baseline: Tally's fields, every receipt approved
     one_reader_no_checks: int  # baseline: reader 1's fields, every receipt approved
     curve: list[CurvePoint]  # one point per receipt score that occurs, strictest first
-    failures: dict[str, int]  # Tally's mismatches counted by kind
+    failures: dict[str, int]  # Tally's mismatches counted by failure type
     mismatches: dict[str, list[Mismatch]]  # receipt id -> Tally's mismatches, for reading every failure (M4)
 
 
@@ -64,7 +64,7 @@ def mismatches(read: ReceiptFields, label: ReceiptFields) -> list[Mismatch]:
     for amount in AMOUNT_FIELDS:
         read_value, label_value = getattr(read, amount), getattr(label, amount)
         if read_value != label_value:
-            found.append(Mismatch(field=amount, failure="wrong", detail=f"read {read_value}, label {label_value}"))
+            found.append(Mismatch(field=amount, kind="wrong", detail=f"read {read_value}, label {label_value}"))
 
     read_items, label_items = _item_counts(read.line_items), _item_counts(label.line_items)
     names = {_key(item): item.name for item in read.line_items + label.line_items}
@@ -72,11 +72,11 @@ def mismatches(read: ReceiptFields, label: ReceiptFields) -> list[Mismatch]:
         ("missed", label_items - read_items),
         ("extra", read_items - label_items),
     )
-    for failure, difference in differences:
+    for kind, difference in differences:
         for key, count in difference.items():
             _, quantity, price = key
             detail = f"{names[key]} x{quantity} = {price}"
-            found += [Mismatch(field="line_items", failure=failure, detail=detail)] * count
+            found += [Mismatch(field="line_items", kind=kind, detail=detail)] * count
     return found
 
 
@@ -102,7 +102,7 @@ def score_run(records: list[EvalRecord], labels: dict[str, ReceiptFields]) -> Re
         accept_all=len(correct),
         one_reader_no_checks=reader_correct(GEMINI_READER),
         curve=[approved_point(score) for score in sorted({record.verdict.score for record in records}, reverse=True)],
-        failures=dict(Counter(mismatch.kind for wrong in found.values() for mismatch in wrong).most_common()),
+        failures=dict(Counter(mismatch.failure_type for wrong in found.values() for mismatch in wrong).most_common()),
         mismatches={receipt_id: wrong for receipt_id, wrong in found.items() if wrong},
     )
 

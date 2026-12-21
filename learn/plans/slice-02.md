@@ -17,7 +17,7 @@ flowchart LR
     V --> RU
     RU --> VD["Verdict: fields, confidence per field,<br/>doubtful fields + reason, outcome"]
     VD --> REC["runs/dev-30.jsonl<br/>python -m tally.run dev --limit 30"]
-    REC --> SC["score_run(records, labels)<br/>python -m tally.score runs/dev-30.jsonl"]
+    REC --> SC["score_run(records, labels)<br/>python -m tally.score dev runs/dev-30.jsonl"]
 ```
 
 | Part | Option | Good | Bad | Chosen? |

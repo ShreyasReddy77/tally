@@ -1,7 +1,7 @@
 """The validation rules: arithmetic and well-formedness checks that make fields doubtful with no label to hand.
 
 Part of the frozen setup (T2). Rules: item prices sum to the subtotal (when printed); the subtotal (or the items'
-sum) + tax + service - discount = total; summary amounts are not negative; a total is printed; every item has a price.
+sum) + tax + service - discount = total; summary amounts are not negative; a positive total is printed; every item has a price.
 """
 
 from tally.receipt import AMOUNT_FIELDS, DoubtReason, FieldName, ReceiptFields
@@ -20,7 +20,7 @@ def broken_rules(fields: ReceiptFields) -> dict[FieldName, list[DoubtReason]]:
         value = getattr(fields, amount)
         if value is not None and value < 0:
             doubt((amount,), "malformed")
-    if fields.total is None:
+    if fields.total is None or fields.total <= 0:
         doubt(("total",), "malformed")
 
     prices = [item.price for item in fields.line_items if item.price is not None]

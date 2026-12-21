@@ -39,11 +39,12 @@ OPENROUTER = Provider("https://openrouter.ai/api/v1", "OPENROUTER_API_KEY")
 
 # Only models with a free tier, keyed by the provider's model id. MODELS.md says where each limit comes from.
 FREE_MODELS = {
-    # shortcut: 10 req/min is a guess until the pilot reads the real limit (#3), then set it from MODELS.md.
+    # shortcut: 10 req/min is a guess, set it from MODELS.md once the AI Studio limit is read (#3 step 4).
     "gemini-3.8-flash": FreeModel(GOOGLE, seconds_between_calls=6),
-    # 20 req/min; its 50 req/day is not paced here, a run that hits it stops and resumes from the cache.
+    # 20 req/min. shortcut: 50 req/day is not paced (a run that hits it stops, re-run resumes from the cache), pace
+    # it per day if the Actions run (#4) must finish unattended.
     "nvidia/nemotron-3.5-super-vl:free": FreeModel(OPENROUTER, seconds_between_calls=3),
-    # shortcut: 30 req/min is from one secondary source until the pilot reads AI Studio (#3).
+    # shortcut: 30 req/min is from one secondary source, set it from MODELS.md once AI Studio is read (#3 step 4).
     "gemini-3.5-flash-lite": FreeModel(GOOGLE, seconds_between_calls=2),
 }
 

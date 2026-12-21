@@ -12,10 +12,10 @@ flowchart LR
     R --> G["llm.ask<br/>free list, cache, pacing, call log"]
     G -->|"cache miss"| P["Google AI Studio, OpenRouter<br/>OpenAI-compatible endpoints"]
     C --> RU["rules.broken_rules"]
-    C --> REC["python -m tally.run dev --limit 30<br/>runs/dev-30.jsonl"]
+    C --> REC["uv run --env-file .env python -m tally.run dev --limit 30<br/>runs/dev-30.jsonl"]
     REC --> S["scoring.score_run"]
     L -->|label| S
-    S --> OUT["python -m tally.score dev runs/dev-30.jsonl"]
+    S --> OUT["uv run python -m tally.score dev runs/dev-30.jsonl"]
 ```
 
 Planned whole:
