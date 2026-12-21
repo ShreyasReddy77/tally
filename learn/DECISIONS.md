@@ -62,3 +62,16 @@ Short versions of portfolio decisions D65-D67 (`C:\My-Portfolio\DECISIONS.md` ha
   OpenRouter top-up (Rs 0); arena.ai, river.ai, Opper (no free image API); a young provider's track record.
 - **Interview:** "When the free NVIDIA reader went down for hours, I swapped in DeepSeek from another free
   provider, still a different family than Gemini, and made the gateway ride out the busy answers itself."
+
+## T7 - Reader 1 is Flash-Lite; Gemini 3.8 Flash only votes (#3, 21 Dec 2026)
+- **Chosen:** Gemini 3.5 Flash-Lite reads every receipt (15 req/min, 500 req/day), DeepSeek stays reader 2, and
+  Gemini 3.8 Flash reads only where they disagree. 3.8 Flash's free tier is 20 requests a day (its own 429), so
+  as reader 1 the 100-receipt dev run takes 5+ days and the live demo dies after 20 uploads; the MODELS.md rule
+  (T5) says swap for Flash-Lite. Head-to-head on dev-000..007, fully correct: 3.8 Flash 6/8, Flash-Lite 4/8,
+  DeepSeek 4/8. The whole check after the swap, all from cache: final fields 6/8 fully correct, auto-approved
+  3, all right (before: 4, all right). The vote puts the strongest model exactly where the other two differ.
+- **Given up:** 3.8 Flash as reader 1 over 5+ days (breaks the 3-day rule and the demo); Gemma 4 31B as reader 1
+  (14.4K req/day, read dev-001 right, but 503 "high demand" on 6 of 7 tries that evening).
+- **Interview:** "The best model's free tier was 20 calls a day, so I measured all three head to head and gave
+  it the one job where it matters most: breaking ties. Approved receipts stayed as accurate; a few more went to
+  review."

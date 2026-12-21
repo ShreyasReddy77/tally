@@ -7,7 +7,7 @@ real numbers come only from runs.
 |---|---|---|
 | **Receipt** | One CORD v2 image of a shop receipt, with its labelled fields. | A cafe receipt: 2 items, tax, total Rp 54,000. |
 | **Field** | One value read from a receipt. | The total, the tax, one line item's price. |
-| **Reader** | A model that reads a receipt image and returns its fields. | Gemini 3.8 Flash reads the total as 54,000. |
+| **Reader** | A model that reads a receipt image and returns its fields. | Flash-Lite reads the total as 54,000. |
 | **Label** | CORD v2's own answer for a receipt's fields, which a reader is scored against. | The label says the total is 45,500. |
 | **Line item** | One bought item on a receipt: its name, quantity and the price printed on its line. | EGG TART, 1, 13,000. |
 | **Mismatch** | One scored field where the reader and the label differ. | total: read 45000, label 45500. |
@@ -19,7 +19,7 @@ real numbers come only from runs.
 | **Freeze** | The point where prompts and validation rules are fixed; the test split stays sealed (never loaded) until then. | After the freeze, changing the reader prompt needs his ok and a full re-run. |
 | **Dev split / test split** | Receipts for tuning (CORD validation) vs receipts read once for the headline (CORD test). | The threshold is picked on dev, then reported on test. |
 | **Receipt check** | `check_receipt`, the one way in for the eval and the API: image in, verdict out. | Both readers read the tart at 13,000, the sums add up: auto-approve. |
-| **Vote** | Flash-Lite reads the receipt once when the readers disagree; on each disagreeing field the value two of three share wins. | Readers say total 31,900 and 31,000; Flash-Lite says 31,900, so 31,900. |
+| **Vote** | Gemini 3.8 Flash reads the receipt once when the readers disagree; on each disagreeing field the value two of three share wins. | Readers say total 31,900 and 31,000; Gemini 3.8 Flash says 31,900, so 31,900. |
 | **Validation rules** | Label-free checks: item prices sum to the subtotal; subtotal + tax + service - discount = total; amounts not negative; a total is printed; every item has a price. | Items sum to 28,000 but the subtotal says 29,000: a failed sum. |
 | **Confidence** | Per field, from a table: agree + sums pass 1.0; vote + sums pass 0.75; agree + a sum fails 0.5; vote + a sum fails 0.25; no majority or malformed 0. | The total was settled by the vote: 0.75. |
 | **Doubtful field** | A field below full confidence, with its reasons: disagreement, failed sum, malformed. | tax: malformed (read as -2,900). |

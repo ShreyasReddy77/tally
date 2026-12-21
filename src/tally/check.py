@@ -1,11 +1,11 @@
 """The receipt check, the one way in for the eval and the API: image in, verdict out.
 
-Hides the two readers, Flash-Lite's vote where they disagree, the validation rules and the confidence table.
+Hides the two readers, Gemini 3.8 Flash's vote where they disagree, the validation rules and the confidence table.
 """
 
 from pydantic import ValidationError
 
-from tally.reader import DEEPSEEK_READER, FLASH_LITE, GEMINI_READER, READERS, read_receipt
+from tally.reader import DEEPSEEK_READER, FLASH_LITE_READER, GEMINI_VOTER, READERS, read_receipt
 from tally.receipt import FIELD_NAMES, DoubtReason, FieldName, Outcome, ReceiptFields, Verdict
 from tally.rules import broken_rules
 from tally.scoring import mismatches
@@ -18,9 +18,9 @@ CONFIDENCE = {(True, True): 1.0, (False, True): 0.75, (True, False): 0.5, (False
 def check_receipt(image: bytes) -> Verdict:
     """Read the receipt with both readers, vote where they disagree, run the rules and decide the outcome."""
     readings = {model: _read(model, image) for model in READERS}
-    disagreeing = _disagreeing(readings[GEMINI_READER], readings[DEEPSEEK_READER])
+    disagreeing = _disagreeing(readings[FLASH_LITE_READER], readings[DEEPSEEK_READER])
     if disagreeing:
-        readings[FLASH_LITE] = _read(FLASH_LITE, image)
+        readings[GEMINI_VOTER] = _read(GEMINI_VOTER, image)
 
     usable = [reading for reading in readings.values() if reading is not None]
     values: dict[FieldName, object] = {}

@@ -42,13 +42,13 @@ MUNITO = Provider("https://api.munito.ai/inference/v1", "MUNITO_API_KEY")
 
 # Only models with a free tier, keyed by the provider's model id. MODELS.md says where each limit comes from.
 FREE_MODELS = {
-    # shortcut: 10 req/min is a guess, set it from MODELS.md once the AI Studio limit is read (#3 step 4).
+    # 20 req/day binds long before any per-minute limit (MODELS.md); 6 s keeps the votes gentle.
     "gemini-3.8-flash": FreeModel(GOOGLE, seconds_between_calls=6),
     # Munito free tier: 200 req/min, 2M tokens/day (docs.munito.ai, 21 Dec 2026). shortcut: 1 s is gentler than the
     # limit because free calls run on spare capacity; tighten it if the dev run is slow on this reader.
     "deepseek-ai/deepseek-v4.1-flash-1017": FreeModel(MUNITO, seconds_between_calls=1),
-    # shortcut: 30 req/min is from one secondary source, set it from MODELS.md once AI Studio is read (#3 step 4).
-    "gemini-3.5-flash-lite": FreeModel(GOOGLE, seconds_between_calls=2),
+    # 15 req/min, 250K tokens/min, 500 req/day (AI Studio rate-limit page, 21 Dec 2026).
+    "gemini-3.5-flash-lite": FreeModel(GOOGLE, seconds_between_calls=4),
 }
 
 http = httpx.Client(timeout=REQUEST_TIMEOUT_SECONDS)

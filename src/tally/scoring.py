@@ -9,7 +9,7 @@ from typing import Literal
 
 from pydantic import BaseModel
 
-from tally.reader import GEMINI_READER, READERS
+from tally.reader import FLASH_LITE_READER, READERS
 from tally.receipt import AMOUNT_FIELDS, EvalRecord, FieldName, LineItem, ReceiptFields
 
 type ItemKey = tuple[str, int | None, int | None]
@@ -100,7 +100,7 @@ def score_run(records: list[EvalRecord], labels: dict[str, ReceiptFields]) -> Re
         auto_approved=len(auto_approved),
         auto_approved_fully_correct=len(auto_approved & correct),
         accept_all=len(correct),
-        one_reader_no_checks=reader_correct(GEMINI_READER),
+        one_reader_no_checks=reader_correct(FLASH_LITE_READER),
         curve=[approved_point(score) for score in sorted({record.verdict.score for record in records}, reverse=True)],
         failures=dict(Counter(mismatch.failure_type for wrong in found.values() for mismatch in wrong).most_common()),
         mismatches={receipt_id: wrong for receipt_id, wrong in found.items() if wrong},

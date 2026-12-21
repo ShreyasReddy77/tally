@@ -135,10 +135,10 @@ by the real models, under a daily cap), and use the review screen. Everything ru
 50. As the developer, I want the threshold picked on dev by a written rule, so that the test run only reports.
 51. As the developer, I want existing results never overwritten, so that a measured run can't be lost.
 52. As the developer, I want the raw failures listed by type with counts, so that I look before I fix.
-53. As the developer, I want a third model (Gemini 3.5 Flash-Lite) to vote only on fields where the two readers
+53. As the developer, I want a third model (Gemini 3.8 Flash) to vote only on fields where the two readers
     disagree, so that ties are broken without doubling the calls.
 54. As the developer, I want Flash-Lite as the backup reader if a reader's free limits can't finish the eval within
-    3 days, so that the eval still fits the free tiers.
+    3 days, so that the eval still fits the free tiers. (Applied 21 Dec: Flash-Lite is reader 1, T7.)
 55. As the developer, I want each model call traced in Langfuse, so that I can read what a reader did on a bad
     receipt.
 56. As the developer, I want the near-duplicate check measured on about 50 altered CORD pairs and 50 same-total
@@ -154,7 +154,7 @@ by the real models, under a daily cap), and use the review screen. Everything ru
   on it). Providers: Google AI Studio (Gemini 3.8 Flash, Gemini 3.5 Flash-Lite) and Munito's free tier
   (`deepseek-ai/deepseek-v4.1-flash-1017`; Nemotron replaced after an Nvidia outage, T6). Nothing else calls a provider SDK. This is the only edge tests fake.
 - **Receipt check.** `check_receipt(image) -> verdict` is the main way in, shared by the eval and the API. It asks
-  both readers, normalises their answers, compares them field by field, asks Flash-Lite on disagreeing fields,
+  both readers, normalises their answers, compares them field by field, asks Gemini 3.8 Flash on disagreeing fields,
   runs the validation rules, and returns the verdict: the fields read, a confidence per field, the doubtful
   fields with their reason (disagreement, failed sum, malformed), boxes where Gemini gave them, and auto-approve
   or review queue at the current threshold.
@@ -209,7 +209,7 @@ by the real models, under a daily cap), and use the review screen. Everything ru
   functions are never mocked; only the model provider is faked.
 - **Seam 1: `check_receipt`.** The provider is faked just under the gateway, with canned reader answers. Cases:
   the readers agree and the sums add up (auto-approve); they disagree on a field (doubtful, with that reason; a
-  Flash-Lite vote); a sum fails (doubtful); malformed amounts; boxes passed through. The gateway's own behaviour
+  Gemini 3.8 Flash vote); a sum fails (doubtful); malformed amounts; boxes passed through. The gateway's own behaviour
   (cache hit means no provider call, a model off the free list is refused, pacing) is tested at the same seam.
 - **Seam 2: `score_run`.** Hand-made records and labels: the fully-correct rules (numeric match, normalised text,
   line-item multiset), the straight-through rate at a threshold, the curve's points, both baselines, failure

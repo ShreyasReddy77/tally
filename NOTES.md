@@ -60,3 +60,12 @@ Running log: what was tried, what worked, what did not.
   attempts or probes (the log doesn't show which). The dev run is 100 receipts, so 3.8 Flash alone needs 5+ days:
   the MODELS.md rule (swap for Flash-Lite if a reader can't finish the dev run in 3 days) is triggered.
   Same moment: Flash-Lite answered 200; Gemma 4 31B 503 "high demand". No rate-limit headers on Google's answers.
+- AI Studio rate-limit page (his read, 21 Dec): Flash-Lite 15 req/min, 250K tokens/min, 500 req/day (65 used);
+  Gemma 4 31B 30 req/min, 16K tokens/min, 14.4K req/day.
+- Head-to-head, dev-000..007, each model alone, fully correct: Gemini 3.8 Flash 6/8, Flash-Lite 4/8 (dev-003 kept
+  "@28,000" in a name, dev-004 an add-on "- Sedang" as an item), DeepSeek 4/8. All three miss dev-002 (the "50%"
+  in a name) and dev-007 (a club-card discount line). Gemma 4 31B: dev-001 right, 503 on the other 6 tried.
+  (scratch script; command: read_receipt per model + scoring.mismatches against the label.)
+- Swap applied (T7): Flash-Lite reader 1, 3.8 Flash votes. The whole check on dev-000..007, all from cache (0 new
+  calls): final fields 6/8 fully correct, auto-approved 3 (000, 001, 006), all fully correct. Before the swap:
+  auto-approved 4 (plus 003), all fully correct. Same accuracy on what is approved; dev-003 now goes to review.
