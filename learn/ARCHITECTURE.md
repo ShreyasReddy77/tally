@@ -20,7 +20,7 @@ Planned whole:
 ```mermaid
 flowchart LR
     IMG["Receipt image<br/>(CORD sample or upload)"] --> R1["Reader 1<br/>Gemini 3.8 Flash"]
-    IMG --> R2["Reader 2<br/>GLM-5.3-Flash"]
+    IMG --> R2["Reader 2<br/>Nemotron 3.5 Super VL"]
     R1 --> CONF["Confidence<br/>agreement + arithmetic checks"]
     R2 --> CONF
     CONF -->|"above threshold"| OK["Auto-approved"]

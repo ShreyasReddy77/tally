@@ -137,8 +137,8 @@ by the real models, under a daily cap), and use the review screen. Everything ru
 52. As the developer, I want the raw failures listed by type with counts, so that I look before I fix.
 53. As the developer, I want a third model (Gemini 3.5 Flash-Lite) to vote only on fields where the two readers
     disagree, so that ties are broken without doubling the calls.
-54. As the developer, I want Flash-Lite as the backup reader if a reader gives fewer than 100 free requests a day,
-    so that the eval still fits the free tiers.
+54. As the developer, I want Flash-Lite as the backup reader if a reader's free limits can't finish the eval within
+    3 days, so that the eval still fits the free tiers.
 55. As the developer, I want each model call traced in Langfuse, so that I can read what a reader did on a bad
     receipt.
 56. As the developer, I want the near-duplicate check measured on about 50 altered CORD pairs and 50 same-total
@@ -152,7 +152,7 @@ by the real models, under a daily cap), and use the review screen. Everything ru
   model's structured answer. Behind it: a cache keyed by a hash of the request, pacing to each model's free
   limits, a log of tokens and latency, Langfuse tracing, and a free list (the call is refused for any model not
   on it). Providers: Google AI Studio (Gemini 3.8 Flash, Gemini 3.5 Flash-Lite) and OpenRouter
-  (`z-ai/glm-5.3-flash:free`). Nothing else calls a provider SDK. This is the only edge tests fake.
+  (`nvidia/nemotron-3.5-super-vl:free`; GLM's free image model left OpenRouter, T5). Nothing else calls a provider SDK. This is the only edge tests fake.
 - **Receipt check.** `check_receipt(image) -> verdict` is the main way in, shared by the eval and the API. It asks
   both readers, normalises their answers, compares them field by field, asks Flash-Lite on disagreeing fields,
   runs the validation rules, and returns the verdict: the fields read, a confidence per field, the doubtful
@@ -199,7 +199,7 @@ by the real models, under a daily cap), and use the review screen. Everything ru
   MODELS.md.
 - Then one full dev run (calibrate the threshold), at most one dev re-run, and one test run after the freeze, all
   in a GitHub Actions eval workflow (manual trigger + nightly cron, keys from repo secrets, cache saved back).
-  GLM `:free` gives 50 requests a day, so 100 receipts take about 2 days.
+  OpenRouter's free models give 50 requests a day, so 100 receipts take about 2 days.
 - Live uploads get the free quota once the eval is done.
 
 ## Testing Decisions

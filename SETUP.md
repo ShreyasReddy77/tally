@@ -26,7 +26,7 @@ Never reuse Insider's key (paid tier) or Gatekeeper's project.
 4. Open the project's **Rate limit** page and screenshot the free limits for Gemini 3.8 Flash and 3.5
    Flash-Lite (the pilot records them in `MODELS.md`).
 
-## 3. OpenRouter (GLM-5.3-Flash free)
+## 3. OpenRouter (Nemotron 3.5 Super VL free)
 
 1. Go to https://openrouter.ai and sign in. Do not buy credits (D67: no $10 unlock).
 2. **Keys > Create key**, name it `tally`; paste it after `OPENROUTER_API_KEY=`.

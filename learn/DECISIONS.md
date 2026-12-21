@@ -41,3 +41,13 @@ Short versions of portfolio decisions D65-D67 (`C:\My-Portfolio\DECISIONS.md` ha
   the cache; the runner in #4 decides on retry).
 - **Interview:** "Every model call goes through one function that refuses non-free models and caches by request
   hash, so re-running the eval costs nothing."
+
+## T5 - Reader 2 is Nemotron, not GLM (#3 plan, 21 Dec 2026)
+- **Chosen:** `nvidia/nemotron-3.5-super-vl:free` on OpenRouter as reader 2: `z-ai/glm-5.3-flash:free` is no longer
+  listed and GLM's only free model (`glm-5.3:free`) reads text only. Kept at OpenRouter's 50 req/day; the backup
+  rule now swaps a reader only if its limits can't finish the dev run within 3 days. Pilot "clearly cleaner" = at
+  threshold 1.0, >= 5 receipts auto-approved and their fully-correct share >= 10 points above "accept all".
+- **Given up:** Gemma 4 (free, but Google: likely the same blind spots as Gemini); Flash-Lite as reader 2 (same
+  family, so agreement would mean less); the "< 100 req/day" swap rule (it would have forced that).
+- **Interview:** "The second reader has to fail differently from the first, so when the free GLM vision model
+  disappeared I picked NVIDIA's over Google's Gemma, and accepted 50 calls a day."
