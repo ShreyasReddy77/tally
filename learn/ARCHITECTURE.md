@@ -8,7 +8,7 @@ Built in slice 02 (#3): the receipt check, saved runs and the report.
 flowchart LR
     HF["CORD v2 dev parquet<br/>(pinned revision)"] --> L["cord.load_split"]
     L -->|image| C["check.check_receipt"]
-    C --> R["reader.read_receipt<br/>Gemini, Nemotron; Flash-Lite votes on disagreement"]
+    C --> R["reader.read_receipt<br/>Gemini, DeepSeek; Flash-Lite votes on disagreement"]
     R --> G["llm.ask<br/>free list, cache, pacing, call log"]
     G -->|"cache miss"| P["Google AI Studio, OpenRouter<br/>OpenAI-compatible endpoints"]
     C --> RU["rules.broken_rules"]
@@ -23,7 +23,7 @@ Planned whole:
 ```mermaid
 flowchart LR
     IMG["Receipt image<br/>(CORD sample or upload)"] --> R1["Reader 1<br/>Gemini 3.8 Flash"]
-    IMG --> R2["Reader 2<br/>Nemotron 3.5 Super VL"]
+    IMG --> R2["Reader 2<br/>DeepSeek V4.1 Flash"]
     R1 --> CONF["Confidence<br/>agreement + arithmetic checks"]
     R2 --> CONF
     CONF -->|"above threshold"| OK["Auto-approved"]

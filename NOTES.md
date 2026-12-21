@@ -51,3 +51,6 @@ Running log: what was tried, what worked, what did not.
   credits). Dead end at Rs 0.
 - 16:2x local: Gemma 4 31B on AI Studio 503 "high demand" again; the same model free on OpenRouter 429
   "temporarily rate-limited upstream". Every free vision route tried today was busy at the same time.
+- Munito free tier (his account, phone-verified), `deepseek-ai/deepseek-v4.1-flash-1017`, Tally's prompt and
+  JSON schema, dev-000..004: **3/5 fully correct**, 8.7-57.3 s per call. Misses: dev-002 the same "S-Ovaltine
+  50%" name Gemini also cut, dev-004 subtotal read as None (label 41000). Swapped in as reader 2 (T6).

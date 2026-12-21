@@ -51,3 +51,14 @@ Short versions of portfolio decisions D65-D67 (`C:\My-Portfolio\DECISIONS.md` ha
   family, so agreement would mean less); the "< 100 req/day" swap rule (it would have forced that).
 - **Interview:** "The second reader has to fail differently from the first, so when the free GLM vision model
   disappeared I picked NVIDIA's over Google's Gemma, and accepted 50 calls a day."
+
+## T6 - Reader 2 is DeepSeek on Munito, not Nemotron; the gateway retries (#3, 21 Dec 2026)
+- **Chosen:** `deepseek-ai/deepseek-v4.1-flash-1017` on Munito's free tier (OpenAI-compatible, 200 req/min, 2M
+  tokens/day, no training on inputs). Nemotron's free image calls failed for hours (Nvidia's screening was down),
+  and GLM, Gemma (AI Studio and OpenRouter) and Gemini were all busy that same day. It read 3 of 5 dev receipts
+  fully correct on its first try (NOTES). The gateway now waits 15/60/180 s and retries on 429/503, which reverses
+  T4's "no retry in the gateway": every free provider answered busy that day, and a stopped run cost a person's time.
+- **Given up:** Gemma 4 (busy, and Google like reader 1); Mistral (free plan dropped API use in Nov 2026); a $10
+  OpenRouter top-up (Rs 0); arena.ai, river.ai, Opper (no free image API); a young provider's track record.
+- **Interview:** "When the free NVIDIA reader went down for hours, I swapped in DeepSeek from another free
+  provider, still a different family than Gemini, and made the gateway ride out the busy answers itself."

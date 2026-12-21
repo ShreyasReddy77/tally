@@ -5,7 +5,7 @@ Hides the two readers, Flash-Lite's vote where they disagree, the validation rul
 
 from pydantic import ValidationError
 
-from tally.reader import FLASH_LITE, GEMINI_READER, NEMOTRON_READER, READERS, read_receipt
+from tally.reader import DEEPSEEK_READER, FLASH_LITE, GEMINI_READER, READERS, read_receipt
 from tally.receipt import FIELD_NAMES, DoubtReason, FieldName, Outcome, ReceiptFields, Verdict
 from tally.rules import broken_rules
 from tally.scoring import mismatches
@@ -18,7 +18,7 @@ CONFIDENCE = {(True, True): 1.0, (False, True): 0.75, (True, False): 0.5, (False
 def check_receipt(image: bytes) -> Verdict:
     """Read the receipt with both readers, vote where they disagree, run the rules and decide the outcome."""
     readings = {model: _read(model, image) for model in READERS}
-    disagreeing = _disagreeing(readings[GEMINI_READER], readings[NEMOTRON_READER])
+    disagreeing = _disagreeing(readings[GEMINI_READER], readings[DEEPSEEK_READER])
     if disagreeing:
         readings[FLASH_LITE] = _read(FLASH_LITE, image)
 

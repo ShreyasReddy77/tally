@@ -4,8 +4,8 @@ from tally import llm
 from tally.receipt import ReceiptFields
 
 GEMINI_READER = "gemini-3.8-flash"
-NEMOTRON_READER = "nvidia/nemotron-3.5-super-vl:free"  # a different model family, so its mistakes differ
-READERS = (GEMINI_READER, NEMOTRON_READER)  # reader 1 first: its value is kept where the two agree
+DEEPSEEK_READER = "deepseek-ai/deepseek-v4.1-flash-1017"  # a different model family, so its mistakes differ
+READERS = (GEMINI_READER, DEEPSEEK_READER)  # reader 1 first: its value is kept where the two agree
 FLASH_LITE = "gemini-3.5-flash-lite"  # reads with the same prompt, but only to vote where the readers disagree
 
 READER_PROMPT = """\

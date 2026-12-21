@@ -151,8 +151,8 @@ by the real models, under a daily cap), and use the review screen. Everything ru
 - **Model gateway (the llm module).** One function takes a model name, a prompt and an image, and returns the
   model's structured answer. Behind it: a cache keyed by a hash of the request, pacing to each model's free
   limits, a log of tokens and latency, Langfuse tracing, and a free list (the call is refused for any model not
-  on it). Providers: Google AI Studio (Gemini 3.8 Flash, Gemini 3.5 Flash-Lite) and OpenRouter
-  (`nvidia/nemotron-3.5-super-vl:free`; GLM's free image model left OpenRouter, T5). Nothing else calls a provider SDK. This is the only edge tests fake.
+  on it). Providers: Google AI Studio (Gemini 3.8 Flash, Gemini 3.5 Flash-Lite) and Munito's free tier
+  (`deepseek-ai/deepseek-v4.1-flash-1017`; Nemotron replaced after an Nvidia outage, T6). Nothing else calls a provider SDK. This is the only edge tests fake.
 - **Receipt check.** `check_receipt(image) -> verdict` is the main way in, shared by the eval and the API. It asks
   both readers, normalises their answers, compares them field by field, asks Flash-Lite on disagreeing fields,
   runs the validation rules, and returns the verdict: the fields read, a confidence per field, the doubtful
@@ -199,7 +199,7 @@ by the real models, under a daily cap), and use the review screen. Everything ru
   MODELS.md.
 - Then one full dev run (calibrate the threshold), at most one dev re-run, and one test run after the freeze, all
   in a GitHub Actions eval workflow (manual trigger + nightly cron, keys from repo secrets, cache saved back).
-  OpenRouter's free models give 50 requests a day, so 100 receipts take about 2 days.
+  Munito's free tier gives 2M tokens a day (about 1,000 receipt reads), so 100 receipts fit in a day.
 - Live uploads get the free quota once the eval is done.
 
 ## Testing Decisions
