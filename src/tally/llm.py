@@ -20,7 +20,7 @@ from tally import DATA_DIR
 
 CACHE_DIR = DATA_DIR / "cache"
 REQUEST_TIMEOUT_SECONDS = 120
-# Free tiers answer "busy" (429/503) often and briefly; wait and try again before giving up the run.
+# Free tiers answer "busy" (429/503) or time out often and briefly; wait and try again before giving up the run.
 BUSY_STATUSES = {429, 503}
 RETRY_WAITS_SECONDS = (15, 60, 180)
 
@@ -97,9 +97,17 @@ def _call_provider(model: str, body: dict[str, object], request_hash: str, cache
     for retry_wait in (*RETRY_WAITS_SECONDS, None):
         started = time.monotonic()  # latency counts the answering call only, not the busy waits
         _last_call[model] = started
-        response = http.post(
-            f"{free_model.provider.base_url}/chat/completions", json=body, headers={"Authorization": f"Bearer {key}"}
-        )
+        try:
+            response = http.post(
+                f"{free_model.provider.base_url}/chat/completions",
+                json=body,
+                headers={"Authorization": f"Bearer {key}"},
+            )
+        except httpx.TimeoutException:
+            if retry_wait is None:
+                raise
+            time.sleep(retry_wait)
+            continue
         if response.status_code not in BUSY_STATUSES or retry_wait is None:
             break
         time.sleep(retry_wait)

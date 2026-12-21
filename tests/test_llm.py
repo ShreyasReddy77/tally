@@ -51,3 +51,13 @@ def test_provider_busy_past_every_retry_stops_the_run(provider: FakeProvider) ->
 
     with pytest.raises(httpx.HTTPStatusError):
         llm.ask("gemini-3.8-flash", "Read this receipt.", b"\x89PNG fake", ReceiptFields)
+
+
+def test_timed_out_call_is_retried_then_answers(provider: FakeProvider) -> None:
+    provider.answers["gemini-3.8-flash"] = json.dumps(ANSWER)
+    provider.timeouts = 2
+
+    answer = llm.ask("gemini-3.8-flash", "Read this receipt.", b"\x89PNG fake", ReceiptFields)
+
+    assert len(provider.calls) == 3
+    assert answer.total == 23_000

@@ -13,6 +13,7 @@ class FakeProvider:
     answers: dict[str, str] = field(default_factory=dict)  # model id -> the message content it answers with
     calls: list[str] = field(default_factory=list)  # model id of each call, in order
     busy_answers: int = 0  # how many calls answer 503 "busy" before the provider answers normally
+    timeouts: int = 0  # how many calls time out before the provider answers normally
 
 
 @pytest.fixture
@@ -23,6 +24,9 @@ def provider(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> FakeProvider:
     def answer(request: httpx.Request) -> httpx.Response:
         model = json.loads(request.content)["model"]
         fake.calls.append(model)
+        if fake.timeouts:
+            fake.timeouts -= 1
+            raise httpx.ReadTimeout("no answer in time", request=request)
         if fake.busy_answers:
             fake.busy_answers -= 1
             return httpx.Response(503, json={"error": {"message": "high demand"}})
