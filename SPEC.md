@@ -158,7 +158,7 @@ by the real models, under a daily cap), and use the review screen. Everything ru
   runs the validation rules, and returns the verdict: the fields read, a confidence per field, the doubtful
   fields with their reason (disagreement, failed sum, malformed), boxes where Gemini gave them, and auto-approve
   or review queue at the current threshold.
-- **Validation rules.** Line items (quantity x unit price) sum to the subtotal; subtotal + tax + service - discount
+- **Validation rules.** Line items (each line's printed price) sum to the subtotal; subtotal + tax + service - discount
   = total; amounts are whole positive Rupiah; the date is a real date. Part of the frozen setup.
 - **Eval runner.** Takes a split (required), runs `check_receipt` over its receipts, saves one record per receipt
   and resumes from the cache. Refuses the test split until a freeze marker exists, and refuses to overwrite a
