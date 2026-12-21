@@ -18,7 +18,7 @@ approve with no human at >= 97% fully correct. The rest go to a review screen wi
 | File | What's in it | Read when | Don't load unless |
 |---|---|---|---|
 | `PROGRESS.md` | Where the work is, open questions, next step (private, gitignored) | `resume`, every session start | - |
-| `SPEC.md` | What to build (his `/to-spec`) | Planning or building any ticket | - |
+| `SPEC.md` | What to build (his `/to-spec`; GitHub issue #1 mirrors it) | Planning or building any ticket | - |
 | `CODING_STANDARDS.md` | How code is written and proven; Tally rules in section T | Before writing or reviewing code | - |
 | `MODELS.md` | Models, free limits, measured numbers | Touching `llm.py` or any model call | Not touching models |
 | `SETUP.md` | Steps only he does: keys, accounts, repo | He is setting something up | Building code |
