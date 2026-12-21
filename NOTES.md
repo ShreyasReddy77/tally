@@ -46,3 +46,8 @@ Running log: what was tried, what worked, what did not.
   latency is the answering call only.
 - Gemini cache warm-up (fallback A), dev-000..029: 000-004 were cached; dev-005 took 316 s including busy
   retries (71.5 s answering call), dev-006 was still waiting at the 10-minute cut. Google is busy too right now.
+- Mistral tried as reader 2 (his account, Free plan): every call 402 `billing_no_api_budget_configured`. Mistral
+  dropped API use from its Free plan around 5 Nov 2026 (Free now covers only its own apps; API needs prepaid
+  credits). Dead end at Rs 0.
+- 16:2x local: Gemma 4 31B on AI Studio 503 "high demand" again; the same model free on OpenRouter 429
+  "temporarily rate-limited upstream". Every free vision route tried today was busy at the same time.
