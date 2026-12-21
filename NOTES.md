@@ -23,3 +23,11 @@ Running log: what was tried, what worked, what did not.
   repeated: **gemini-3.8-flash: 4/5 fully correct**, the same dev-002 name miss. Google answered **503 Service
   Unavailable** on 3 of the 8 calls this took; each re-run resumed from the cache. Retry on 503 belongs in the
   runner (#4). Latency this time 32-114 s per call (last 5 lines of `data/cache/calls.jsonl`).
+
+## 21 Dec 2026 - Slice 02 (#3): pilot run blocked by an Nvidia outage
+
+- `uv run --env-file .env python -m tally.run dev --limit 30` stopped on the first Nemotron call, twice:
+  OpenRouter **503**, raw provider error `"content safety screening is temporarily unavailable"` (provider Nvidia,
+  the only one behind `nvidia/nemotron-3.5-super-vl:free`). A probe showed text requests (with or without the JSON
+  schema) answer 200; any request with an image gets the 503. So it is Nvidia's image screening, not our request.
+  No quota lost: Gemini's dev-000 answer was already cached, and the run saves nothing until the end.
