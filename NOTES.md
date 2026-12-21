@@ -36,3 +36,13 @@ Running log: what was tried, what worked, what did not.
   vision model (not in its `/models` list, but callable); `glm-4.6v` and `glm-5.3-flash` answer "Insufficient
   balance". `glm-4.6v-flash` answered **429 code 1305 "service may be temporarily overloaded"** on 7 of 7 tries
   over ~4 min, 14:15-14:20 local.
+
+## 21 Dec 2026 - Slice 02 (#3): everything free busy at once, retry added
+
+- 15:32 local re-probe: Nemotron still 503 (Nvidia image screening), `glm-4.6v-flash` still 429 code 1305,
+  and `gemma-4-31b-it` on AI Studio (plan C) answered **503 "high demand"** on its first call. OpenRouter's free
+  vision list (21 Dec): two Nvidia models and two Gemma 4 models, so no other family there.
+- `llm.py` now waits 15, 60, 180 s and retries on 429/503 before giving up (commits 5b38c02, 8657870). Logged
+  latency is the answering call only.
+- Gemini cache warm-up (fallback A), dev-000..029: 000-004 were cached; dev-005 took 316 s including busy
+  retries (71.5 s answering call), dev-006 was still waiting at the 10-minute cut. Google is busy too right now.
