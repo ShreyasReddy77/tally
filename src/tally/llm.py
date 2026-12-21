@@ -20,7 +20,8 @@ from tally import DATA_DIR
 
 CACHE_DIR = DATA_DIR / "cache"
 REQUEST_TIMEOUT_SECONDS = 120
-# Free tiers answer "busy" (429/503), a gateway error (502/504) or time out often and briefly; wait and try again before giving up the run.
+# Free tiers answer "busy" (429/503), fail at the gateway (502/504) or time out, often and briefly: wait and try
+# again before giving up the run.
 BUSY_STATUSES = {429, 502, 503, 504}
 RETRY_WAITS_SECONDS = (15, 60, 180)
 
