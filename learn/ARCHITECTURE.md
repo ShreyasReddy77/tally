@@ -2,17 +2,20 @@
 
 Planned shape (21 Dec 2026). Updated every slice.
 
-Built in slice 01 (#2): one reader scored on dev receipts.
+Built in slice 02 (#3): the receipt check, saved runs and the report.
 
 ```mermaid
 flowchart LR
     HF["CORD v2 dev parquet<br/>(pinned revision)"] --> L["cord.load_split"]
-    L -->|image| R["reader.read_receipt"]
+    L -->|image| C["check.check_receipt"]
+    C --> R["reader.read_receipt<br/>Gemini, Nemotron; Flash-Lite votes on disagreement"]
     R --> G["llm.ask<br/>free list, cache, pacing, call log"]
-    G -->|"cache miss"| P["Gemini, OpenAI-compatible endpoint"]
-    L -->|label| S["scoring.mismatches"]
-    R --> S
-    S --> OUT["python -m tally.read"]
+    G -->|"cache miss"| P["Google AI Studio, OpenRouter<br/>OpenAI-compatible endpoints"]
+    C --> RU["rules.broken_rules"]
+    C --> REC["python -m tally.run dev --limit 30<br/>runs/dev-30.jsonl"]
+    REC --> S["scoring.score_run"]
+    L -->|label| S
+    S --> OUT["python -m tally.score dev runs/dev-30.jsonl"]
 ```
 
 Planned whole:

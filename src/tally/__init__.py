@@ -2,5 +2,6 @@
 
 from pathlib import Path
 
-# Local data (CORD files, model cache), gitignored; anchored to the project folder, not the current directory.
-DATA_DIR = Path(__file__).resolve().parents[2] / "data"
+# Anchored to the project folder, not the current directory.
+PROJECT_DIR = Path(__file__).resolve().parents[2]
+DATA_DIR = PROJECT_DIR / "data"  # local data (CORD files, model cache), gitignored

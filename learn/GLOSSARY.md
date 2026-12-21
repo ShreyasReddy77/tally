@@ -18,3 +18,15 @@ real numbers come only from runs.
 | **Review queue** | Receipts not auto-approved, waiting for a person to check the lit-up fields. | The readers disagree on the tax, so it waits for a person. |
 | **Freeze** | The point where prompts and validation rules are fixed; the test split stays sealed (never loaded) until then. | After the freeze, changing the reader prompt needs his ok and a full re-run. |
 | **Dev split / test split** | Receipts for tuning (CORD validation) vs receipts read once for the headline (CORD test). | The threshold is picked on dev, then reported on test. |
+| **Receipt check** | `check_receipt`, the one way in for the eval and the API: image in, verdict out. | Both readers read the tart at 13,000, the sums add up: auto-approve. |
+| **Vote** | Flash-Lite reads the receipt once when the readers disagree; on each disagreeing field the value two of three share wins. | Readers say total 31,900 and 31,000; Flash-Lite says 31,900, so 31,900. |
+| **Validation rules** | Label-free checks: item prices sum to the subtotal; subtotal + tax + service - discount = total; amounts not negative; a total is printed; every item has a price. | Items sum to 28,000 but the subtotal says 29,000: a failed sum. |
+| **Confidence** | Per field, from a table: agree + sums pass 1.0; vote + sums pass 0.75; agree + a sum fails 0.5; vote + a sum fails 0.25; no majority or malformed 0. | The total was settled by the vote: 0.75. |
+| **Doubtful field** | A field below full confidence, with its reasons: disagreement, failed sum, malformed. | tax: malformed (read as -2,900). |
+| **Verdict** | What the receipt check returns: what each model read, the fields, confidence per field, doubtful fields, the outcome. | Outcome: review queue, because the total is doubtful. |
+| **Receipt score** | A receipt's least confident field. | Five fields at 1.0 and the total at 0.75: score 0.75. |
+| **Threshold** | The lowest receipt score that is auto-approved (1.0 until the full dev run picks it). | A 0.75 receipt goes to the review queue. |
+| **Curve** | Per threshold, how many receipts are auto-approved and how many of those are fully correct. | At 1.0: 8 approved, 8 fully correct; at 0.75: 15 approved, 14 fully correct. |
+| **Baseline** | A setup the result is compared with: "accept all" (Tally's fields, all approved) and "one reader, no checks" (Gemini's fields, all approved). | Accept all: 22 of 30 fully correct. |
+| **Eval record** | One receipt's saved line in a run (`runs/*.jsonl`): its id and verdict. Every metric is computed from these. | `runs/dev-30.jsonl` holds 30 eval records. |
+| **Failure type** | A mismatch counted by field and kind: "total wrong", "line_items missed", "line_items extra". | line_items missed: 4. |

@@ -1,0 +1,42 @@
+"""Run the receipt check over the first receipts of a split and save one eval record per receipt.
+
+Usage: uv run --env-file .env python -m tally.run dev --limit 30
+After a stop (quota, 503, Ctrl+C), the same command resumes: every answer already given comes from the cache.
+"""
+
+import argparse
+import sys
+
+from tally import PROJECT_DIR
+from tally.check import check_receipt
+from tally.cord import load_split
+from tally.receipt import EvalRecord
+
+RUNS_DIR = PROJECT_DIR / "runs"
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("split", choices=["dev", "test"])
+    parser.add_argument("--limit", type=int, required=True, help="check only the first N receipts")
+    args = parser.parse_args()
+
+    path = RUNS_DIR / f"{args.split}-{args.limit}.jsonl"
+    if path.exists():
+        sys.exit(f"{path} is a saved run and is never overwritten (V8); move it away to run again.")
+
+    lines = []
+    for receipt in load_split(args.split)[: args.limit]:
+        verdict = check_receipt(receipt.image)
+        lines.append(EvalRecord(receipt_id=receipt.id, verdict=verdict).model_dump_json() + "\n")
+        sys.stdout.write(f"{receipt.id}  {verdict.outcome}  score {verdict.score}\n")
+
+    RUNS_DIR.mkdir(exist_ok=True)
+    partial = path.with_suffix(".part")
+    partial.write_text("".join(lines), encoding="utf-8")
+    partial.replace(path)  # a run cut short leaves no saved records, only the cache to resume from
+    sys.stdout.write(f"saved {len(lines)} records to {path}\n")
+
+
+if __name__ == "__main__":
+    main()

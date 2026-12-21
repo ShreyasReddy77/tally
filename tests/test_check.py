@@ -1,0 +1,96 @@
+from conftest import FakeProvider
+
+from tally.check import check_receipt
+from tally.reader import FLASH_LITE, GEMINI_READER, NEMOTRON_READER
+from tally.receipt import LineItem, ReceiptFields
+
+TART = LineItem(name="EGG TART", quantity=1, price=13_000)
+TOAST = LineItem(name="PIZZA TOAST", quantity=1, price=16_000)
+# Adds up: 13,000 + 16,000 = 29,000 subtotal; + 2,900 tax = 31,900 total.
+GOOD = ReceiptFields(
+    line_items=[TART, TOAST], subtotal=29_000, tax=2_900, service_charge=None, discount=None, total=31_900
+)
+IMAGE = b"\x89PNG fake"
+
+
+def answer(fields: ReceiptFields) -> str:
+    return fields.model_dump_json()
+
+
+def test_agreeing_readers_with_sums_that_add_up_are_auto_approved(provider: FakeProvider) -> None:
+    provider.answers = {GEMINI_READER: answer(GOOD), NEMOTRON_READER: answer(GOOD)}
+
+    verdict = check_receipt(IMAGE)
+
+    assert verdict.fields == GOOD
+    assert set(verdict.confidence.values()) == {1.0}
+    assert verdict.doubtful == {}
+    assert verdict.outcome == "auto-approve"
+    assert FLASH_LITE not in provider.calls
+
+
+def test_disagreement_is_doubtful_and_the_vote_breaks_it(provider: FakeProvider) -> None:
+    misread_total = GOOD.model_copy(update={"total": 31_000})
+    provider.answers = {GEMINI_READER: answer(GOOD), NEMOTRON_READER: answer(misread_total), FLASH_LITE: answer(GOOD)}
+
+    verdict = check_receipt(IMAGE)
+
+    assert provider.calls.count(FLASH_LITE) == 1
+    assert verdict.fields.total == 31_900
+    assert verdict.doubtful == {"total": ["disagreement"]}
+    assert verdict.confidence["total"] == 0.75
+    assert verdict.confidence["tax"] == 1.0
+    assert verdict.outcome == "review queue"
+
+
+def test_no_majority_keeps_reader_1s_value_at_zero_confidence(provider: FakeProvider) -> None:
+    provider.answers = {
+        GEMINI_READER: answer(GOOD),
+        NEMOTRON_READER: answer(GOOD.model_copy(update={"total": 31_000})),
+        FLASH_LITE: answer(GOOD.model_copy(update={"total": 39_100})),
+    }
+
+    verdict = check_receipt(IMAGE)
+
+    assert verdict.fields.total == 31_900
+    assert verdict.confidence["total"] == 0.0
+    assert verdict.doubtful["total"] == ["disagreement"]
+
+
+def test_failed_sum_makes_its_fields_doubtful(provider: FakeProvider) -> None:
+    # Both readers agree on a tart at 12,000, so the items sum to 28,000 against a printed subtotal of 29,000.
+    cheap_tart = GOOD.model_copy(update={"line_items": [TART.model_copy(update={"price": 12_000}), TOAST]})
+    provider.answers = {GEMINI_READER: answer(cheap_tart), NEMOTRON_READER: answer(cheap_tart)}
+
+    verdict = check_receipt(IMAGE)
+
+    assert verdict.doubtful == {"line_items": ["failed sum"], "subtotal": ["failed sum"]}
+    assert verdict.confidence["subtotal"] == 0.5
+    assert verdict.confidence["total"] == 1.0
+    assert verdict.outcome == "review queue"
+
+
+def test_malformed_amount_is_doubtful(provider: FakeProvider) -> None:
+    negative_tax = GOOD.model_copy(update={"tax": -2_900})
+    provider.answers = {GEMINI_READER: answer(negative_tax), NEMOTRON_READER: answer(negative_tax)}
+
+    verdict = check_receipt(IMAGE)
+
+    assert "malformed" in verdict.doubtful["tax"]
+    assert verdict.confidence["tax"] == 0.0
+    assert verdict.outcome == "review queue"
+
+
+def test_reader_answer_off_shape_sends_receipt_to_review(provider: FakeProvider) -> None:
+    provider.answers = {
+        GEMINI_READER: answer(GOOD),
+        NEMOTRON_READER: "Sorry, I can't read this image.",
+        FLASH_LITE: answer(GOOD),
+    }
+
+    verdict = check_receipt(IMAGE)
+
+    assert verdict.readings[NEMOTRON_READER] is None
+    assert verdict.fields == GOOD
+    assert set(verdict.confidence.values()) == {0.75}
+    assert verdict.outcome == "review queue"
