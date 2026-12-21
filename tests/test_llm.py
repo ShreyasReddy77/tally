@@ -1,5 +1,6 @@
 import json
 
+import httpx
 import pytest
 from conftest import FakeProvider
 
@@ -32,3 +33,21 @@ def test_model_off_free_list_is_refused(provider: FakeProvider) -> None:
         llm.ask("gemini-3.1-pro-preview", "Read this receipt.", b"\x89PNG fake", ReceiptFields)
 
     assert provider.calls == []
+
+
+def test_busy_provider_is_retried_then_answers(provider: FakeProvider) -> None:
+    provider.answers["gemini-3.8-flash"] = json.dumps(ANSWER)
+    provider.busy_answers = 3
+
+    answer = llm.ask("gemini-3.8-flash", "Read this receipt.", b"\x89PNG fake", ReceiptFields)
+
+    assert len(provider.calls) == 4
+    assert answer.total == 23_000
+
+
+def test_provider_busy_past_every_retry_stops_the_run(provider: FakeProvider) -> None:
+    provider.answers["gemini-3.8-flash"] = json.dumps(ANSWER)
+    provider.busy_answers = 4
+
+    with pytest.raises(httpx.HTTPStatusError):
+        llm.ask("gemini-3.8-flash", "Read this receipt.", b"\x89PNG fake", ReceiptFields)

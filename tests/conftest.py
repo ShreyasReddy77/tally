@@ -12,6 +12,7 @@ from tally import llm
 class FakeProvider:
     answers: dict[str, str] = field(default_factory=dict)  # model id -> the message content it answers with
     calls: list[str] = field(default_factory=list)  # model id of each call, in order
+    busy_answers: int = 0  # how many calls answer 503 "busy" before the provider answers normally
 
 
 @pytest.fixture
@@ -22,6 +23,9 @@ def provider(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> FakeProvider:
     def answer(request: httpx.Request) -> httpx.Response:
         model = json.loads(request.content)["model"]
         fake.calls.append(model)
+        if fake.busy_answers:
+            fake.busy_answers -= 1
+            return httpx.Response(503, json={"error": {"message": "high demand"}})
         return httpx.Response(
             200,
             json={
@@ -40,5 +44,6 @@ def provider(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> FakeProvider:
     monkeypatch.setenv("OPENROUTER_API_KEY", "test-key")
     monkeypatch.setattr(llm, "CACHE_DIR", tmp_path / "cache")
     monkeypatch.setattr(llm, "http", httpx.Client(transport=httpx.MockTransport(answer)))
+    monkeypatch.setattr(llm, "RETRY_WAITS_SECONDS", (0, 0, 0))
     monkeypatch.setattr(llm, "_last_call", {})  # no pacing wait carried over from another test
     return fake
