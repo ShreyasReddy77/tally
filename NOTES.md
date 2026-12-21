@@ -31,3 +31,8 @@ Running log: what was tried, what worked, what did not.
   the only one behind `nvidia/nemotron-3.5-super-vl:free`). A probe showed text requests (with or without the JSON
   schema) answer 200; any request with an image gets the 503. So it is Nvidia's image screening, not our request.
   No quota lost: Gemini's dev-000 answer was already cached, and the run saves nothing until the end.
+- Looking for a better reader 2 while waiting: no free DeepSeek model exists (OpenRouter list, 21 Dec: V4.1 Flash
+  reads images but is paid only). Z.ai's own API (key `ZAI_API_KEY`, no card): `glm-4.6v-flash` is the free
+  vision model (not in its `/models` list, but callable); `glm-4.6v` and `glm-5.3-flash` answer "Insufficient
+  balance". `glm-4.6v-flash` answered **429 code 1305 "service may be temporarily overloaded"** on 7 of 7 tries
+  over ~4 min, 14:15-14:20 local.
