@@ -1,6 +1,21 @@
 # Architecture
 
-Planned shape (21 Dec 2026, nothing built yet). Updated every slice.
+Planned shape (21 Dec 2026). Updated every slice.
+
+Built in slice 01 (#2): one reader scored on dev receipts.
+
+```mermaid
+flowchart LR
+    HF["CORD v2 dev parquet<br/>(pinned revision)"] --> L["cord.load_split"]
+    L -->|image| R["reader.read_receipt"]
+    R --> G["llm.ask<br/>free list, cache, pacing, call log"]
+    G -->|"cache miss"| P["Gemini, OpenAI-compatible endpoint"]
+    L -->|label| S["scoring.mismatches"]
+    R --> S
+    S --> OUT["python -m tally.read"]
+```
+
+Planned whole:
 
 ```mermaid
 flowchart LR

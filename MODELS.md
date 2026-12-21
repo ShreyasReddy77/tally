@@ -6,7 +6,7 @@ the pilot reads them in each dashboard; each row then gets its source and date.
 
 | Model | Role | Provider | Free limits | Where from |
 |---|---|---|---|---|
-| Gemini 3.8 Flash (exact id: pilot) | Reader 1; boxes for highlighting | Google AI Studio, new `tally` project, no billing | Pilot: AI Studio > Rate limit | - |
+| Gemini 3.8 Flash (`gemini-3.8-flash`, from the models list 21 Dec) | Reader 1; boxes for highlighting | Google AI Studio, new `tally` project, no billing | Pilot: AI Studio > Rate limit | - |
 | `z-ai/glm-5.3-flash:free` | Reader 2 (different model family) | OpenRouter, no credits bought | 20 req/min, 50 req/day | OpenRouter, 21 Dec 2026 |
 | Gemini 3.5 Flash-Lite (exact id: pilot) | Third vote on disagreeing fields; backup reader | Same AI Studio project | One secondary source: 30 req/min, 1,500 req/day | Pilot confirms |
 

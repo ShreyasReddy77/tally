@@ -1,0 +1,106 @@
+"""The model gateway, the one way in to every model.
+
+Hides the free list (any other model is refused, so nothing can charge money), a cache by request hash (a re-run
+spends no quota), pacing to the free limits, and a log of tokens and latency. Providers are reached through their
+OpenAI-compatible chat endpoint, so a new provider is a base URL, not new code.
+"""
+
+import base64
+import hashlib
+import json
+import os
+import time
+from dataclasses import dataclass
+from pathlib import Path
+
+import httpx
+from pydantic import BaseModel
+
+CACHE_DIR = Path(__file__).resolve().parents[2] / "data" / "cache"
+REQUEST_TIMEOUT_SECONDS = 120
+
+
+@dataclass(frozen=True)
+class Provider:
+    base_url: str
+    key_env: str  # name of the .env variable holding the key
+
+
+@dataclass(frozen=True)
+class FreeModel:
+    provider: Provider
+    seconds_between_calls: float
+
+
+GOOGLE = Provider("https://generativelanguage.googleapis.com/v1beta/openai", "GEMINI_API_KEY")
+
+# Only models with a free tier, keyed by the provider's model id. MODELS.md says where each limit comes from.
+FREE_MODELS = {
+    # shortcut: 10 req/min is a guess until the pilot reads the real limit (#3), then set it from MODELS.md.
+    "gemini-3.8-flash": FreeModel(GOOGLE, seconds_between_calls=6),
+}
+
+http = httpx.Client(timeout=REQUEST_TIMEOUT_SECONDS)
+_last_call: dict[str, float] = {}
+
+
+def ask[Answer: BaseModel](model: str, prompt: str, image: bytes, answer_shape: type[Answer]) -> Answer:
+    """Ask a free model about one image and get its answer in `answer_shape`, from the cache when asked before."""
+    if model not in FREE_MODELS:
+        raise ValueError(f"{model} is not on the free list in llm.py; Tally only calls free models (T4).")
+    body: dict[str, object] = {
+        "model": model,
+        "messages": [
+            {
+                "role": "user",
+                "content": [
+                    {"type": "text", "text": prompt},
+                    # shortcut: always sent as PNG (all CORD v2 images are), detect the type when uploads land (#9).
+                    {"type": "image_url", "image_url": {"url": _data_url(image)}},
+                ],
+            }
+        ],
+        "response_format": {
+            "type": "json_schema",
+            "json_schema": {"name": answer_shape.__name__, "schema": answer_shape.model_json_schema()},
+        },
+    }
+    request_hash = hashlib.sha256(json.dumps(body, sort_keys=True).encode("utf-8")).hexdigest()
+    cached = CACHE_DIR / f"{request_hash}.json"
+    if not cached.exists():
+        _call_provider(model, body, request_hash, cached)
+    answer = json.loads(cached.read_text(encoding="utf-8"))["answer"]
+    return answer_shape.model_validate_json(answer)
+
+
+def _call_provider(model: str, body: dict[str, object], request_hash: str, cached: Path) -> None:
+    """One paced provider call; saves the raw answer to the cache and appends tokens and latency to the call log."""
+    free_model = FREE_MODELS[model]
+    key = os.environ.get(free_model.provider.key_env)
+    if not key:
+        raise RuntimeError(f"{free_model.provider.key_env} is not set; run with `uv run --env-file .env ...`.")
+    wait = _last_call.get(model, 0.0) + free_model.seconds_between_calls - time.monotonic()
+    if wait > 0:
+        time.sleep(wait)
+
+    started = time.monotonic()
+    _last_call[model] = started
+    response = http.post(
+        f"{free_model.provider.base_url}/chat/completions", json=body, headers={"Authorization": f"Bearer {key}"}
+    )
+    response.raise_for_status()
+    latency_seconds = round(time.monotonic() - started, 2)
+    reply = response.json()
+
+    CACHE_DIR.mkdir(parents=True, exist_ok=True)
+    cached.write_text(
+        json.dumps({"model": model, "answer": reply["choices"][0]["message"]["content"], "usage": reply["usage"]}),
+        encoding="utf-8",
+    )
+    log_line = {"request_hash": request_hash, "model": model, "latency_seconds": latency_seconds, **reply["usage"]}
+    with (CACHE_DIR / "calls.jsonl").open("a", encoding="utf-8") as log:
+        log.write(json.dumps(log_line) + "\n")
+
+
+def _data_url(image: bytes) -> str:
+    return "data:image/png;base64," + base64.b64encode(image).decode("ascii")

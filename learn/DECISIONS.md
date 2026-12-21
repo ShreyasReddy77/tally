@@ -28,3 +28,15 @@ Short versions of portfolio decisions D65-D67 (`C:\My-Portfolio\DECISIONS.md` ha
 - **Given up:** a Gemini Pro tie-breaker, an unlimited live demo, a custom domain.
 - **Interview:** "The eval is 200 receipts, so I sized it to fit free tiers: paced, cached, and a one-day pilot
   before I built anything."
+
+## T4 - Slice 01 building blocks (#2)
+- **Chosen:** CORD loaded from one pinned parquet with `httpx` + `pyarrow` (the test file is never listed, so it
+  cannot be downloaded); every model through its OpenAI-compatible chat endpoint with `httpx`; the answer held to
+  the pydantic `ReceiptFields` schema via `response_format`; cache = one JSON file per request hash in
+  `data/cache/`. Text matches on letters and digits only, lower case. Label strings like "Rp. 99.000" and
+  "8000.00" become whole Rupiah; a discount's minus sign is dropped.
+- **Given up:** the `datasets` library (many dependencies), provider SDKs (two code paths), a SQLite cache (hard
+  to read and to save back in Actions), retry in the gateway (a failed call stops the run; the re-run resumes from
+  the cache; the runner in #4 decides on retry).
+- **Interview:** "Every model call goes through one function that refuses non-free models and caches by request
+  hash, so re-running the eval costs nothing."

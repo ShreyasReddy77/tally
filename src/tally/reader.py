@@ -1,0 +1,23 @@
+"""A reader: one model reading a receipt image into ReceiptFields through the gateway, with the reader prompt."""
+
+from tally import llm
+from tally.receipt import ReceiptFields
+
+GEMINI_READER = "gemini-3.8-flash"
+
+READER_PROMPT = """\
+This is a photo of a shop or restaurant receipt from Indonesia. Read it into the given JSON shape.
+
+Amounts are Rupiah. Give each one as a whole number with no separators: "16,500", "16.500" and "Rp 16.500" are \
+all 16500, and "8000.00" is 8000. Use null for any amount that is not printed.
+
+- line_items: every item bought, in printed order. name exactly as printed; quantity as printed (null if no \
+quantity is printed); price is the amount printed on that item's line. Add-ons printed under an item (toppings, \
+sizes, notes) are not items of their own.
+- subtotal, tax, service_charge, discount: as printed. discount is a positive number.
+- total: the amount the customer has to pay, not the cash handed over and not the change.
+"""
+
+
+def read_receipt(model: str, image: bytes) -> ReceiptFields:
+    return llm.ask(model, READER_PROMPT, image, ReceiptFields)
