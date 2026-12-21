@@ -54,3 +54,9 @@ Running log: what was tried, what worked, what did not.
 - Munito free tier (his account, phone-verified), `deepseek-ai/deepseek-v4.1-flash-1017`, Tally's prompt and
   JSON schema, dev-000..004: **3/5 fully correct**, 8.7-57.3 s per call. Misses: dev-002 the same "S-Ovaltine
   50%" name Gemini also cut, dev-004 subtotal read as None (label 41000). Swapped in as reader 2 (T6).
+- Pilot chunks, evening: 8/30 receipts (dev-000..007), about one per 10-minute chunk. Then Gemini 3.8 Flash
+  answered 429 on every retry. Not "busy": RESOURCE_EXHAUSTED, **free tier = 20 requests per day per model**,
+  "retry in 20h". 13 answered Gemini 3.8 Flash calls are in the log, so about 7 of today's 20 went to busy or failed
+  attempts or probes (the log doesn't show which). The dev run is 100 receipts, so 3.8 Flash alone needs 5+ days:
+  the MODELS.md rule (swap for Flash-Lite if a reader can't finish the dev run in 3 days) is triggered.
+  Same moment: Flash-Lite answered 200; Gemma 4 31B 503 "high demand". No rate-limit headers on Google's answers.
