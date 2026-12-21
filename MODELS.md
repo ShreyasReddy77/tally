@@ -1,0 +1,14 @@
+# Models
+
+Rs 0 (D67). Every call goes through `src/tally/llm.py` (built in the first ticket), which caches by request hash,
+paces calls, logs tokens and latency, and refuses any model with a price. Limits marked "pilot" are unknown until
+the pilot reads them in each dashboard; each row then gets its source and date.
+
+| Model | Role | Provider | Free limits | Where from |
+|---|---|---|---|---|
+| Gemini 3.8 Flash (exact id: pilot) | Reader 1; boxes for highlighting | Google AI Studio, new `tally` project, no billing | Pilot: AI Studio > Rate limit | - |
+| `z-ai/glm-5.3-flash:free` | Reader 2 (different model family) | OpenRouter, no credits bought | 20 req/min, 50 req/day | OpenRouter, 21 Dec 2026 |
+| Gemini 3.5 Flash-Lite (exact id: pilot) | Third vote on disagreeing fields; backup reader | Same AI Studio project | One secondary source: 30 req/min, 1,500 req/day | Pilot confirms |
+
+Rule (D67): if the pilot shows a reader with < 100 free req/day, swap it for Gemini 3.5 Flash-Lite and say so here.
+Google may use free-tier inputs; the upload page says so.

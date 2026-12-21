@@ -1,0 +1,30 @@
+# Decisions (Tally)
+
+Short versions of portfolio decisions D65-D67 (`C:\My-Portfolio\DECISIONS.md` has the full ones). Newest last.
+
+## T1 - Tally: an expense-claims desk that reads receipts (D65)
+- **Chosen:** a fictional company's claims desk reads employee receipts. Headline = straight-through rate on a
+  frozen test split, threshold set on dev so auto-approved receipts are >= 97% fully correct, plus the curve.
+  Live demo (cached samples + uploads under a daily cap), working review screen, validation checks, duplicate
+  detection, idempotent upload, audit log. Out: email intake, queues, multi-tenant, login.
+- **Given up:** invoices (rare labelled data) and claim forms (no public data).
+- **Interview:** "Tally tells an expense team what share of receipts it can approve with no human at 97% fully
+  correct, and sends the rest to a reviewer with the doubtful fields lit up."
+
+## T2 - CORD v2, two readers, Vercel + Neon (D66)
+- **Chosen:** CORD v2 (CC BY 4.0; dev 100, test 100), Jakarta setting. Two model readers + validation rules;
+  confidence from reader agreement + the receipt's own arithmetic, calibrated on dev. Baselines "accept all"
+  and "one reader, no checks". Scoring: numeric match, normalised text, line items as a multiset, fully correct
+  = every scored field. Next.js + FastAPI function on Vercel, Neon Postgres, Langfuse.
+- **Given up:** SROIE (licence unverified), OCR word scores (needs PyTorch, no free host), Docker hosting.
+- **Interview:** "No free model gives probabilities any more, so I built confidence from two readers disagreeing
+  and the receipt's own arithmetic, and calibrated it on a held-out split."
+
+## T3 - Rs 0, pilot first, long runs in Actions (D67)
+- **Chosen:** readers Gemini 3.8 Flash (no-billing project) + GLM-5.3-Flash `:free`; Gemini 3.5 Flash-Lite votes
+  on disagreements and is the backup reader. First ticket = pilot on 30 dev receipts (go if best reader >= 70%
+  fully correct and the auto-approved set is clearly cleaner). Full runs: dev once, at most one dev re-run, test
+  once after the freeze, all in GitHub Actions; laptop runs <= 10 min.
+- **Given up:** a Gemini Pro tie-breaker, an unlimited live demo, a custom domain.
+- **Interview:** "The eval is 200 receipts, so I sized it to fit free tiers: paced, cached, and a one-day pilot
+  before I built anything."

@@ -1,0 +1,33 @@
+# Tally
+
+The hero portfolio project: a fictional company's expense-claims desk (Jakarta office, Rupiah) reads employee
+receipts from CORD v2 (real public data, CC BY 4.0) and measures the straight-through rate: the share it can
+approve with no human at >= 97% fully correct. The rest go to a review screen with the doubtful fields lit up.
+
+## Hard rules
+
+1. Rs 0. Free-tier model keys only, from projects with no billing. Ask before anything costs money.
+2. Real numbers only: every number comes from a saved run and the command that produced it.
+3. The test split stays sealed until the freeze (CODING_STANDARDS T1-T2).
+4. No feature outside `SPEC.md`. If the spec looks wrong, say so and wait.
+5. No laptop run over ~10 minutes; long runs go to GitHub Actions (T5).
+6. Update `PROGRESS.md` after every finished step, before replying.
+
+## Map
+
+| File | What's in it | Read when | Don't load unless |
+|---|---|---|---|
+| `PROGRESS.md` | Where the work is, open questions, next step (private, gitignored) | `resume`, every session start | - |
+| `SPEC.md` | What to build (his `/to-spec`) | Planning or building any ticket | - |
+| `CODING_STANDARDS.md` | How code is written and proven; Tally rules in section T | Before writing or reviewing code | - |
+| `MODELS.md` | Models, free limits, measured numbers | Touching `llm.py` or any model call | Not touching models |
+| `SETUP.md` | Steps only he does: keys, accounts, repo | He is setting something up | Building code |
+| `NOTES.md` | Running log: what was tried, what did not work | Writing up results, "what didn't work" | Routine coding |
+| `learn/DECISIONS.md` | Tally decisions T1.. (short forms of portfolio D65-D67) | Making or explaining a choice | - |
+| `learn/GLOSSARY.md` | Domain terms with receipt examples | Naming anything (L1) | - |
+| `learn/ARCHITECTURE.md` | One Mermaid diagram of the system | Ticket plans, adding a part | Small fixes |
+| `learn/plans/` | Saved slice plans | Writing the next plan | Otherwise |
+| `learn/LEARNING.md` | His quiz answers and corrections | `drill` | Building |
+| `INTERVIEW.md` | Likely interview questions (questions only) | Ship gate, `drill` | Building |
+| `C:\My-Portfolio\CLAUDE.md` | Portfolio-wide rules: learning loop, ship gate, data ethics, schedule | Slice steps, ship gate | Routine coding |
+| `C:\My-Portfolio\DECISIONS.md` D65-D67 | Full grill decisions for Tally | A short form in `learn/DECISIONS.md` is unclear | Otherwise |
