@@ -94,9 +94,9 @@ def _call_provider(model: str, body: dict[str, object], request_hash: str, cache
     if wait > 0:
         time.sleep(wait)
 
-    started = time.monotonic()
-    _last_call[model] = started
     for retry_wait in (*RETRY_WAITS_SECONDS, None):
+        started = time.monotonic()  # latency counts the answering call only, not the busy waits
+        _last_call[model] = started
         response = http.post(
             f"{free_model.provider.base_url}/chat/completions", json=body, headers={"Authorization": f"Bearer {key}"}
         )
