@@ -1,6 +1,8 @@
 name: eval
 
 on:
+  push:
+    branches: [ticket-4-dev-run]
   workflow_dispatch:
     inputs:
       limit:
@@ -18,7 +20,7 @@ jobs:
   dev:
     runs-on: ubuntu-latest
     env:
-      LIMIT: ${{ inputs.limit }}
+      LIMIT: ${{ inputs.limit || 31 }}
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v6
@@ -50,7 +52,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: dev-${{ inputs.limit }}
+          name: dev-${{ inputs.limit || 31 }}
           path: |
-            runs/dev-${{ inputs.limit }}.jsonl
+            runs/dev-${{ inputs.limit || 31 }}.jsonl
             data/cache
