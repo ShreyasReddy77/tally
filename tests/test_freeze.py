@@ -4,7 +4,7 @@ from tally import reader
 from tally.freeze import setup_hash
 
 # The setup the full dev run uses. A new value here means a new full dev run, so it needs his ok (T2).
-FROZEN_SETUP_HASH = "73688ca9519b3873bdb70847950318039764b41aa372433a7fb3ea2c9e0b007c"
+FROZEN_SETUP_HASH = "570a40177b7c270d65e13b76a56f550eb5f6db0a50ba695cc8f550a0a5efb96c"
 
 
 def test_a_changed_prompt_changes_the_setup_hash(monkeypatch: pytest.MonkeyPatch) -> None:

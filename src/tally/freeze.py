@@ -1,7 +1,8 @@
-"""The freeze: one hash over everything that can change an answer or a verdict, and the marker that opens the test split.
+"""The freeze: one hash over the setup, and the marker that opens the test split.
 
-Hashed: the three models' request bodies (model ids, prompt, answer shape, limits, image quality), the field names, and
-the source of the comparison, the validation rules and the receipt check. Even a comment edited there changes the hash.
+Hashed: the three models' request bodies for one small fixed image (model ids, prompt, answer shape, limits, image
+quality), the field names, and the source of the receipt check, the validation rules, the comparison, the JPEG step
+(`llm._as_jpeg`) and `Verdict` with its score. Even a comment edited there changes the hash.
 """
 
 import hashlib
@@ -12,7 +13,7 @@ from io import BytesIO
 from PIL import Image
 
 from tally import PROJECT_DIR, check, llm, matching, reader, rules
-from tally.receipt import FIELD_NAMES, ReceiptFields
+from tally.receipt import FIELD_NAMES, ReceiptFields, Verdict
 
 FREEZE_MARKER = PROJECT_DIR / "freeze.txt"  # holds the setup hash the test split may be read with
 
@@ -26,7 +27,7 @@ def setup_hash() -> str:
         for model in (*reader.READERS, reader.GEMINI_VOTER)
     ]
     # getsource reads the file as text, so CRLF and LF checkouts hash the same.
-    sources = [inspect.getsource(module) for module in (check, rules, matching)]
+    sources = [inspect.getsource(part) for part in (check, rules, matching, llm._as_jpeg, Verdict)]
     return hashlib.sha256(json.dumps([requests, FIELD_NAMES, sources]).encode("utf-8")).hexdigest()
 
 
