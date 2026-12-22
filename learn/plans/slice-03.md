@@ -79,8 +79,8 @@ flowchart LR
 **What is hashed:** (a) the three request bodies, built by `llm.py`, for one fixed 8x8 image: this covers model ids and
 order, prompt, response schema, `max_tokens` and JPEG quality, and anything added to a request later; (b) `FIELD_NAMES`;
 (c) the source text of `check.py` (vote, confidence table), `rules.py` and `matching.py`, read with `inspect.getsource`,
-which turns CRLF into LF. Everything that can change an answer or a verdict is in; the threshold, the report, pacing,
-retries and tracing are out. Cost: editing a comment in those three files changes the hash too.
+which turns CRLF into LF. The build also added `llm._as_jpeg` and `Verdict` (see T11). The threshold, the report, pacing,
+retries and tracing are out. Cost: editing a comment in any of those changes the hash too.
 
 **Freeze marker:** `freeze.txt` at the project root, holding the setup hash. The test split opens only if it equals
 today's `setup_hash()`. #11 writes it, after the threshold is committed; #4 only builds and tests the check.

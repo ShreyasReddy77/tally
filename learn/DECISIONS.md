@@ -94,11 +94,12 @@ Short versions of portfolio decisions D65-D67 (`C:\My-Portfolio\DECISIONS.md` ha
 - **Given up:** Qwen 3.8 Flash (right on 15 of the 17 it answered, but 18 s a call and 3 timeouts); GPT-6 Luna and
   GLM 5.3 Flash (3 of 9 and 2 of 7); low thinking for the vote (cheaper, but got the first two votes it was tried on
   wrong). Cost: a reseller that sees the receipts, and reader 2 was picked on 20 of the pilot's own 30 receipts.
-- **No saved run:** the DeepSeek, Qwen, GPT-6 Luna and GLM numbers above, and "more accurate, eight times faster and
-  cheaper" below, came from a scratch script whose answers were not saved. They can't be reproduced and must not be
-  published. Haiku's 15/20 can be: it is in the first 20 records of `runs/dev-30.jsonl`.
-- **Interview:** "Free tiers blocked my pilot for two days, so I moved to a small prepaid credit, compared five
-  second readers on the same receipts, and picked the one that was more accurate, eight times faster and cheaper."
+- **No saved run:** the DeepSeek, Qwen, GPT-6 Luna and GLM numbers above, and any
+  comparison with them, came from a scratch script whose answers were not saved. They can't be reproduced: they are here
+  only as the reason for the choice, never for the README, the site or an interview. Haiku's 15/20 can be: it is in
+  the first 20 records of `runs/dev-30.jsonl`.
+- **Interview:** "Free tiers blocked my pilot for two days, so I moved to a small prepaid credit, tried
+  several second readers on the same receipts, and picked Claude Haiku 5.5, which got 15 of the first 20 fully right."
 
 ## T10 - Settled before the freeze (#4, 22 Dec 2026)
 - **Chosen:** on tax, service charge and discount a printed 0 and a blank count as the same (7 of 100 dev labels
