@@ -2,6 +2,12 @@
 
 /** How far from the middle the glass starts to bend, and what it does to a place on the screen. Shared with the shader. */
 const PULL = 0.47;
+/** How much taller a card is seen, and over how many px of the row it is smeared, where the glass is thick. Shared too. */
+const TALLER = { bend: 0.1, hard: 0.95 };
+const SMEAR = { bend: 12, hard: 46 };
+const THICK = 360; // px of bending glass a side: with less, on a phone, the smear is weaker
+const RAGGED = 0.15; // the top and bottom of a card wander this much more; no other card is there to press
+const OUTLINE_STEPS = 8; // enough for a curve that looks smooth
 
 export type Lens = { half: number; flat: number }; // px from the middle: the screen's edge, and where the glass begins
 
@@ -18,6 +24,31 @@ export function onScreen(place: number, lens: Lens) {
   const past = Math.max(Math.abs(place) - lens.flat, 0) / span;
   const t = past < 1 / (4 * PULL) ? (1 - Math.sqrt(1 - 4 * PULL * past)) / (2 * PULL) : 2;
   return Math.sign(place) * (Math.min(Math.abs(place), lens.flat) + t * span);
+}
+
+export type Card = { width: number; height: number }; // px
+
+/**
+ * The outline of a card as the glass shows it, for its link, in px from the middle of the screen. `place` is where the
+ * card's middle is on the row. A card out of sight gets an outline with nothing in it.
+ */
+export function seenOutline(place: number, card: Card, lens: Lens): [x: number, y: number][] {
+  const span = lens.half - lens.flat;
+  const bendAt = (x: number) => Math.min(Math.max(Math.abs(x) - lens.flat, 0) / span, 1) ** 2;
+  const edge = (side: 1 | -1) => {
+    const at = place + (side * card.width) / 2;
+    const bend = bendAt(onScreen(at, lens));
+    // Half of the smear past the edge: further out it is too faint to be a card.
+    const smear = ((SMEAR.bend * bend + SMEAR.hard * bend * bend) * Math.min(span / THICK, 1)) / 4;
+    return Math.min(Math.max(onScreen(at + side * smear, lens), -lens.half), lens.half);
+  };
+  const [left, right] = [edge(-1), edge(1)];
+  const top = Array.from({ length: OUTLINE_STEPS + 1 }, (_, step): [number, number] => {
+    const x = left + ((right - left) * step) / OUTLINE_STEPS;
+    const bend = bendAt(x);
+    return [x, (-card.height / 2) * (1 + (TALLER.bend + RAGGED) * bend + TALLER.hard * bend * bend)];
+  });
+  return [...top, ...top.map(([x, y]): [number, number] => [x, -y]).reverse()];
 }
 
 export const GLASS_SHADER = `
@@ -60,16 +91,16 @@ void main() {
   // The pane is not even: slow swells run through it, felt only where it is thick.
   float swell = wave(p.y * 0.011 + u_time * 0.10) + 0.5 * wave(p.y * 0.031 - u_time * 0.07);
   vec2 q;
-  q.x = p.x - side * span * ${PULL} * bend + swell * 46.0 * hard * min(span / 360.0, 1.0);
-  q.y = p.y / (1.0 + 0.95 * hard + 0.10 * bend);
+  q.x = p.x - side * span * ${PULL} * bend + swell * 46.0 * hard * min(span / ${THICK}.0, 1.0);
+  q.y = p.y / (1.0 + ${TALLER.hard} * hard + ${TALLER.bend} * bend);
   q.y += wave(q.x * 0.016 + side * 3.0 + u_time * 0.12) * 34.0 * bend;
   // Everywhere a trace of it, or the middle card would look cut out of another picture.
   q += vec2(wave(p.y * 0.008 + u_time * 0.2), wave(p.x * 0.009 + u_time * 0.16)) * 1.6;
 
   vec4 sum = vec4(0.0);
   vec3 weight = vec3(0.0);
-  float thick = min(span / 360.0, 1.0);
-  float spread = (12.0 * bend + 46.0 * hard) * (1.0 + u_speed * 0.5) * thick;
+  float thick = min(span / ${THICK}.0, 1.0);
+  float spread = (${SMEAR.bend}.0 * bend + ${SMEAR.hard}.0 * hard) * (1.0 + u_speed * 0.5) * thick;
   int taps = bend > 0.0005 ? 16 : 1;
   for (int i = 0; i < taps; i++) {
     float k = taps == 1 ? 0.5 : (float(i) + 0.5 * hash(gl_FragCoord.x * 0.71 + gl_FragCoord.y * 1.37)) / 15.0;

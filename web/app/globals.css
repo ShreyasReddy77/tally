@@ -239,6 +239,12 @@
       position: absolute;
       top: 6px;
       left: 50%;
+      pointer-events: none; /* the link is pressed where the glass shows its card */
+    }
+    & .glass-link {
+      position: absolute;
+      inset: -50% -800%; /* room for the widest outline that clip-path cuts out of it */
+      pointer-events: auto;
     }
     & .sample-card > canvas {
       opacity: 0;

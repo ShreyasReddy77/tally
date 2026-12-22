@@ -1,9 +1,9 @@
 "use client";
 
-import { type CSSProperties, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { imageUrl, type SampleReceipt } from "@/lib/api";
 import { getQuad, onTheme, prefersStill, type Quad, whileVisible } from "@/lib/gl";
-import { GLASS_SHADER, type Lens, onScreen } from "@/lib/glass";
+import { type Card, GLASS_SHADER, type Lens, onScreen, seenOutline } from "@/lib/glass";
 import { money, OUTCOME_LABELS } from "@/lib/reading";
 import { cardFonts, paintCard } from "@/lib/sample-card";
 import { Icon } from "./icon";
@@ -70,7 +70,8 @@ export function SampleRow({ samples }: { samples: SampleReceipt[] }) {
                 onFocus={(event) => event.target.matches(":focus-visible") && row.current?.center(index)}
                 onBlur={() => row.current?.release()}
               >
-                <canvas style={{ "--card": index } as CSSProperties} />
+                <canvas />
+                <span className="glass-link" />
                 <span className="sr-only">
                   {`Receipt ${sample.receipt_id}, ${OUTCOME_LABELS[sample.outcome]}, total ${money(sample.fields.total)}, lowest confidence ${sample.score.toFixed(2)}`}
                 </span>
@@ -79,7 +80,7 @@ export function SampleRow({ samples }: { samples: SampleReceipt[] }) {
           ))}
         </ul>
       </div>
-      <div className="relative z-10 mt-7 flex justify-center gap-2.5">
+      <div className="relative z-10 mx-auto mt-7 flex w-fit gap-2.5">
         <button type="button" className="round" aria-label="Previous sample" onClick={() => step(-1)}>
           <Icon name="back" />
         </button>
@@ -108,10 +109,11 @@ export function SampleRow({ samples }: { samples: SampleReceipt[] }) {
 function createRow(root: HTMLElement, list: HTMLUListElement, quad: Quad | null, samples: SampleReceipt[]) {
   const cards = [...list.children] as HTMLElement[];
   const pictures = cards.map((card) => card.querySelector("canvas") as HTMLCanvasElement);
+  const links = cards.map((card) => card.querySelector(".glass-link") as HTMLElement);
   const listeners = new AbortController();
   const { signal } = listeners;
   let photos: HTMLImageElement[] = [];
-  let size = { width: 0, height: 0, pitch: 1, lens: { half: 1, flat: 0 } as Lens };
+  let size: Card & { pitch: number; lens: Lens } = { width: 0, height: 0, pitch: 1, lens: { half: 1, flat: 0 } };
 
   let offset = 0; // px the row has moved; card 0 is in the middle at 0
   let speed = 0;
@@ -178,7 +180,12 @@ function createRow(root: HTMLElement, list: HTMLUListElement, quad: Quad | null,
     for (const [index, card] of cards.entries()) {
       const place = index * size.pitch - offset;
       const near = place - Math.round(place / around) * around;
-      card.style.transform = `translateX(${onScreen(near, size.lens) - size.width / 2}px)`;
+      const middle = onScreen(near, size.lens);
+      card.style.transform = `translateX(${middle - size.width / 2}px)`;
+      const corners = seenOutline(near, size, size.lens).map(
+        ([x, y]) => `calc(50% + ${x - middle}px) calc(50% + ${y}px)`,
+      );
+      links[index]?.style.setProperty("clip-path", `polygon(${corners})`);
     }
     const scale = quad.fit();
     quad.draw({
