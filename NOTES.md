@@ -155,3 +155,17 @@ Running log: what was tried, what worked, what did not.
   no line names.
 - Tried on the saved answers and not taken: the same loose match between the readers. It approves 70, but only 67 are right
   (95.7%): dev-025 and dev-058 slip through. From a scratch script, so not for the README or the site.
+
+## 22 Dec 2026 - Slice 04 (#5): the sample receipts, seed and API
+
+- 8 dev receipts, chosen by eye (`learn/plans/slice-04.md` says why each), go from `runs/dev-100.jsonl` into a database.
+  No model call, Rs 0, same setup hash. To run it (README has the same commands):
+  `$env:DATABASE_URL = "sqlite:///data/tally.db"`, `uv run python -m tally.seed` (prints "saved 8 samples"),
+  `uv run uvicorn tally.api:app --port 8000`.
+- Real run on SQLite: all 8 receipts and photos answer 200, an unknown id 404 with a message and no cache header. The file is
+  1.4 MB (`Get-Item data/tally.db`).
+- The same seed, twice, on a throwaway Postgres 16 in Docker: 8 rows, and byte for byte the same answers as SQLite on the list,
+  the 8 receipts and the 8 photos.
+- One difference: an id holding a NUL character (`/api/samples/%00`) is a 404 on SQLite and a plain 500 on Postgres,
+  which refuses that character. Left as it is: no link on the site makes one.
+- An empty list is not cached. Otherwise a visit before the first seed would keep the site empty for a day.

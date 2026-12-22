@@ -35,3 +35,18 @@ only the comparison with the label, so they change no reading and no approval.
 The two * rules were chosen after seeing these receipts, and without them no threshold reaches 97%. The margin is thin
 too: one more wrong receipt among the 63 (61/63, 96.8%) would miss the target. The sealed test split is the real check,
 and it will be reported by both rules.
+
+## Run the sample receipts
+
+8 dev receipts with their saved verdicts, served from a database. No model is called and no key is needed. The seed
+downloads CORD v2's dev file the first time. In PowerShell, from the project folder:
+
+```powershell
+$env:DATABASE_URL = "sqlite:///data/tally.db"
+uv run python -m tally.seed
+uv run uvicorn tally.api:app --port 8000
+```
+
+Then open http://127.0.0.1:8000/api/samples, or `/api/samples/dev-021` and `/api/samples/dev-021/image` for one receipt.
+Receipt photos: [CORD v2](https://huggingface.co/datasets/naver-clova-ix/cord-v2),
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), converted to JPEG.

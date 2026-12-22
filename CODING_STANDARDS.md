@@ -61,6 +61,7 @@ first, small diffs, read raw data, baselines).
 - **F3.** TypeScript strict, no `any`; API responses typed at the edge.
 - **F4.** Accessible: works by keyboard, respects `prefers-reduced-motion`, usable at 360 px.
 - **F5.** A UI change is done only after it is seen working in a browser at desktop and 360 px, light and dark.
+- **F6.** Every view that loads data has four states: loading, empty, error with a retry, success.
 
 ## S. Slop: rejected on sight (hard)
 

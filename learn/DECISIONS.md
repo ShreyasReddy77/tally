@@ -140,3 +140,15 @@ Short versions of portfolio decisions D65-D67 (`C:\My-Portfolio\DECISIONS.md` ha
 - **Interview:** "My first full run missed the target, 93.7% against 97. Three of the four errors were not misreads: two
   labels copied a damaged print, one left the quantity inside the name. So I loosened two scoring rules before opening the
   test split, and I publish the strict number beside the result."
+
+## T13 - Sample receipts: one Vercel project, one storage module, photos in the database (#5, 22 Dec 2026)
+- **Chosen:** Next.js and FastAPI in one Vercel project with its Services feature: one address, no CORS, both deployed and
+  rolled back together. `storage.py` uses SQLAlchemy Core, so the same tables and queries run on Neon and on the SQLite
+  file of the laptop and the tests. The 8 photos sit in the database as the JPEGs the readers saw. Answers are cached for a
+  day at Vercel's edge, so most visitors never wake Neon. pyarrow moved to the `dev` group: the API never reads parquet.
+- **Given up:** two Vercel projects (finished features only, but two setups that can drift; the fallback if Services
+  fails); psycopg and sqlite3 by hand (one dependency less, two ways to write every query); a file store for the photos (one more
+  account for about 1.3 MB). Cost: Services is Beta and not deployed yet, a new seed can take a day to show, and a bug that only
+  Postgres has can pass the SQLite tests.
+- **Interview:** "The samples are saved results, not live calls, and a test proves that opening one never reaches a model.
+  So a public page can't spend my credit."
