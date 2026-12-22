@@ -22,6 +22,11 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           {/* Clips the paper that falls off a printer, here and not on body, where it would stop the page scrolling. */}
           <div className="relative flex min-h-svh flex-col overflow-clip">
             <SiteHeader />
+            <noscript>
+              <p className="px-5 pt-20 text-balance text-center">
+                The receipts and their readings load with JavaScript, which is off in this browser.
+              </p>
+            </noscript>
             <main className="flex flex-1 flex-col">{children}</main>
             <footer className="afterglow relative text-balance px-5 pt-24 pb-8 text-center text-ink-soft text-label">
               Receipt photos:{" "}
