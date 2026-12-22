@@ -234,8 +234,9 @@ def test_report_gives_its_command_and_the_threshold_for_dev_only(
 def test_a_share_just_under_the_target_is_not_printed_as_97_percent(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    report = printed_report("dev", [RIGHT] * 28 + [WRONG_TOTAL], tmp_path, monkeypatch, capsys)
+    one_letter_off = fields([TART.model_copy(update={"name": "EGG TARTS"})], total=13_000)
+    report = printed_report("dev", [RIGHT] * 27 + [one_letter_off, WRONG_TOTAL], tmp_path, monkeypatch, capsys)
 
     assert "auto-approved: 29/29 (100.0%), of which fully correct 28/29 (96.6%)" in report
-    assert "  by the strict rule (T12 loosened it after the full dev run): 28/29 (96.6%)" in report
+    assert "  by the strict rule (T12 loosened the scoring after the full dev run): 27/29 (93.1%)" in report
     assert "threshold: none (lowest score with auto-approved >= 97% fully correct)" in report

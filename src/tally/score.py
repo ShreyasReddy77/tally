@@ -53,7 +53,7 @@ def main() -> None:
     out += [
         f"auto-approved: {share(report.auto_approved, total)}, of which fully correct "
         + share(report.auto_approved_fully_correct, report.auto_approved),
-        "  by the strict rule (T12 loosened it after the full dev run): "
+        "  by the strict rule (T12 loosened the scoring after the full dev run): "
         + share(report.auto_approved_strictly_correct, report.auto_approved),
         f"baseline accept all: {share(report.accept_all, total)} fully correct",
         f"baseline one reader, no checks: {share(report.one_reader_no_checks, total)} fully correct",

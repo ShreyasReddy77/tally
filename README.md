@@ -33,5 +33,5 @@ only the comparison with the label, so they change no reading and no approval.
 | Baseline: one reader, no checks | 73/100 |
 
 The two * rules were chosen after seeing these receipts, and without them no threshold reaches 97%. The margin is thin
-too: one more wrong receipt among the 63 (61/63, 96.8%) would miss the target. The sealed test split is the real check, and it will be
-reported by both rules.
+too: one more wrong receipt among the 63 (61/63, 96.8%) would miss the target. The sealed test split is the real check,
+and it will be reported by both rules.
