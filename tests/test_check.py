@@ -48,6 +48,17 @@ def test_disagreement_is_doubtful_and_the_vote_breaks_it(provider: FakeProvider)
     assert verdict.outcome == "review queue"
 
 
+def test_zero_and_blank_are_no_disagreement_so_no_vote(provider: FakeProvider) -> None:
+    zeros = GOOD.model_copy(update={"service_charge": 0, "discount": 0})
+    provider.answers = {FLASH_LITE_READER: answer(GOOD), HAIKU_READER: answer(zeros)}
+
+    verdict = check_receipt(IMAGE)
+
+    assert GEMINI_VOTER not in provider.calls
+    assert verdict.doubtful == {}
+    assert verdict.outcome == "auto-approve"
+
+
 def test_no_majority_keeps_reader_1s_value_at_zero_confidence(provider: FakeProvider) -> None:
     provider.answers = {
         FLASH_LITE_READER: answer(GOOD),

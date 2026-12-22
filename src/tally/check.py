@@ -5,10 +5,10 @@ Hides the two readers, Gemini 3.8 Flash's vote where they disagree, the validati
 
 from pydantic import ValidationError
 
+from tally.matching import mismatches
 from tally.reader import FLASH_LITE_READER, GEMINI_VOTER, HAIKU_READER, READERS, read_receipt
 from tally.receipt import FIELD_NAMES, DoubtReason, FieldName, Outcome, ReceiptFields, Verdict
 from tally.rules import broken_rules
-from tally.scoring import mismatches
 
 THRESHOLD = 1.0  # shortcut: fixed for the pilot, pick it by the written rule after the full dev run (#4)
 # (the readers agreed, the sums pass) -> confidence. No majority or malformed is 0. Plan: learn/plans/slice-02.md.

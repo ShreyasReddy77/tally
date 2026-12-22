@@ -1,34 +1,12 @@
-"""Fully-correct scoring: which scored fields a reading got wrong, and the report on a saved run.
+"""The report on a saved run: reader rates, the auto-approved set, the curve, both baselines, failures by type."""
 
-Numbers match by value, text after normalising, line items as a multiset (order does not matter, counts do).
-"""
-
-import re
 from collections import Counter
-from typing import Literal
 
 from pydantic import BaseModel
 
+from tally.matching import Mismatch, mismatches
 from tally.reader import FLASH_LITE_READER, READERS
-from tally.receipt import AMOUNT_FIELDS, EvalRecord, FieldName, LineItem, ReceiptFields
-
-type ItemKey = tuple[str, int | None, int | None]
-
-
-class Mismatch(BaseModel):
-    """One scored field where a reading differs from the label (or from another reading)."""
-
-    field: FieldName
-    kind: Literal["wrong", "missed", "extra"]  # an amount is wrong; a line item is missed or extra
-    detail: str
-
-    @property
-    def failure_type(self) -> str:
-        """The failure type it is counted under, such as "total wrong" or "line_items missed"."""
-        return f"{self.field} {self.kind}"
-
-    def __str__(self) -> str:
-        return f"{self.failure_type}: {self.detail}"
+from tally.receipt import EvalRecord, ReceiptFields
 
 
 class CurvePoint(BaseModel):
@@ -51,33 +29,6 @@ class Report(BaseModel):
     curve: list[CurvePoint]  # one point per receipt score that occurs, strictest first
     failures: dict[str, int]  # Tally's mismatches counted by failure type
     mismatches: dict[str, list[Mismatch]]  # receipt id -> Tally's mismatches, for reading every failure (M4)
-
-
-def normalise_text(text: str) -> str:
-    """Keep letters and digits only, any case: "S-Ovaltine 50%" and "s ovaltine 50" are the same name."""
-    return re.sub(r"[\W_]", "", text.casefold())
-
-
-def mismatches(read: ReceiptFields, label: ReceiptFields) -> list[Mismatch]:
-    """Every scored field the reading got wrong. Empty means the receipt is fully correct."""
-    found = []
-    for amount in AMOUNT_FIELDS:
-        read_value, label_value = getattr(read, amount), getattr(label, amount)
-        if read_value != label_value:
-            found.append(Mismatch(field=amount, kind="wrong", detail=f"read {read_value}, label {label_value}"))
-
-    read_items, label_items = _item_counts(read.line_items), _item_counts(label.line_items)
-    names = {_key(item): item.name for item in read.line_items + label.line_items}
-    differences: tuple[tuple[Literal["missed", "extra"], Counter[ItemKey]], ...] = (
-        ("missed", label_items - read_items),
-        ("extra", read_items - label_items),
-    )
-    for kind, difference in differences:
-        for key, count in difference.items():
-            _, quantity, price = key
-            detail = f"{names[key]} x{quantity} = {price}"
-            found += [Mismatch(field="line_items", kind=kind, detail=detail)] * count
-    return found
 
 
 def score_run(records: list[EvalRecord], labels: dict[str, ReceiptFields]) -> Report:
@@ -105,11 +56,3 @@ def score_run(records: list[EvalRecord], labels: dict[str, ReceiptFields]) -> Re
         failures=dict(Counter(mismatch.failure_type for wrong in found.values() for mismatch in wrong).most_common()),
         mismatches={receipt_id: wrong for receipt_id, wrong in found.items() if wrong},
     )
-
-
-def _key(item: LineItem) -> ItemKey:
-    return (normalise_text(item.name), item.quantity, item.price)
-
-
-def _item_counts(items: list[LineItem]) -> Counter[ItemKey]:
-    return Counter(_key(item) for item in items)

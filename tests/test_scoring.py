@@ -1,6 +1,7 @@
+from tally.matching import mismatches
 from tally.reader import FLASH_LITE_READER, GEMINI_VOTER, HAIKU_READER
 from tally.receipt import FIELD_NAMES, EvalRecord, LineItem, ReceiptFields, Verdict
-from tally.scoring import CurvePoint, mismatches, score_run
+from tally.scoring import CurvePoint, score_run
 
 
 def fields(line_items: list[LineItem], total: int | None = 45_500, tax: int | None = None) -> ReceiptFields:
@@ -21,6 +22,16 @@ def test_numbers_match_by_value() -> None:
     assert mismatches(fields([TART], total=45_500, tax=None), label) == []
     assert lines(fields([TART], total=45_000, tax=None), label) == ["total wrong: read 45000, label 45500"]
     assert lines(fields([TART], total=45_500, tax=4_550), label) == ["tax wrong: read 4550, label None"]
+
+
+def test_printed_zero_matches_blank_on_tax_service_and_discount() -> None:
+    blank = fields([TART])
+    zeros = blank.model_copy(update={"tax": 0, "service_charge": 0, "discount": 0})
+
+    assert mismatches(zeros, blank) == []
+    assert mismatches(blank, zeros) == []
+    assert lines(zeros, zeros.model_copy(update={"tax": 500})) == ["tax wrong: read 0, label 500"]
+    assert lines(fields([TART], total=0), fields([TART], total=None)) == ["total wrong: read 0, label None"]
 
 
 def test_text_matches_after_normalising() -> None:
