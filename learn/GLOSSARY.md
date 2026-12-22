@@ -30,6 +30,7 @@ real numbers come only from runs.
 | **Curve** | Per threshold, how many receipts are auto-approved and how many of those are fully correct. | At 1.0: 8 approved, 8 fully correct; at 0.75: 15 approved, 14 fully correct. |
 | **Baseline** | A setup the result is compared with: "accept all" (Tally's fields, all approved) and "one reader, no checks" (Gemini's fields, all approved). | Accept all: 22 of 30 fully correct. |
 | **Eval record** | One receipt's saved line in a run (`runs/*.jsonl`): its id and verdict. Every metric is computed from these. | `runs/dev-30.jsonl` holds 30 eval records. |
+| **Sample receipt** | One of 8 dev receipts picked by eye that a visitor can open: its photo, its saved verdict, and the fields that verdict got wrong against the label. Seeded from a saved run, so showing it calls no model. | dev-021: a review-queue receipt with 5 doubtful fields. |
 | **Failure type** | A mismatch counted by field and kind: "total wrong", "line_items missed", "line_items extra". | line_items missed: 4. |
 | **Setup hash** | One hash over the three model requests (for one small fixed image), the field names, and the source of the receipt check, the validation rules, the comparison, the JPEG step and the verdict with its score. Every eval record carries it. | One word added to the reader prompt gives a different setup hash. |
 | **Freeze marker** | `freeze.txt`, holding the setup hash the test split may be read with. No marker, or one for another setup: the split stays sealed. | The prompt changed after the freeze, so `test` is refused. |

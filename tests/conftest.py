@@ -11,7 +11,9 @@ import pyarrow.parquet as pq
 import pytest
 from PIL import Image
 
-from tally import llm, tracing
+from tally import cord, llm, tracing
+from tally.reader import FLASH_LITE_READER, GEMINI_VOTER, HAIKU_READER
+from tally.receipt import FIELD_NAMES, EvalRecord, LineItem, ReceiptFields, Verdict
 
 
 def png(width: int, height: int) -> bytes:
@@ -114,3 +116,49 @@ def langfuse(provider: FakeProvider, monkeypatch: pytest.MonkeyPatch) -> FakeLan
     monkeypatch.setenv("LANGFUSE_BASE_URL", "https://langfuse.test")
     monkeypatch.setattr(tracing, "http", httpx.Client(transport=httpx.MockTransport(take)))
     return fake
+
+
+@pytest.fixture
+def saved_run(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Path:
+    """A saved run over three dev receipts, their CORD file, and DATABASE_URL naming an empty SQLite file.
+
+    dev-000 is approved and right. dev-001 is in review: its sums fail, and its total and an item differ from the label.
+    """
+    coffee = {"nm": "Kopi Susu", "cnt": "1", "price": "23.000"}
+    label: dict[str, object] = {"menu": coffee, "total": {"total_price": "23.000"}}
+    monkeypatch.setattr(cord, "CORD_DIR", tmp_path)
+    write_cord_parquet(tmp_path / "dev.parquet", [label] * 3, [png(width, 8) for width in (8, 9, 10)])
+
+    right = ReceiptFields(
+        line_items=[LineItem(name="Kopi Susu", quantity=1, price=23_000)],
+        subtotal=None,
+        tax=None,
+        service_charge=None,
+        discount=None,
+        total=23_000,
+    )
+    approved = Verdict(
+        readings={FLASH_LITE_READER: right, HAIKU_READER: right},
+        fields=right,
+        confidence=dict.fromkeys(FIELD_NAMES, 1.0),
+        doubtful={},
+        outcome="auto-approve",
+    )
+    wrong = right.model_copy(
+        update={"line_items": [LineItem(name="Kopi Hitam", quantity=2, price=25_000)], "total": 32_000}
+    )
+    in_review = Verdict(
+        readings={FLASH_LITE_READER: wrong, HAIKU_READER: right, GEMINI_VOTER: None},
+        fields=wrong,
+        confidence={**approved.confidence, "line_items": 0.25, "total": 0.5},
+        doubtful={"line_items": ["disagreement", "failed sum"], "total": ["failed sum"]},
+        outcome="review queue",
+    )
+    run = tmp_path / "dev-3.jsonl"
+    records = zip(("dev-000", "dev-001", "dev-002"), (approved, in_review, approved), strict=True)
+    run.write_text(
+        "".join(EvalRecord(receipt_id=id_, verdict=verdict).model_dump_json() + "\n" for id_, verdict in records),
+        encoding="utf-8",
+    )
+    monkeypatch.setenv("DATABASE_URL", f"sqlite:///{(tmp_path / 'tally.db').as_posix()}")
+    return run
