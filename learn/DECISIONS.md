@@ -75,3 +75,12 @@ Short versions of portfolio decisions D65-D67 (`C:\My-Portfolio\DECISIONS.md` ha
 - **Interview:** "The best model's free tier was 20 calls a day, so I measured all three head to head and gave
   it the one job where it matters most: breaking ties. Approved receipts stayed as accurate; a few more went to
   review."
+
+## T8 - Shrink only the images a provider refuses (#3, 22 Dec 2026)
+- **Chosen:** `llm.py` shrinks an image over 10 MiB to 3/4 size (again if needed) with Pillow before any model sees
+  it. Munito refused dev-027 (10.17 MiB) and read dev-003 (9.81 MiB); 4 of 100 dev receipts are over the line.
+  Flash-Lite read dev-027 the same at both sizes, all fields right.
+- **Given up:** shrinking every image (throws away the cached answers and changes what was measured so far);
+  sending those receipts straight to review (counts a provider's limit as a reading failure).
+- **Interview:** "Four receipts were too big for one provider, so I shrank only those, and checked that the same
+  model read one of them identically before and after."

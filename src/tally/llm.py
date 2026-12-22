@@ -11,9 +11,11 @@ import json
 import os
 import time
 from dataclasses import dataclass
+from io import BytesIO
 from pathlib import Path
 
 import httpx
+from PIL import Image
 from pydantic import BaseModel
 
 from tally import DATA_DIR
@@ -24,6 +26,8 @@ REQUEST_TIMEOUT_SECONDS = 120
 # again before giving up the run.
 BUSY_STATUSES = {429, 502, 503, 504}
 RETRY_WAITS_SECONDS = (15, 60, 180)
+# Munito refuses a larger image with a 400. Undocumented: 9.81 MiB was read, 10.17 MiB refused (NOTES.md, 22 Dec 2026).
+MAX_IMAGE_BYTES = 10 * 1024 * 1024
 
 
 @dataclass(frozen=True)
@@ -68,7 +72,7 @@ def ask[Answer: BaseModel](model: str, prompt: str, image: bytes, answer_shape: 
                 "content": [
                     {"type": "text", "text": prompt},
                     # shortcut: always sent as PNG (all CORD v2 images are), detect the type when uploads land (#9).
-                    {"type": "image_url", "image_url": {"url": _data_url(image)}},
+                    {"type": "image_url", "image_url": {"url": _data_url(_within_size_limit(image))}},
                 ],
             }
         ],
@@ -127,6 +131,16 @@ def _call_provider(model: str, body: dict[str, object], request_hash: str, cache
     log_line = {"request_hash": request_hash, "model": model, "latency_seconds": latency_seconds, **reply["usage"]}
     with (CACHE_DIR / "calls.jsonl").open("a", encoding="utf-8") as log:
         log.write(json.dumps(log_line) + "\n")
+
+
+def _within_size_limit(image: bytes) -> bytes:
+    """The image itself, or a smaller copy when it is too big to send; most stay untouched, so their cache holds."""
+    while len(image) > MAX_IMAGE_BYTES:
+        smaller = BytesIO()
+        with Image.open(BytesIO(image)) as photo:
+            photo.resize((photo.width * 3 // 4, photo.height * 3 // 4)).save(smaller, "PNG")
+        image = smaller.getvalue()
+    return image
 
 
 def _data_url(image: bytes) -> str:

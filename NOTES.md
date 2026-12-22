@@ -80,3 +80,7 @@ Running log: what was tried, what worked, what did not.
 - dev-027 is different: **400 "invalid or oversized base64 media"**, twice. It is 10.7 MB; dev-003 at 10.3 MB was
   read fine, so the limit looks like 10 MiB per image (inferred, not documented). Retrying can't fix it, and it
   stops the run.
+- Fix (T8): images over 10 MiB are shrunk to 3/4 size in `llm.py`. dev-027, 044, 059 and 085 go from 10.2-11.7 MiB
+  to 4.1-4.7 MiB. Flash-Lite's reading of dev-027 is identical before and after, no mismatch with the label (scratch
+  script: `read_receipt` at both sizes + `scoring.mismatches`). DeepSeek now answers dev-027 with the same 502 as the
+  rest instead of the 400, so its reading of a shrunk image is still unchecked.

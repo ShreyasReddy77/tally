@@ -1,3 +1,4 @@
+import base64
 import json
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -12,6 +13,7 @@ from tally import llm
 class FakeProvider:
     answers: dict[str, str] = field(default_factory=dict)  # model id -> the message content it answers with
     calls: list[str] = field(default_factory=list)  # model id of each call, in order
+    images: list[bytes] = field(default_factory=list)  # the image sent with each call, in order
     busy_answers: int = 0  # how many calls answer 503 "busy" before the provider answers normally
     timeouts: int = 0  # how many calls time out before the provider answers normally
 
@@ -22,8 +24,11 @@ def provider(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> FakeProvider:
     fake = FakeProvider()
 
     def answer(request: httpx.Request) -> httpx.Response:
-        model = json.loads(request.content)["model"]
+        body = json.loads(request.content)
+        model = body["model"]
         fake.calls.append(model)
+        image_url = body["messages"][0]["content"][1]["image_url"]["url"]
+        fake.images.append(base64.b64decode(image_url.partition(",")[2]))
         if fake.timeouts:
             fake.timeouts -= 1
             raise httpx.ReadTimeout("no answer in time", request=request)
