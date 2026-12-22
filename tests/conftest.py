@@ -3,6 +3,7 @@ import json
 from dataclasses import dataclass, field
 from io import BytesIO
 from pathlib import Path
+from threading import Semaphore
 
 import httpx
 import pyarrow as pa
@@ -40,6 +41,8 @@ class FakeProvider:
     images: list[bytes] = field(default_factory=list)  # the image sent with each call, in order
     busy_answers: int = 0  # how many calls answer 503 "busy" before the provider answers normally
     timeouts: int = 0  # how many calls time out before the provider answers normally
+    credit: Semaphore = field(default_factory=lambda: Semaphore(100))  # calls the credit still pays for, then 402
+    answered: list[tuple[str, bytes]] = field(default_factory=list)  # (model, image) of each call answered and paid
 
 
 @pytest.fixture
@@ -52,13 +55,17 @@ def provider(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> FakeProvider:
         model = body["model"]
         fake.calls.append(model)
         image_url = body["messages"][0]["content"][1]["image_url"]["url"]
-        fake.images.append(base64.b64decode(image_url.partition(",")[2]))
+        image = base64.b64decode(image_url.partition(",")[2])
+        fake.images.append(image)
         if fake.timeouts:
             fake.timeouts -= 1
             raise httpx.ReadTimeout("no answer in time", request=request)
         if fake.busy_answers:
             fake.busy_answers -= 1
             return httpx.Response(503, json={"error": {"message": "high demand"}})
+        if not fake.credit.acquire(blocking=False):
+            return httpx.Response(402, json={"error": {"message": "insufficient balance"}})
+        fake.answered.append((model, image))
         return httpx.Response(
             200,
             json={

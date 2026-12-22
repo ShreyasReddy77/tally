@@ -1,13 +1,15 @@
 import sys
 from pathlib import Path
+from threading import Semaphore
 
+import httpx
 import pytest
 from conftest import FakeProvider, png, write_cord_parquet
 
 from tally import cord, freeze, run
 from tally.freeze import setup_hash
 from tally.reader import FLASH_LITE_READER, HAIKU_READER
-from tally.receipt import LineItem, ReceiptFields
+from tally.receipt import EvalRecord, LineItem, ReceiptFields
 
 COFFEE = ReceiptFields(
     line_items=[LineItem(name="Kopi Susu", quantity=1, price=23_000)],
@@ -80,3 +82,26 @@ def test_test_split_opens_only_with_a_marker_for_this_setup(folder: Path, monkey
     marker.write_text(setup_hash() + "\n", encoding="utf-8")
     start_run(monkeypatch, "test", "--limit", "1")
     assert (folder / "test-1.jsonl").exists()
+
+
+def test_run_saves_the_setup_hash_on_every_record(folder: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    start_run(monkeypatch, "dev", "--limit", "3")
+
+    lines = (folder / "dev-3.jsonl").read_text(encoding="utf-8").splitlines()
+    assert [EvalRecord.model_validate_json(line).setup_hash for line in lines] == [setup_hash()] * 3
+
+
+def test_run_stopped_by_no_credit_resumes_without_repeat_calls(
+    folder: Path, monkeypatch: pytest.MonkeyPatch, provider: FakeProvider
+) -> None:
+    provider.credit = Semaphore(3)
+    with pytest.raises(httpx.HTTPStatusError, match="402"):
+        start_run(monkeypatch, "dev", "--limit", "3")
+    assert not (folder / "dev-3.jsonl").exists()
+    assert len(provider.answered) == 3
+
+    provider.credit = Semaphore(100)  # topped up
+    start_run(monkeypatch, "dev", "--limit", "3")
+
+    assert len((folder / "dev-3.jsonl").read_text(encoding="utf-8").splitlines()) == 3
+    assert len(provider.answered) == len(set(provider.answered)) == 6  # two readers, three receipts

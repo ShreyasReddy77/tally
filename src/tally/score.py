@@ -27,7 +27,9 @@ def main() -> None:
         return f"{count}/{of} ({count / of:.0%})" if of else f"{count}/0"
 
     total = report.receipts
-    out = [
+    setups = {record.setup_hash or "none (saved before the freeze)" for record in records}
+    out = [f"setup hash: {', '.join(sorted(setups))}"]
+    out += [
         f"{model}: {share(correct, total)} fully correct" for model, correct in report.fully_correct_by_reader.items()
     ]
     out += [

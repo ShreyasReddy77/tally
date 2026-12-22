@@ -56,3 +56,4 @@ class EvalRecord(BaseModel):
 
     receipt_id: str
     verdict: Verdict
+    setup_hash: str | None = None  # the frozen setup it ran with (freeze.py); None only in the pilot's saved run

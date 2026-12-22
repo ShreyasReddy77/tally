@@ -11,6 +11,7 @@ from concurrent.futures import ThreadPoolExecutor
 from tally import PROJECT_DIR
 from tally.check import check_receipt
 from tally.cord import load_split
+from tally.freeze import setup_hash
 from tally.receipt import EvalRecord
 
 RUNS_DIR = PROJECT_DIR / "runs"
@@ -28,11 +29,13 @@ def main() -> None:
         sys.exit(f"{path} is a saved run and is never overwritten (V8); move it away to run again.")
 
     lines = []
+    setup = setup_hash()
     receipts = load_split(args.split)[: args.limit]
     with ThreadPoolExecutor(RECEIPTS_AT_ONCE) as pool:
         verdicts = pool.map(check_receipt, [receipt.image for receipt in receipts])
         for receipt, verdict in zip(receipts, verdicts, strict=True):
-            lines.append(EvalRecord(receipt_id=receipt.id, verdict=verdict).model_dump_json() + "\n")
+            record = EvalRecord(receipt_id=receipt.id, verdict=verdict, setup_hash=setup)
+            lines.append(record.model_dump_json() + "\n")
             sys.stdout.write(f"{receipt.id}  {verdict.outcome}  score {verdict.score}\n")
 
     RUNS_DIR.mkdir(exist_ok=True)
