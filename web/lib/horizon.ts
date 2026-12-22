@@ -34,6 +34,15 @@ export const CANVAS_SCALE = 1.3;
 
 export type Curve = { center: number; crest: number; rise: number; spread: number; unit: number };
 
+/** The curve as the shader's uniforms. `scale` is screen pixels per CSS pixel. */
+export const curveUniforms = (curve: Curve, scale: number) => ({
+  u_center: curve.center * scale,
+  u_crest: curve.crest * scale,
+  u_rise: curve.rise * scale,
+  u_spread: curve.spread * scale,
+  u_unit: curve.unit * scale,
+});
+
 const pointer = { x: 0, near: 0 };
 const eased = { x: 0, near: 0 };
 

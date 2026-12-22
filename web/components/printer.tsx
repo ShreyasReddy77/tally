@@ -101,7 +101,7 @@ export function Printer({ receiptId, sample, start, onPrinted }: Props) {
     >
       <header className="flex h-[52px] items-center gap-2 px-3.5">
         <h1 className="font-display font-medium text-body">Receipt</h1>
-        <span className="rounded-full bg-chip px-2.5 py-0.5 font-mono text-mono">{receiptId}</span>
+        <span className="truncate rounded-full bg-chip px-2.5 py-0.5 font-mono text-mono">{receiptId}</span>
         <span className="ml-auto font-mono text-mono text-ink-soft" aria-hidden={phase === "printing"}>
           {phase === "waiting" && (sample ? "loading photo" : "loading")}
           {(phase === "ready" || phase === "tearing") && "Ready"}
@@ -119,12 +119,7 @@ export function Printer({ receiptId, sample, start, onPrinted }: Props) {
           <div inert={phase !== "ready"}>
             <ShellPanel title="Reading ready">
               <p className="max-w-full truncate px-4 text-paper-soft">{items?.join(" · ")}</p>
-              <button
-                ref={phase === "ready" ? button : null}
-                type="button"
-                className="pill mt-2 bg-paper-ink text-paper"
-                onClick={print}
-              >
+              <button ref={phase === "ready" ? button : null} type="button" className="pill pill-ink" onClick={print}>
                 Print receipt
               </button>
             </ShellPanel>
@@ -163,7 +158,7 @@ export function Printer({ receiptId, sample, start, onPrinted }: Props) {
 /** The white panel of the printer with an icon, a title and what to do next. */
 export function ShellPanel({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <div className="flex flex-col items-center gap-2 text-balance rounded-[20px] bg-paper px-5 pt-10 pb-9 text-center text-paper-ink">
+    <div className="flex flex-col items-center gap-2 wrap-anywhere text-balance rounded-[20px] bg-paper px-5 pt-10 pb-9 text-center text-paper-ink">
       <span className="mb-2 grid size-14 place-items-center rounded-full bg-paper-ink/7 text-title">
         <Icon name="receipt" />
       </span>

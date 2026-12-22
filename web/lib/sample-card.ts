@@ -1,7 +1,7 @@
 import type { SampleReceipt } from "./api";
 import { pixelRatio } from "./gl";
 import { css, drawOrb, ORB_PALETTES, type OrbPalette, orbColors } from "./orb";
-import { money, OUTCOME_LABELS } from "./reading";
+import { doubtCount, money, OUTCOME_LABELS } from "./reading";
 
 /** The picture of one sample card. It is one drawing for both rows: the glass one reads it as a texture. */
 
@@ -49,7 +49,7 @@ export function paintCard(canvas: HTMLCanvasElement, { sample, photo, index, cou
   const tall = Math.min(orb.radius * 1.52, (orb.radius * 1.04) / ratio);
   const wide = tall * ratio;
   ctx.save();
-  ctx.shadowColor = "rgb(10 8 60 / 0.45)";
+  ctx.shadowColor = style.getPropertyValue("--photo-shadow");
   ctx.shadowBlur = 26 * pixelRatio();
   ctx.shadowOffsetY = 12 * pixelRatio();
   ctx.imageSmoothingQuality = "high";
@@ -65,7 +65,7 @@ export function paintCard(canvas: HTMLCanvasElement, { sample, photo, index, cou
   ctx.fillStyle = ink;
   text(sample.receipt_id, pad, pad + 14, fonts.mono);
 
-  // The outcome, on ref 1's small pill.
+  // The outcome, on a small pill.
   const outcome = OUTCOME_LABELS[sample.outcome];
   ctx.font = fonts.label;
   const pill = ctx.measureText(outcome).width + 24;
@@ -81,12 +81,12 @@ export function paintCard(canvas: HTMLCanvasElement, { sample, photo, index, cou
   text(sample.score.toFixed(2), pad - 2, base, fonts.figure);
   ctx.letterSpacing = "0px";
   text(money(sample.fields.total), width - pad, base, fonts.body, "right");
-  const doubts = Object.keys(sample.doubtful).length;
+  const doubts = doubtCount(sample);
   ctx.fillStyle = style.getPropertyValue("--color-ink-soft");
   text(doubts === 0 ? "no field in doubt" : `${doubts} in doubt`, width - pad, base - 24, fonts.label, "right");
   text("lowest confidence", pad, base - width * 0.135 - 6, fonts.label);
 
-  // Ref 1's dashes: which of the samples this is.
+  // One dash per sample: which of them this is.
   const gap = 6;
   const dash = Math.min((width - pad * 2 - gap * (count - 1)) / count, 26);
   const from = (width - dash * count - gap * (count - 1)) / 2;

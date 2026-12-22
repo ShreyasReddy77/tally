@@ -37,7 +37,7 @@ export default function HomePage() {
                   ? "The database holds no receipts. The README says how to add them."
                   : "The server did not send them. It may only need a moment."}
               </p>
-              <button type="button" className="pill mt-2 bg-paper-ink text-paper" onClick={answer.retry}>
+              <button type="button" className="pill pill-ink" onClick={answer.retry}>
                 Try again
               </button>
             </Notice>

@@ -56,7 +56,7 @@
   --lit-mid: light-dark(#20225a, #f3f1ff);
   --lit-far: light-dark(#0f1117, #c3caf3);
 
-  /* The horizon, from the outside in: ref 6, sampled every few pixels. */
+  /* The horizon, from the outside in: sampled every few pixels from the design reference. */
   --halo-0: light-dark(#7c8dff, #6e84e8);
   --halo-1: light-dark(#aab6ff, #4358c6);
   --halo-2: light-dark(#c6cfff, #273595);
@@ -67,7 +67,8 @@
   --periwinkle: light-dark(#8288ff, #909dff);
   --azure: light-dark(#6f8aff, #6b84f2);
   --indigo: light-dark(#a8b8ff, #3c4da8);
-  --peach: light-dark(#ffb894, #ffcaae);
+  --ember: #ffcaae;
+  --peach: light-dark(#ffb894, var(--ember));
   --orchid: light-dark(#d9a8f2, #b9a5ea);
   --plum: light-dark(#a9a5ff, #716db4);
   --navy: light-dark(#d5dafb, #262c5e);
@@ -86,6 +87,7 @@
   --orb-mist: #aeb8ff;
   --orb-frost: light-dark(#d9dcff, #5561dd);
   --orb-dot: #ffffff;
+  --photo-shadow: rgb(10 8 60 / 0.45);
   --veil: 0.4;
   --wire: light-dark(#2a3170, #f2f4ff);
 }
@@ -200,9 +202,9 @@
     height: 100%;
   }
 }
-/* The samples: ref 1. The glass is taller than its cards, for the flare at the sides. */
+/* The samples. The glass is taller than its cards, for the flare at the sides. */
 @utility glass-row {
-  --card-width: min(73vw, 350px, 46svh);
+  --card-width: min(73vw, 350px, max(46svh, 220px)); /* under 220 px its id and outcome overlap */
   position: relative;
   margin-top: 40px;
 
@@ -286,7 +288,7 @@
   }
 }
 
-/* The printer: ref 2. */
+/* The receipt printer. */
 @utility printer {
   position: relative;
   border-radius: 28px;
@@ -544,6 +546,13 @@
   }
 }
 
+/* On the printer's white panel, under a line of words. */
+@utility pill-ink {
+  margin-top: 8px;
+  background: var(--color-paper-ink);
+  color: var(--color-paper);
+}
+
 @property --lit-from {
   syntax: "<percentage>";
   inherits: false;
@@ -557,7 +566,14 @@
   color: #ffffff;
   background:
     linear-gradient(#000000, #000000) padding-box,
-    radial-gradient(70% 130% at var(--lit-from) 115%, #ffffff, #ffcaae 22%, #bbb4fa 48%, #5a68c8 78%, #39426f)
+    radial-gradient(
+      70% 130% at var(--lit-from) 115%,
+      #ffffff,
+      var(--ember) 22%,
+      var(--flame-3) 48%,
+      #5a68c8 78%,
+      #39426f
+    )
     border-box;
   box-shadow: 0 7px 18px -4px color-mix(in srgb, var(--halo-1) 70%, transparent);
   transition:

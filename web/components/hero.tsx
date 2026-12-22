@@ -4,7 +4,8 @@ import Link from "next/link";
 import { type CSSProperties, useEffect, useRef, useState } from "react";
 import type { SampleReceipt } from "@/lib/api";
 import { onTheme, prefersStill, type Quad, runQuad, whileVisible } from "@/lib/gl";
-import { CANVAS_SCALE, followPointer, HORIZON_SHADER, horizonColors, restingCurve } from "@/lib/horizon";
+import { CANVAS_SCALE, curveUniforms, followPointer, HORIZON_SHADER, horizonColors, restingCurve } from "@/lib/horizon";
+import { doubtCount } from "@/lib/reading";
 import { ReceiptLink } from "./receipt-link";
 
 let entered = false; // the entrance is for the first visit, not for each way back from a receipt
@@ -12,7 +13,7 @@ let entered = false; // the entrance is for the first visit, not for each way ba
 /** The first screen. `samples` is null until they are loaded, and stays null when they do not load. */
 export function Hero({ samples }: { samples: SampleReceipt[] | null }) {
   // The receipt with the most to show: the one with the most fields in doubt.
-  const first = samples?.toSorted((a, b) => doubts(b) - doubts(a))[0];
+  const first = samples?.toSorted((a, b) => doubtCount(b) - doubtCount(a))[0];
   const approved = samples?.filter((sample) => sample.outcome === "auto-approve").length ?? 0;
   const figures = samples && [
     { value: samples.length, label: "picked by hand" },
@@ -68,8 +69,6 @@ export function Hero({ samples }: { samples: SampleReceipt[] | null }) {
   );
 }
 
-const doubts = (sample: SampleReceipt) => Object.keys(sample.doubtful).length;
-
 function Horizon() {
   const host = useRef<HTMLDivElement>(null);
   useEffect(() => (host.current ? runQuad(host.current, "hero", HORIZON_SHADER, breathe) : undefined), []);
@@ -88,11 +87,7 @@ function breathe(quad: Quad) {
       ...colors,
       u_size: [quad.canvas.width, quad.canvas.height],
       u_time: now / 1000,
-      u_center: curve.center * scale,
-      u_crest: curve.crest * scale,
-      u_rise: curve.rise * scale,
-      u_spread: curve.spread * scale,
-      u_unit: curve.unit * scale,
+      ...curveUniforms(curve, scale),
       u_lift: 0,
       u_cover: 1,
       u_lines: 0,
