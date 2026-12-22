@@ -8,6 +8,8 @@ from tally.matching import Mismatch, mismatches
 from tally.reader import FLASH_LITE_READER, READERS
 from tally.receipt import EvalRecord, ReceiptFields
 
+TARGET_FULLY_CORRECT = 0.97  # of the auto-approved receipts, the written rule's target (T1)
+
 
 class CurvePoint(BaseModel):
     """At one threshold: how many receipts are auto-approved, and how many of those are fully correct."""
@@ -56,3 +58,9 @@ def score_run(records: list[EvalRecord], labels: dict[str, ReceiptFields]) -> Re
         failures=dict(Counter(mismatch.failure_type for wrong in found.values() for mismatch in wrong).most_common()),
         mismatches={receipt_id: wrong for receipt_id, wrong in found.items() if wrong},
     )
+
+
+def pick_threshold(curve: list[CurvePoint]) -> CurvePoint | None:
+    """The written rule: the lowest score whose auto-approved receipts are >= 97% fully correct; None if none is."""
+    reached = [point for point in curve if point.fully_correct / point.auto_approved >= TARGET_FULLY_CORRECT]
+    return min(reached, key=lambda point: point.threshold, default=None)

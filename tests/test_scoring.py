@@ -1,7 +1,7 @@
 from tally.matching import mismatches
 from tally.reader import FLASH_LITE_READER, GEMINI_VOTER, HAIKU_READER
 from tally.receipt import FIELD_NAMES, EvalRecord, LineItem, ReceiptFields, Verdict
-from tally.scoring import CurvePoint, score_run
+from tally.scoring import CurvePoint, pick_threshold, score_run
 
 
 def fields(line_items: list[LineItem], total: int | None = 45_500, tax: int | None = None) -> ReceiptFields:
@@ -110,3 +110,17 @@ def test_failures_counted_by_type() -> None:
 
     assert report.failures == {"total wrong": 2, "line_items missed": 1}
     assert [str(mismatch) for mismatch in report.mismatches["dev-002"]] == ["line_items missed: EGG TART x1 = 13000"]
+
+
+def test_threshold_is_the_lowest_score_with_97_percent_fully_correct() -> None:
+    curve = [
+        CurvePoint(threshold=1.0, auto_approved=50, fully_correct=48),  # 96%: a stricter score may miss the target
+        CurvePoint(threshold=0.75, auto_approved=100, fully_correct=97),
+        CurvePoint(threshold=0.5, auto_approved=104, fully_correct=100),  # 96.2%
+    ]
+
+    assert pick_threshold(curve) == curve[1]
+
+
+def test_no_threshold_when_no_score_reaches_97_percent() -> None:
+    assert pick_threshold([CurvePoint(threshold=1.0, auto_approved=100, fully_correct=96)]) is None

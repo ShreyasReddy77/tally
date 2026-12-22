@@ -1,4 +1,7 @@
-"""Score a saved run against the labels and print the report: reader rates, the curve, both baselines, failures.
+"""Score a saved run against the labels and print the report.
+
+The report: the threshold the written rule picks (dev only), reader rates, the curve, both baselines, every failure
+with its Langfuse trace id (a receipt answered from the cache has no trace).
 
 Usage: uv run python -m tally.score dev runs/dev-30.jsonl
 """
@@ -9,7 +12,8 @@ from pathlib import Path
 
 from tally.cord import load_split
 from tally.receipt import EvalRecord
-from tally.scoring import score_run
+from tally.scoring import TARGET_FULLY_CORRECT, pick_threshold, score_run
+from tally.tracing import trace_id
 
 
 def main() -> None:
@@ -20,7 +24,8 @@ def main() -> None:
 
     lines = args.records.read_text(encoding="utf-8").splitlines()
     records = [EvalRecord.model_validate_json(line) for line in lines]
-    labels = {receipt.id: receipt.label for receipt in load_split(args.split)}
+    receipts = {receipt.id: receipt for receipt in load_split(args.split)}
+    labels = {receipt.id: receipt.label for receipt in receipts.values()}
     report = score_run(records, labels)
 
     def share(count: int, of: int) -> str:
@@ -29,6 +34,16 @@ def main() -> None:
     total = report.receipts
     setups = {record.setup_hash or "none (saved before the freeze)" for record in records}
     out = [f"setup hash: {', '.join(sorted(setups))}"]
+    if args.split == "dev":  # the threshold is picked on dev only; the test run reports with it (T1)
+        rule = f"lowest score with auto-approved >= {TARGET_FULLY_CORRECT:.0%} fully correct"
+        picked = pick_threshold(report.curve)
+        if picked:
+            out += [
+                f"threshold: {picked.threshold:.2f} ({rule})",
+                f"straight-through rate at it: {share(picked.auto_approved, total)}",
+            ]
+        else:
+            out.append(f"threshold: none ({rule})")
     out += [
         f"{model}: {share(correct, total)} fully correct" for model, correct in report.fully_correct_by_reader.items()
     ]
@@ -50,6 +65,8 @@ def main() -> None:
             f"{record.receipt_id}  score {record.verdict.score}  {record.verdict.outcome}  doubtful {record.verdict.doubtful}"
         )
         out += [f"    {mismatch}" for mismatch in found]
+        if found:
+            out.append(f"    trace {trace_id(receipts[record.receipt_id].image)}")
     sys.stdout.write("\n".join(out) + "\n")
 
 
