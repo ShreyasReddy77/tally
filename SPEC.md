@@ -47,8 +47,8 @@ everything else is on free tiers.
    what a mistake means.
 7. As a claims-desk manager, I want to see how many receipts land in the review queue, so that I can staff the
    desk.
-8. As a claims-desk manager, I want the weak spots stated (merchant and date are read but not scored), so that I
-   am not surprised later.
+8. As a claims-desk manager, I want the weak spots stated (the shop name and date are blurred in the data, so
+   Tally does not read them), so that I am not surprised later.
 
 ### Reviewer (the clerk working the review queue)
 
@@ -57,7 +57,7 @@ everything else is on free tiers.
     them side by side.
 11. As a reviewer, I want the doubtful fields lit up, so that I check those first instead of re-reading
     everything.
-12. As a reviewer, I want the doubtful region of the image highlighted where the reader gave a box, so that I can
+12. As a reviewer, I want the doubtful region of the image highlighted where a box was found, so that I can
     find the printed value fast.
 13. As a reviewer, I want to see why a field is doubtful (the readers disagree, or the sums do not add up), so
     that I know what to look for.
@@ -127,7 +127,7 @@ everything else is on free tiers.
     hash stored on every eval record, so that results are tied to one exact setup.
 46. As the developer, I want a full run to resume from the cache after a stop, so that it just
     picks up where it left off.
-47. As the developer, I want full runs to run in a GitHub Actions workflow (manual start plus a nightly run),
+47. As the developer, I want full runs to run in a GitHub Actions workflow (manual start),
     with the cache saved back, so that my laptop never runs more than about 10 minutes.
 48. As the developer, I want eval records saved per receipt (what each reader read, the checks, the confidences,
     the verdict), so that every metric is computed from saved records.
@@ -157,10 +157,12 @@ everything else is on free tiers.
 - **Receipt check.** `check_receipt(image) -> verdict` is the main way in, shared by the eval and the API. It asks
   both readers, normalises their answers, compares them field by field, asks Gemini 3.8 Flash on disagreeing fields,
   runs the validation rules, and returns the verdict: the fields read, a confidence per field, the doubtful
-  fields with their reason (disagreement, failed sum, malformed), boxes where Gemini gave them, and auto-approve
-  or review queue at the current threshold.
+  fields with their reason (disagreement, failed sum, malformed), and auto-approve or review queue at the current
+  threshold.
+- **Image boxes.** A separate small call after the verdict finds where the doubtful fields are printed. It never
+  changes the verdict, so it is outside the freeze. Gemini 3.5 Flash-Lite is tried first.
 - **Validation rules.** Line items (each line's printed price) sum to the subtotal; subtotal + tax + service - discount
-  = total; amounts are whole positive Rupiah; the date is a real date. Part of the frozen setup.
+  = total; amounts are whole positive Rupiah. Part of the frozen setup.
 - **Eval runner.** Takes a split (required), runs `check_receipt` over its receipts, saves one record per receipt
   and resumes from the cache. Refuses the test split until a freeze marker exists, and refuses to overwrite a
   saved run.
@@ -172,7 +174,8 @@ everything else is on free tiers.
   receipt detail, review queue, review edit and approve/reject, the audit log and the report. Uploads are checked
   at the edge (<= 2 MB, images only), deduplicated by content hash (idempotent), checked for near-duplicates
   (same total + same items + a close image hash), kept in a per-visitor cookie sandbox, deleted after 7 days, and
-  limited by a daily upload cap.
+  limited by a daily upload cap. The sandbox also holds the visitor's own copy of the sample review queue and the
+  audit log, so one visitor's edits never show for another.
 - **Storage.** Neon Postgres in production, through one storage module; tests use SQLite in a temp folder
   (`shortcut:` a Postgres-only bug can slip past tests; add a Postgres CI job if one appears). Tables: receipts,
   verdicts, review edits, audit events.
@@ -186,9 +189,10 @@ everything else is on free tiers.
   sets (verdict outcome, doubt reason, split) are `Literal`s or enums.
 - Money is whole Rupiah as `int`, never `float`.
 - Scored fields: each line item (name, quantity, price), subtotal, tax, service charge, discount and total.
-  Numbers match by value; text matches after normalising (case, spaces, punctuation); line items match as a
-  multiset. A receipt is fully correct when every scored field matches. Merchant and date are read (for
-  duplicates and display) but not scored. The exact rules go in the README before the first full dev run.
+  Numbers match by value; on tax, service charge and discount a printed 0 and a blank are the same. Text matches
+  after normalising (case, spaces, punctuation); line items match as a multiset. A receipt is fully correct when
+  every scored field matches. Merchant and date are not read: CORD blurs them. The exact rules go in the README
+  before the first full dev run.
 - Field confidence comes from reader agreement, the validation rules and well-formedness. The receipt's score is
   its least confident field. The threshold is the lowest score at which the auto-approved dev receipts are
   >= 97% fully correct. The exact way they combine is settled from the pilot's failures and then frozen.
@@ -199,7 +203,7 @@ everything else is on free tiers.
 - Pilot: 30 dev receipts, run on the laptop or in Actions. It decides go or stop and records the real prices
   and limits in MODELS.md.
 - Then one full dev run (calibrate the threshold), at most one dev re-run, and one test run after the freeze, all
-  in a GitHub Actions eval workflow (manual trigger + nightly cron, keys from repo secrets, cache saved back).
+  in a GitHub Actions eval workflow (manual trigger, keys from repo secrets, cache saved back).
   The prepaid credit is the hard stop; MODELS.md has the measured cost per receipt.
 - Live uploads spend the same credit, under the daily cap.
 
@@ -210,7 +214,7 @@ everything else is on free tiers.
   functions are never mocked; only the model provider is faked.
 - **Seam 1: `check_receipt`.** The provider is faked just under the gateway, with canned reader answers. Cases:
   the readers agree and the sums add up (auto-approve); they disagree on a field (doubtful, with that reason; a
-  Gemini 3.8 Flash vote); a sum fails (doubtful); malformed amounts; boxes passed through. The gateway's own behaviour
+  Gemini 3.8 Flash vote); a sum fails (doubtful); malformed amounts. The gateway's own behaviour
   (cache hit means no provider call, a model off the allowed list is refused, pacing) is tested at the same seam.
 - **Seam 2: `score_run`.** Hand-made records and labels: the fully-correct rules (numeric match, normalised text,
   line-item multiset), the straight-through rate at a threshold, the curve's points, both baselines, failure
@@ -231,7 +235,7 @@ everything else is on free tiers.
 - Email intake, message queues or dead-letter queues, multi-tenant accounts, login.
 - Learning from reviewer corrections (corrections are saved and audited, never fed back).
 - Invoices and claim forms.
-- Scoring merchant and date.
+- Reading or scoring merchant and date (CORD blurs them).
 - OCR models, local models, PyTorch, Docker hosting.
 - A Gemini Pro tie-breaker, card-billed or auto-renewing model plans, extra accounts to multiply free quotas.
 - An unlimited live demo; a custom domain.

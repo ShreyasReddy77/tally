@@ -96,3 +96,14 @@ Short versions of portfolio decisions D65-D67 (`C:\My-Portfolio\DECISIONS.md` ha
   wrong). Cost: a reseller that sees the receipts, and reader 2 was picked on 20 of the pilot's own 30 receipts.
 - **Interview:** "Free tiers blocked my pilot for two days, so I moved to a small prepaid credit, compared five
   second readers on the same receipts, and picked the one that was more accurate, eight times faster and cheaper."
+
+## T10 - Settled before the freeze (#4, 22 Dec 2026)
+- **Chosen:** on tax, service charge and discount a printed 0 and a blank count as the same (7 of 100 dev labels
+  print a 0 there), in scoring and when readers are compared. Merchant and date leave the spec: CORD blurs them, and
+  the near-duplicate check doesn't need them. The eval workflow starts by hand only. Image boxes come from their own
+  small call after the verdict, outside the freeze, Flash-Lite tried first. Each visitor gets a private copy of the
+  sample review queue and audit log. With the 0 rule in, the prompt and rules are frozen as they were in the pilot.
+- **Given up:** a nightly timer (a dev run now takes minutes, not days); boxes in the reader prompt (would change what
+  is frozen); one shared review queue (strangers would see each other's edits).
+- **Interview:** "Before freezing I fixed one scoring rule: a printed zero tax and no tax line mean the same claim, so
+  counting them as an error would have measured the label's style, not the reader."
