@@ -125,7 +125,7 @@ Running log: what was tried, what worked, what did not.
 - Actions run 51052961767 from `main` (`limit=100`), 100 records with setup hash `570a4017...5efb96c`. 162 new calls,
   Rs 26.09 (sum of `cost` in the artifact's `calls.jsonl`); the 30 pilot receipts came from the cache. Every answer
   ended by itself (`finish_reason` "stop"), none was cut off.
-- `uv run python -m tally.score dev runs/dev-100.jsonl`:
+- `uv run python -m tally.score dev runs/dev-100.jsonl`, at commit 96256b2 (the scoring changed after it, next section):
   - Flash-Lite 67/100, Claude Haiku 5.5 77/100 fully correct
   - at the strictest threshold (1.0): auto-approved 63/100, of which fully correct **59/63 (93.7%)**, target 97%
   - baselines: accept all 79/100, one reader with no checks 67/100

@@ -28,10 +28,10 @@ only the comparison with the label, so they change no reading and no approval.
 | | Fully correct |
 |---|---|
 | Auto-approved at threshold 1.00: 63 of 100 receipts | **62/63 (98.4%)** |
-| The same 63 by the strict rules, without the two * rules | 59/63 (93.7%), under the 97% target |
+| The same 63 by the strict rule, without the two * rules | 59/63 (93.7%), under the 97% target |
 | Baseline: accept all | 83/100 |
 | Baseline: one reader, no checks | 73/100 |
 
 The two * rules were chosen after seeing these receipts, and without them no threshold reaches 97%. The margin is thin
-too: two more wrong receipts among the 63 would miss the target. The sealed test split is the real check, and it will be
+too: one more wrong receipt among the 63 (61/63, 96.8%) would miss the target. The sealed test split is the real check, and it will be
 reported by both rules.

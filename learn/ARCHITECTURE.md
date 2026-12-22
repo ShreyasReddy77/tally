@@ -20,7 +20,7 @@ flowchart LR
     REC --> S["scoring.score_run, pick_threshold"]
     M --> S
     L -->|label| S
-    S --> OUT["uv run python -m tally.score dev runs/dev-30.jsonl"]
+    S --> OUT["uv run python -m tally.score dev runs/dev-100.jsonl"]
 ```
 
 Planned whole:

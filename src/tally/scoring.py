@@ -45,8 +45,8 @@ def label_mismatches(read: ReceiptFields, label: ReceiptFields) -> list[Mismatch
     """Every scored field the reading got wrong against the label, by the scoring rules (T12). Empty: fully correct."""
     paired: list[LineItem] = []
     left_read, left_label = list(read.line_items), list(label.line_items)
-    # shortcut: pairs greedily, equal names first; a chain of near names at one price can miss a full pairing, which only
-    # scores a receipt too low. Match properly if a saved run ever shows one.
+    # shortcut: pairs greedily (equal names first), so a chain of near names at one price can score a receipt too low,
+    # never too high; find the best pairing when a saved run shows one.
     for same_name in (eq, _one_letter_off):
         for item in list(left_read):
             match = next((other for other in left_label if _same_item(item, other, same_name)), None)

@@ -13,7 +13,7 @@ real numbers come only from runs.
 | **Mismatch** | One scored field where the reader and the label differ. On tax, service charge and discount, 0 and blank do not differ. | total: read 45000, label 45500. |
 | **Model gateway** | `llm.ask`, the one way in to every model: allowed list, cache, pacing, call log, traces. | A re-run of the same receipt is answered from the cache. |
 | **Allowed list** | The models the gateway will call, each with its price checked; anything else is refused so a mistake can't pick an expensive one. | Gemini 3.1 Pro is refused. |
-| **Fully correct** | Every scored field on a receipt matches the label. An item name one letter off and a blank quantity read as 1 still match (T12). | One wrong item price makes the receipt not fully correct. |
+| **Fully correct** | Every scored field on a receipt matches the label. An item name one letter off (at the same price) and a blank quantity read as 1 still match (T12). | One wrong item price makes the receipt not fully correct. |
 | **Strict rule** | The frozen comparison: names equal after normalising, quantities equal. Readers are compared by it, and the report prints the auto-approved count by it beside the result. | "BREAD" against the label "BRE/D": wrong by the strict rule, right by the scoring rules. |
 | **Straight-through rate** | Share of receipts approved with no human, at the chosen threshold. | 60 of 100 test receipts auto-approved. |
 | **Review queue** | Receipts not auto-approved, waiting for a person to check the lit-up fields. | The readers disagree on the tax, so it waits for a person. |

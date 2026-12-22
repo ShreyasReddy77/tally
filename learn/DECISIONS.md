@@ -133,6 +133,10 @@ Short versions of portfolio decisions D65-D67 (`C:\My-Portfolio\DECISIONS.md` ha
   approval changes, and nothing was paid again.
 - **Given up:** the same loose match between the two readers (70 approved, but 67 right, 95.7%: a disagreement of one
   letter is a useful warning); leaving "no threshold" as the result; correcting CORD's labels by hand. Cost: a real misread
-  of one letter now passes, the rule was picked on the receipts it is measured on, and 2 more wrong would miss 97%.
-- **Interview:** "My first full run missed the target, 93.7% against 97. Three of the four errors were the label copying a
-  damaged print, so I loosened that one rule before opening the test split, and I publish the strict number beside it."
+  of one letter now passes, the rule was picked on the receipts it is measured on, and one more wrong (61/63,
+  96.8%) would miss 97%.
+- **No saved run:** the 70 and 67 above came from a scratch script on the saved answers: only a reason for the choice, not
+  for the README, the site or an interview.
+- **Interview:** "My first full run missed the target, 93.7% against 97. Three of the four errors were not misreads: two
+  labels copied a damaged print, one left the quantity inside the name. So I loosened two scoring rules before opening the
+  test split, and I publish the strict number beside the result."

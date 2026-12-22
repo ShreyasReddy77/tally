@@ -79,7 +79,7 @@ def record(
     return EvalRecord(receipt_id=receipt_id, verdict=verdict)
 
 
-def item(name: str, quantity: int | None = 1, price: int = 9_000) -> ReceiptFields:
+def one_item_receipt(name: str, quantity: int | None = 1, price: int = 9_000) -> ReceiptFields:
     return fields([LineItem(name=name, quantity=quantity, price=price)])
 
 
@@ -94,7 +94,7 @@ def scored(read: ReceiptFields, label: ReceiptFields) -> Report:
     ids=["added", "dropped", "changed"],
 )
 def test_an_item_name_one_letter_off_the_label_is_fully_correct(read: str, label: str) -> None:
-    report = scored(item(read), item(label))
+    report = scored(one_item_receipt(read), one_item_receipt(label))
 
     assert report.mismatches == {}
     assert (report.auto_approved_fully_correct, report.accept_all, report.one_reader_no_checks) == (1, 1, 1)
@@ -105,11 +105,11 @@ def test_an_item_name_one_letter_off_the_label_is_fully_correct(read: str, label
 @pytest.mark.parametrize(
     ("read", "label"),
     [
-        (item("BREAD"), item("BRE")),
-        (item("BREAD"), item("BROAT")),
-        (item("Tea 50"), item("Tea 5")),
-        (item("Tea 5"), item("Tea S")),
-        (item("BREAD", price=9_000), item("BRED", price=9_500)),
+        (one_item_receipt("BREAD"), one_item_receipt("BRE")),
+        (one_item_receipt("BREAD"), one_item_receipt("BROAT")),
+        (one_item_receipt("Tea 50"), one_item_receipt("Tea 5")),
+        (one_item_receipt("Tea 5"), one_item_receipt("Tea S")),
+        (one_item_receipt("BREAD", price=9_000), one_item_receipt("BRED", price=9_500)),
     ],
     ids=["two added", "two changed", "digit added", "digit for a letter", "other price"],
 )
@@ -118,10 +118,10 @@ def test_an_item_further_off_the_label_is_wrong(read: ReceiptFields, label: Rece
 
 
 def test_a_blank_quantity_counts_as_1_against_the_label() -> None:
-    assert scored(item("Tea", quantity=1), item("Tea", quantity=None)).accept_all == 1
-    assert scored(item("Tea", quantity=None), item("Tea", quantity=1)).accept_all == 1
-    assert scored(item("Tea", quantity=None), item("Tea", quantity=2)).accept_all == 0
-    assert scored(item("Tea", quantity=0), item("Tea", quantity=None)).accept_all == 0
+    assert scored(one_item_receipt("Tea", quantity=1), one_item_receipt("Tea", quantity=None)).accept_all == 1
+    assert scored(one_item_receipt("Tea", quantity=None), one_item_receipt("Tea", quantity=1)).accept_all == 1
+    assert scored(one_item_receipt("Tea", quantity=None), one_item_receipt("Tea", quantity=2)).accept_all == 0
+    assert scored(one_item_receipt("Tea", quantity=0), one_item_receipt("Tea", quantity=None)).accept_all == 0
 
 
 def test_items_one_letter_off_still_match_one_to_one() -> None:
@@ -136,7 +136,7 @@ def test_items_one_letter_off_still_match_one_to_one() -> None:
 
 
 def test_the_report_keeps_the_strict_count_beside_the_result() -> None:
-    report = scored(item("REDBEAN BREAD"), item("REDBEAN BRE/D"))
+    report = scored(one_item_receipt("REDBEAN BREAD"), one_item_receipt("REDBEAN BRE/D"))
 
     assert (report.auto_approved_fully_correct, report.auto_approved_strictly_correct) == (1, 0)
 
@@ -237,4 +237,5 @@ def test_a_share_just_under_the_target_is_not_printed_as_97_percent(
     report = printed_report("dev", [RIGHT] * 28 + [WRONG_TOTAL], tmp_path, monkeypatch, capsys)
 
     assert "auto-approved: 29/29 (100.0%), of which fully correct 28/29 (96.6%)" in report
+    assert "  by the strict rule (T12 loosened it after the full dev run): 28/29 (96.6%)" in report
     assert "threshold: none (lowest score with auto-approved >= 97% fully correct)" in report
