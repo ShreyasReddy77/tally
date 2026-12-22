@@ -2,7 +2,7 @@
 
 Planned shape (21 Dec 2026). Updated every slice.
 
-Built in slice 02 (#3): the receipt check, saved runs and the report.
+Built in slices 02 (#3) and 03 (#4): the receipt check, saved runs, the report, the freeze, traces and the eval workflow.
 
 ```mermaid
 flowchart LR
@@ -10,10 +10,15 @@ flowchart LR
     L -->|image| C["check.check_receipt"]
     C --> R["reader.read_receipt<br/>Flash-Lite, Claude Haiku 5.5; Gemini 3.8 Flash votes on disagreement"]
     R --> G["llm.ask<br/>allowed list, cache, pacing, call log"]
+    G -->|"after the answer is saved"| T["tracing.trace_call<br/>Langfuse, no image"]
     G -->|"cache miss"| P["aicredits.in<br/>OpenAI-compatible, prepaid"]
     C --> RU["rules.broken_rules"]
-    C --> REC["uv run --env-file .env python -m tally.run dev --limit 30<br/>runs/dev-30.jsonl"]
-    REC --> S["scoring.score_run"]
+    C --> M["matching.mismatches"]
+    F["freeze.setup_hash<br/>requests, rules, comparison"] -->|"on every record"| REC
+    F -->|"test split sealed without freeze.txt"| L
+    C --> REC["uv run --env-file .env python -m tally.run dev --limit 30<br/>runs/dev-30.jsonl<br/>full dev run: .github/workflows/eval.yml"]
+    REC --> S["scoring.score_run, pick_threshold"]
+    M --> S
     L -->|label| S
     S --> OUT["uv run python -m tally.score dev runs/dev-30.jsonl"]
 ```

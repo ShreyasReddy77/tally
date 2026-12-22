@@ -102,7 +102,9 @@ and D5; mypy strict for R1 and D4; pytest for V1-V3. Python defaults: ruff line-
 - **T1.** Splits: `dev` = CORD v2 validation (100), `test` = CORD v2 test (100). Tuning and the pilot use `dev`
   only; `test` is read once, after the freeze (M1).
 - **T2.** Freeze: prompts and validation rules are frozen before the first full dev run. Each eval record stores
-  their hash; a change after the freeze needs his ok, since it costs a full re-run (prepaid credit, MODELS.md).
+  the setup hash (`freeze.py`): the request bodies from `llm.py`, `FIELD_NAMES`, and the source of `check.py`,
+  `rules.py` and `matching.py`, comments included. `test_setup_is_still_the_frozen_one` pins it; a change after the
+  freeze needs his ok, since it costs a full re-run (prepaid credit, MODELS.md).
 - **T3.** Money amounts are whole Rupiah (`int`), never `float`.
 - **T4.** Prepaid credit only: `llm.py` refuses any model not on its allowed list; a model is added only after its price
   is checked and written in `MODELS.md`.

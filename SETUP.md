@@ -35,4 +35,15 @@ Then add the key as a repository secret, for the eval workflow (D67):
 gh secret set AICREDITS_API_KEY
 ```
 
-Neon, Vercel and Langfuse are set up by the tickets that need them.
+## 4. Langfuse (a trace of each model call)
+
+1. Create a project at https://cloud.langfuse.com on the free Hobby plan, then an API key pair in its settings.
+2. Fill in the three `LANGFUSE_` lines in `.env`, then add them as repository secrets:
+
+```powershell
+gh secret set LANGFUSE_PUBLIC_KEY
+gh secret set LANGFUSE_SECRET_KEY
+gh secret set LANGFUSE_BASE_URL
+```
+
+Neon and Vercel are set up by the tickets that need them.

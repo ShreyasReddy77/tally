@@ -10,8 +10,8 @@ real numbers come only from runs.
 | **Reader** | A model that reads a receipt image and returns its fields. | Flash-Lite reads the total as 54,000. |
 | **Label** | CORD v2's own answer for a receipt's fields, which a reader is scored against. | The label says the total is 45,500. |
 | **Line item** | One bought item on a receipt: its name, quantity and the price printed on its line. | EGG TART, 1, 13,000. |
-| **Mismatch** | One scored field where the reader and the label differ. | total: read 45000, label 45500. |
-| **Model gateway** | `llm.ask`, the one way in to every model: allowed list, cache, pacing, call log. | A re-run of the same receipt is answered from the cache. |
+| **Mismatch** | One scored field where the reader and the label differ. On tax, service charge and discount, 0 and blank do not differ. | total: read 45000, label 45500. |
+| **Model gateway** | `llm.ask`, the one way in to every model: allowed list, cache, pacing, call log, traces. | A re-run of the same receipt is answered from the cache. |
 | **Allowed list** | The models the gateway will call, each with its price checked; anything else is refused so a mistake can't pick an expensive one. | Gemini 3.1 Pro is refused. |
 | **Fully correct** | Every scored field on a receipt matches the label. | One wrong item price makes the receipt not fully correct. |
 | **Straight-through rate** | Share of receipts approved with no human, at the chosen threshold. | 60 of 100 test receipts auto-approved. |
@@ -30,3 +30,6 @@ real numbers come only from runs.
 | **Baseline** | A setup the result is compared with: "accept all" (Tally's fields, all approved) and "one reader, no checks" (Gemini's fields, all approved). | Accept all: 22 of 30 fully correct. |
 | **Eval record** | One receipt's saved line in a run (`runs/*.jsonl`): its id and verdict. Every metric is computed from these. | `runs/dev-30.jsonl` holds 30 eval records. |
 | **Failure type** | A mismatch counted by field and kind: "total wrong", "line_items missed", "line_items extra". | line_items missed: 4. |
+| **Setup hash** | One hash over everything that can change an answer or a verdict: the three model requests, the field names, the receipt check, the validation rules and the comparison. Every eval record carries it. | One word added to the reader prompt gives a different setup hash. |
+| **Freeze marker** | `freeze.txt`, holding the setup hash the test split may be read with. No marker, or one for another setup: the split stays sealed. | The prompt changed after the freeze, so `test` is refused. |
+| **Trace** | What Langfuse shows for one receipt: each model call's model, answer, tokens, latency and cost in Rupees, never the image. An answer from the cache is not traced. | The readers disagreed, so the trace holds three calls. |

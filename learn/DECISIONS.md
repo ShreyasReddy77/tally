@@ -107,3 +107,14 @@ Short versions of portfolio decisions D65-D67 (`C:\My-Portfolio\DECISIONS.md` ha
   is frozen); one shared review queue (strangers would see each other's edits).
 - **Interview:** "Before freezing I fixed one scoring rule: a printed zero tax and no tax line mean the same claim, so
   counting them as an error would have measured the label's style, not the reader."
+
+## T11 - What is frozen, and how a call is traced (#4, 22 Dec 2026)
+- **Chosen:** one setup hash over the three request bodies `llm.py` really sends (for one fixed small image), the field
+  names, and the source of `check.py`, `rules.py` and `matching.py`. Every eval record carries it, a test pins it, and
+  the test split opens only when `freeze.txt` holds it. The threshold is outside, because dev picks it afterwards.
+  Tracing is one HTTP POST per model call to Langfuse, sent after the answer is saved, without the image.
+- **Given up:** a version number raised by hand (easy to forget); hashing every file (a change to the report would look
+  like a new setup), so even a comment in those three files changes the hash; the Langfuse SDK (a new dependency and a
+  background thread to flush); sending a lost trace again (the call log still has its tokens and cost).
+- **Interview:** "The hash covers the exact requests and the code that turns answers into a verdict, so if I touch the
+  prompt after the freeze, a test fails and the test split stays shut."
