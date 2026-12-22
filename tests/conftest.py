@@ -5,6 +5,8 @@ from io import BytesIO
 from pathlib import Path
 
 import httpx
+import pyarrow as pa
+import pyarrow.parquet as pq
 import pytest
 from PIL import Image
 
@@ -16,6 +18,19 @@ def png(width: int, height: int) -> bytes:
     photo = BytesIO()
     Image.new("RGB", (width, height), "white").save(photo, "PNG")
     return photo.getvalue()
+
+
+def write_cord_parquet(path: Path, labels: list[dict[str, object]], images: list[bytes] | None = None) -> None:
+    """A tiny file in CORD v2's own layout: an image struct and the label as a JSON string."""
+    pq.write_table(
+        pa.table(
+            {
+                "image": [{"bytes": image, "path": None} for image in images or [b"\x89PNG fake"] * len(labels)],
+                "ground_truth": [json.dumps({"gt_parse": label, "meta": {}}) for label in labels],
+            }
+        ),
+        path,
+    )
 
 
 @dataclass

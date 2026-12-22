@@ -45,7 +45,18 @@ def ask[Answer: BaseModel](model: str, prompt: str, image: bytes, answer_shape: 
     """Ask an allowed model about one image and get its answer in `answer_shape`, from the cache when asked before."""
     if model not in ALLOWED_MODELS:
         raise ValueError(f"{model} is not on the allowed list in llm.py; add it only with its price checked (T4).")
-    body: dict[str, object] = {
+    body = request_body(model, prompt, image, answer_shape)
+    request_hash = hashlib.sha256(json.dumps(body, sort_keys=True).encode("utf-8")).hexdigest()
+    cached = CACHE_DIR / f"{request_hash}.json"
+    if not cached.exists():
+        _call_provider(model, body, request_hash, cached)
+    answer = json.loads(cached.read_text(encoding="utf-8"))["answer"]
+    return answer_shape.model_validate_json(answer)
+
+
+def request_body(model: str, prompt: str, image: bytes, answer_shape: type[BaseModel]) -> dict[str, object]:
+    """Exactly what the provider is sent. The cache key and the setup hash are both built from it."""
+    return {
         "model": model,
         "max_tokens": MAX_ANSWER_TOKENS,
         "messages": [
@@ -62,12 +73,6 @@ def ask[Answer: BaseModel](model: str, prompt: str, image: bytes, answer_shape: 
             "json_schema": {"name": answer_shape.__name__, "schema": answer_shape.model_json_schema()},
         },
     }
-    request_hash = hashlib.sha256(json.dumps(body, sort_keys=True).encode("utf-8")).hexdigest()
-    cached = CACHE_DIR / f"{request_hash}.json"
-    if not cached.exists():
-        _call_provider(model, body, request_hash, cached)
-    answer = json.loads(cached.read_text(encoding="utf-8"))["answer"]
-    return answer_shape.model_validate_json(answer)
 
 
 def _call_provider(model: str, body: dict[str, object], request_hash: str, cached: Path) -> None:

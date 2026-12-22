@@ -1,26 +1,11 @@
-import json
 from pathlib import Path
 
-import pyarrow as pa
-import pyarrow.parquet as pq
 import pytest
+from conftest import write_cord_parquet
 
 from tally import cord
 from tally.cord import load_split
 from tally.receipt import LineItem, ReceiptFields
-
-
-def write_cord_parquet(path: Path, labels: list[dict[str, object]]) -> None:
-    """A tiny file in CORD v2's own layout: an image struct and the label as a JSON string."""
-    pq.write_table(
-        pa.table(
-            {
-                "image": [{"bytes": b"\x89PNG fake", "path": None} for _ in labels],
-                "ground_truth": [json.dumps({"gt_parse": label, "meta": {}}) for label in labels],
-            }
-        ),
-        path,
-    )
 
 
 def test_loader_gives_dev_labels_in_int_rupiah(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:

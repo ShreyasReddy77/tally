@@ -9,13 +9,14 @@ import httpx
 import pyarrow.parquet as pq
 
 from tally import DATA_DIR
+from tally.freeze import refuse_unless_frozen
 from tally.receipt import LineItem, Receipt, ReceiptFields
 
 type Split = Literal["dev", "test"]
 
 CORD_DIR = DATA_DIR / "cord"
 REVISION = "7f0115a4b758a71d6473b8d085751692da2fef98"
-# Only dev is listed: the test file is never downloaded before the freeze (T1).
+# Only dev is listed: the test file is never downloaded before the freeze (T1). #11 adds its name.
 SPLIT_FILES = {"dev": "data/validation-00000-of-00001-cc3c5779fe22e8ca.parquet"}
 DOWNLOAD_TIMEOUT_SECONDS = 600
 
@@ -24,8 +25,8 @@ _CENTS = re.compile(r"[.,](\d{2})$")  # "8000.00": thousands groups have 3 digit
 
 def load_split(split: Split) -> list[Receipt]:
     """Every receipt of the split with its label, in file order; ids are "dev-000" and so on."""
-    if split not in SPLIT_FILES:
-        raise ValueError(f"The {split} split is sealed until the freeze (CODING_STANDARDS T1-T2).")
+    if split == "test":
+        refuse_unless_frozen()
     path = CORD_DIR / f"{split}.parquet"
     if not path.exists():
         _download(SPLIT_FILES[split], path)
