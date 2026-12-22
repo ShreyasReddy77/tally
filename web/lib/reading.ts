@@ -1,0 +1,102 @@
+import type { DoubtReason, FieldName, Outcome, SampleReceipt } from "./api.ts";
+
+/** One printed line of the paper. `note` is set on the last line of a doubtful field. */
+export type Line = {
+  field: FieldName;
+  label: string;
+  quantity: number | null;
+  amount: number | null;
+  doubt: number | null; // 1 - confidence; null when the field is not doubtful
+  note: string | null;
+};
+
+export const FIELD_LABELS: Record<FieldName, string> = {
+  line_items: "Items",
+  subtotal: "Subtotal",
+  service_charge: "Service charge",
+  tax: "Tax",
+  discount: "Discount",
+  total: "Total",
+};
+
+export const OUTCOME_LABELS: Record<Outcome, string> = {
+  "auto-approve": "Auto-approved",
+  "review queue": "Review queue",
+};
+
+const rupiah = new Intl.NumberFormat("en", {
+  style: "currency",
+  currency: "IDR",
+  currencyDisplay: "narrowSymbol",
+  maximumFractionDigits: 0,
+});
+
+export const money = (amount: number | null) => (amount === null ? "not printed" : rupiah.format(amount));
+
+/** Every item, then the amounts that are printed or doubtful, then the total. */
+export function linesOf(sample: SampleReceipt): Line[] {
+  const { fields, confidence, doubtful } = sample;
+  const line = (
+    field: FieldName,
+    label: string,
+    amount: number | null,
+    isLast = true,
+    quantity: number | null = null,
+  ) => {
+    const reasons = doubtful[field];
+    return {
+      field,
+      label,
+      quantity,
+      amount,
+      doubt: reasons ? 1 - confidence[field] : null,
+      note:
+        reasons && isLast
+          ? doubtsOf(reasons, confidence[field])
+              .map((doubt) => doubt.short)
+              .join(", ")
+          : null,
+    };
+  };
+  const items = fields.line_items.map((item, index) =>
+    line("line_items", item.name, item.price, index === fields.line_items.length - 1, item.quantity),
+  );
+  const amounts = (["subtotal", "service_charge", "tax", "discount"] as const)
+    .filter((field) => fields[field] !== null || doubtful[field])
+    .map((field) => line(field, FIELD_LABELS[field], fields[field]));
+  return [...items, ...amounts, line("total", FIELD_LABELS.total, fields.total)];
+}
+
+/** Why a person checks the receipt: each kind of doubt once, with the words its lines use. */
+export function whyChecked(sample: SampleReceipt): Doubt[] {
+  const doubts = (Object.entries(sample.doubtful) as [FieldName, DoubtReason[]][]).flatMap(([field, reasons]) =>
+    doubtsOf(reasons, sample.confidence[field]),
+  );
+  return [...new Map(doubts.map((doubt) => [doubt.long, doubt])).values()];
+}
+
+type Doubt = { short: string; long: string };
+
+function doubtsOf(reasons: DoubtReason[], confidence: number): Doubt[] {
+  return reasons.map((reason) => {
+    if (reason === "failed sum")
+      return {
+        short: "sum fails",
+        long: "These amounts do not add up. The check cannot tell which one is wrong, so all of them are lit.",
+      };
+    if (reason === "malformed")
+      return {
+        short: "not a valid amount",
+        long: "An amount is missing or below zero, or an item has no price.",
+      };
+    if (confidence > 0)
+      return {
+        short: "readers differ",
+        long: "The two readers gave different answers. A third model voted, and two of the three agreed.",
+      };
+    // A malformed field is at 0 whatever the vote said, so the vote is not mentioned.
+    if (reasons.includes("malformed"))
+      return { short: "readers differ", long: "The two readers gave different answers." };
+    return { short: "no two agree", long: "The two readers and the vote gave three different answers." };
+  });
+}

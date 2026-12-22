@@ -1,0 +1,191 @@
+@import "tailwindcss";
+
+/* Every colour of the site: light, then dark. Contrast is computed in learn/plans/slice-04.md. */
+@theme {
+  --color-*: initial;
+  --color-page: light-dark(#f4f4f6, #070b11);
+  --color-shell: light-dark(#e9eaf0, #0f141e);
+  --color-paper: light-dark(#ffffff, #171d2b);
+  --color-ink: light-dark(#12141c, #eef0fa);
+  --color-ink-soft: light-dark(#565c70, #a6aec6); /* never on a lit line: too faint there */
+  --color-accent: light-dark(#4150c4, #9eacfe);
+  --color-lit: light-dark(#9e97f7, #5a5fd6);
+  --color-lit-edge: light-dark(#5a4fd6, #bbb4fa);
+  --color-rule: light-dark(#c6c9d6, #39425a);
+
+  --font-sans: var(--font-schibsted), sans-serif;
+  --font-mono: var(--font-spline), monospace;
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+:root {
+  color-scheme: light dark;
+  --glow: light-dark(transparent, #5a5fd6);
+  --shade: light-dark(#12141c08, transparent);
+  --shadow: light-dark(#12141c1f, #00000059);
+}
+
+@layer base {
+  body {
+    background: var(--color-page);
+    color: var(--color-ink);
+  }
+  ::selection {
+    background: var(--color-lit-edge);
+    color: var(--color-page);
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 3px;
+  }
+}
+
+/* Receipt paper: torn edges, and a slight curl from the roll. */
+@utility paper {
+  position: relative;
+  isolation: isolate;
+  margin-block: 5px;
+  background: linear-gradient(90deg, var(--shade), transparent 5% 95%, var(--shade)) var(--color-paper);
+  filter: drop-shadow(0 1px 1px var(--shadow))
+    drop-shadow(0 6px 10px color-mix(in srgb, var(--shadow) 45%, transparent));
+
+  &::before,
+  &::after {
+    content: "";
+    position: absolute;
+    inset-inline: 0;
+    height: 5px;
+    background: inherit;
+  }
+  &::before {
+    bottom: 100%;
+    mask: conic-gradient(from 135deg at top, black 90deg, transparent 0) 50% / 10px 5px repeat-x;
+  }
+  &::after {
+    top: 100%;
+    mask: conic-gradient(from -45deg at bottom, black 90deg, transparent 0) 50% / 10px 5px repeat-x;
+  }
+}
+
+/* A doubtful line. `--doubt` is 1 - confidence: the less sure, the stronger the light. */
+@utility lit {
+  position: relative;
+  background: color-mix(in srgb, var(--color-lit) calc(20% + 60% * var(--doubt)), var(--color-paper));
+
+  &::before {
+    content: "";
+    position: absolute;
+    inset-block: 0;
+    left: 0;
+    width: 3px;
+    background: var(--color-lit-edge);
+  }
+  /* Behind the lines, so the light falls on the paper and never on a neighbour's text. */
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    box-shadow: 0 0 calc(18px + 26px * var(--doubt)) var(--glow);
+  }
+}
+
+/* A line of the paper before and after it is printed. Closed lines stay readable for screen readers. */
+@utility print-line {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 280ms var(--ease-out);
+
+  & > * {
+    min-height: 0;
+    overflow: hidden;
+    opacity: 0;
+    transition: opacity 280ms;
+  }
+  &.lit {
+    transition:
+      grid-template-rows 280ms var(--ease-out),
+      background-color 500ms 120ms;
+  }
+  &.lit::before,
+  &.lit::after {
+    transition: opacity 500ms 120ms;
+  }
+
+  &[data-printed="true"] {
+    grid-template-rows: 1fr;
+
+    & > * {
+      opacity: 1;
+    }
+  }
+  &[data-printed="false"] {
+    background-color: transparent;
+
+    &::before,
+    &::after {
+      opacity: 0;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    transition: none; /* outside every layer, so it wins over the utilities */
+  }
+}
+
+@utility link {
+  text-decoration: underline;
+  text-decoration-color: var(--color-rule);
+  text-underline-offset: 4px;
+  white-space: nowrap;
+  border-radius: 2px;
+
+  &:hover {
+    color: var(--color-accent);
+    text-decoration-color: currentColor;
+  }
+}
+
+@utility pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding-inline: 12px;
+  border: 1px solid var(--color-rule);
+  border-radius: 99px;
+  background: var(--color-paper);
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+
+  &:hover {
+    border-color: var(--color-ink-soft);
+  }
+}
+
+@utility chip {
+  border-radius: 99px;
+  background: var(--color-shell);
+  padding: 4px 12px;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+@utility button {
+  margin-top: 8px;
+  border-radius: 99px;
+  background: var(--color-accent);
+  color: var(--color-page);
+  padding: 10px 22px;
+  font-weight: 500;
+  cursor: pointer;
+
+  &:hover {
+    background: color-mix(in srgb, var(--color-accent), var(--color-ink) 15%);
+  }
+}

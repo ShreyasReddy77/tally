@@ -1,0 +1,8 @@
+{
+  "$schema": "https://biomejs.dev/schemas/2.6.11/schema.json",
+  "vcs": { "enabled": true, "clientKind": "git", "useIgnoreFile": true, "root": ".." },
+  "formatter": { "indentStyle": "space", "lineWidth": 120 },
+  "css": { "parser": { "tailwindDirectives": true } },
+  // The API already serves JPEGs of 74 to 253 KB, and the list and the receipt share the file on purpose.
+  "linter": { "rules": { "performance": { "noImgElement": "off" } } }
+}
