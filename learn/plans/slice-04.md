@@ -136,6 +136,12 @@ npm --prefix web run dev
 
 ### The receipt page
 
+> **Replaced by v2 (22 Dec 2026).** The bar at the edge, the flat tint, the token table and "Read again" below are v1, which
+> he rejected. Now: a horizon wipes the screen and the photo fills in from its own outlines; the printer prints line by line
+> and "Tear off" brings it back to Ready; a doubtful line glows (stronger with more doubt) with its number and reason; a dotted
+> orb shows the lowest confidence. Samples pass behind bending glass. Type: Zalando Sans, Zalando Sans Expanded, Red Hat Mono.
+> Colours and sizes live in `web/app/globals.css`. The rules on lines, reasons, honest words and reduced motion still hold.
+
 **Confidence to light.** One rule for the five values, no hand-picked colours: a line at 1.0 is plain ink. Below it, the line
 gets a bar at its left edge, its confidence as a number ("0.75"), a short reason, and a tint of
 `color-mix(in srgb, var(--lit) (20% + 60% x (1 - confidence)), var(--paper))`: 35%, 50%, 65%, 80% for 0.75, 0.5, 0.25, 0.
