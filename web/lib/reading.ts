@@ -31,9 +31,10 @@ const rupiah = new Intl.NumberFormat("en", {
   maximumFractionDigits: 0,
 });
 
-export const money = (amount: number | null) => (amount === null ? "not printed" : rupiah.format(amount));
+/** "none read" says only what the reading holds: the receipt may still print the amount. */
+export const money = (amount: number | null) => (amount === null ? "none read" : rupiah.format(amount));
 
-/** Every item, then the amounts that are printed or doubtful, then the total. */
+/** Every item, then the amounts that were read or are doubtful, then the total. */
 export function linesOf(sample: SampleReceipt): Line[] {
   const { fields, confidence, doubtful } = sample;
   const line = (

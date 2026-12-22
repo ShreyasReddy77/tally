@@ -15,7 +15,7 @@ export function Hero({ samples }: { samples: SampleReceipt[] | null }) {
   const first = samples?.toSorted((a, b) => doubts(b) - doubts(a))[0];
   const approved = samples?.filter((sample) => sample.outcome === "auto-approve").length ?? 0;
   const figures = samples && [
-    { value: samples.length, label: "sample receipts" },
+    { value: samples.length, label: "picked by hand" },
     { value: approved, label: "auto-approved" },
     { value: samples.length - approved, label: "sent to a person" },
   ];

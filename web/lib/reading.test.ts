@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import type { SampleReceipt } from "./api.ts";
-import { linesOf, whyChecked } from "./reading.ts";
+import { linesOf, money, whyChecked } from "./reading.ts";
 
 // The saved dev run itself, so the page is checked on the readings it shows.
 const saved = new Map(
@@ -48,6 +48,12 @@ test("a blank field is printed only when it is doubtful", () => {
       ["Discount", "sum fails"],
     ],
   );
+});
+
+test("a blank amount does not claim that the receipt leaves it out", () => {
+  // The photo of dev-008 prints a discount of 7,800; two of its three readings missed it.
+  const discount = linesOf(sample("dev-008")).find((line) => line.field === "discount");
+  assert.equal(money(discount?.amount ?? null), "none read");
 });
 
 test("each kind of doubt is explained once", () => {

@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 
-/** The shapes of `src/tally/api.py`. Money is whole Rupiah; null means the receipt does not print it. */
+/** The shapes of `src/tally/api.py`. Money is whole Rupiah; null means the reading has no value there. */
 export type FieldName = "line_items" | "subtotal" | "tax" | "service_charge" | "discount" | "total";
 export type DoubtReason = "disagreement" | "failed sum" | "malformed";
 export type Outcome = "auto-approve" | "review queue";

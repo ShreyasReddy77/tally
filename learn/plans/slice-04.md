@@ -42,7 +42,7 @@ dark). Part B, the deploy, waits for his Neon and Vercel accounts. Budget Rs 0: 
 3. **The 8 samples as the readers saw them** (`llm._as_jpeg`, full size, quality 90): 74 to 253 KB each, **1.3 MB together**.
    Small enough, so no resizing code.
 4. **A failed sum lights blank fields too:** dev-095 doubts the service charge and the discount, neither of which is printed.
-   The page must show a blank doubtful field as "not printed", or the count of doubts looks wrong.
+   The page must show a blank doubtful field as "none read", or the count of doubts looks wrong.
 5. **One Vercel project with Services runs this repo as it is.** Vercel's own `vercel dev --local` (CLI 69.7.0, no
    login, Linux container `node:24`) served Next.js at `/` and FastAPI at `/api/samples` on one port, Python 3.12.16.
    - `"entrypoint": "tally.api:app"` is **refused** (ENTRYPOINT_NOT_FOUND, because of `src/`); `"src.tally.api:app"` works.
@@ -158,7 +158,7 @@ Colour is never the only sign. The item list is **one** field today (split per i
 
 At 0 with malformed as well, use the first row's first sentence only: the vote may have settled it.
 
-**Lines.** Every item; then subtotal, service charge, tax and discount when printed **or** doubtful (blank: "not printed"); then
+**Lines.** Every item; then subtotal, service charge, tax and discount when printed **or** doubtful (blank: "none read"); then
 the total, larger. Lines per sample: 3 (dev-028) to 9 (dev-021). Money: `Rp 45,500`, from `Intl.NumberFormat`.
 
 **Motion.** Ref 2: the paper starts as a slit and grows line by line, 140 ms each (9 lines: 1.3 s), each line fading in and,
