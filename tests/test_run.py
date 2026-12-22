@@ -43,11 +43,14 @@ def start_run(monkeypatch: pytest.MonkeyPatch, *arguments: str) -> None:
     run.main()
 
 
-def test_run_requires_a_split(monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]) -> None:
+def test_run_requires_a_split(
+    folder: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
     with pytest.raises(SystemExit):
         start_run(monkeypatch, "--limit", "1")
 
     assert "required: split" in capsys.readouterr().err
+    assert list(folder.glob("*.jsonl")) == []
 
 
 def test_run_refuses_to_overwrite_saved_records(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
