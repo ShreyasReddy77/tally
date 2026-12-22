@@ -3,9 +3,14 @@
 import { useEffect, useRef } from "react";
 import { imageUrl } from "@/lib/api";
 import { Icon } from "./icon";
+import { useStage } from "./stage";
 
-/** The receipt photo in a frame of fixed size, so nothing moves when it arrives. Opens at full size. */
-export function Photo({ receiptId }: { receiptId: string }) {
+type Props = { receiptId: string; shown: boolean; onHalf: () => void; onShown: () => void };
+
+/** The receipt photo, drawn as its own outlines first and then filled in. Opens at full size. */
+export function Photo({ receiptId, shown, onHalf, onShown }: Props) {
+  const stage = useStage();
+  const photo = useRef<HTMLImageElement>(null);
   const dialog = useRef<HTMLDialogElement>(null);
   const alt = `Receipt ${receiptId}`;
 
@@ -16,6 +21,10 @@ export function Photo({ receiptId }: { receiptId: string }) {
     return () => window.removeEventListener("popstate", close);
   }, []);
 
+  useEffect(() => {
+    if (photo.current) stage.reveal(photo.current, { half: onHalf, done: onShown });
+  }, [stage, onHalf, onShown]);
+
   function open() {
     history.pushState(null, "");
     dialog.current?.showModal();
@@ -23,17 +32,26 @@ export function Photo({ receiptId }: { receiptId: string }) {
 
   return (
     <>
-      <button
-        type="button"
-        onClick={open}
-        aria-label={`Open the photo of receipt ${receiptId} at full size`}
-        className="relative flex h-[38svh] w-full cursor-zoom-in items-center justify-center rounded-[28px] bg-shell p-3 md:h-[420px] md:p-6 lg:h-[min(calc(100svh-150px),720px)]"
-      >
-        <img src={imageUrl(receiptId)} alt={alt} className="max-h-full max-w-full rounded-md" />
-        <span className="pill absolute right-3 bottom-3 aspect-square justify-center px-0">
-          <Icon name="expand" />
-        </span>
-      </button>
+      <div className="grid h-[34svh] place-items-center md:h-[min(calc(100svh-190px),640px)]">
+        <button
+          type="button"
+          onClick={open}
+          aria-label={`Open the photo of receipt ${receiptId} at full size`}
+          className="group relative cursor-zoom-in"
+        >
+          <img
+            ref={photo}
+            src={imageUrl(receiptId)}
+            alt={alt}
+            className={`max-h-[34svh] md:max-h-[min(calc(100svh-190px),640px)] ${shown ? "" : "opacity-0"}`}
+          />
+          <span
+            className={`absolute right-3 bottom-3 grid size-10 max-md:-right-5 max-md:-bottom-2 place-items-center rounded-full bg-solid text-solid-ink transition duration-500 group-hover:scale-110 ${shown ? "" : "opacity-0"}`}
+          >
+            <Icon name="expand" />
+          </span>
+        </button>
+      </div>
       <dialog
         ref={dialog}
         aria-label={alt}
@@ -43,7 +61,7 @@ export function Photo({ receiptId }: { receiptId: string }) {
         }}
         className="m-0 h-dvh max-h-none w-screen max-w-none bg-page p-3 backdrop:bg-page"
       >
-        <button type="button" onClick={() => history.back()} className="pill sticky top-0 z-10 float-right">
+        <button type="button" onClick={() => history.back()} className="pill pill-solid sticky top-0 z-10 float-right">
           <Icon name="close" />
           Close
         </button>

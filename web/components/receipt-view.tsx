@@ -1,39 +1,35 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
-import { type SampleReceipt, useApi } from "@/lib/api";
-import { linesOf, OUTCOME_LABELS, whyChecked } from "@/lib/reading";
-import { Icon } from "./icon";
+import { useCallback, useEffect, useState } from "react";
+import { type SampleReceipt, useSample } from "@/lib/api";
+import { OUTCOME_LABELS, whyChecked } from "@/lib/reading";
 import { Notice } from "./notice";
-import { Paper } from "./paper";
+import { Orb } from "./orb";
 import { Photo } from "./photo";
+import { Printer } from "./printer";
+import { useStage } from "./stage";
 
-const LINE_MS = 140;
-const SLIT_MS = 450; // the closed paper is seen before its first line
-
+/** One receipt: its photo, its saved reading coming out of the printer, and what became of it. */
 export function ReceiptView({ receiptId }: { receiptId: string }) {
-  const answer = useApi<SampleReceipt>(`/api/samples/${encodeURIComponent(receiptId)}`);
+  const answer = useSample(receiptId);
+  const stage = useStage();
+  const [photo, setPhoto] = useState<"coming" | "half" | "shown">("coming");
+  const [printed, setPrinted] = useState(false);
+  const onHalf = useCallback(() => setPhoto("half"), []);
+  const onShown = useCallback(() => setPhoto("shown"), []);
   const sample = answer.state === "ready" ? answer.data : null;
-  const lines = useMemo(() => (sample ? linesOf(sample) : []), [sample]);
-  const [printed, setPrinted] = useState(0);
-  const done = sample !== null && printed === lines.length;
 
+  const failed = answer.state === "missing" || answer.state === "error";
   useEffect(() => {
-    if (printed === lines.length) return;
-    if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      setPrinted(lines.length);
-      return;
-    }
-    const timer = setTimeout(() => setPrinted(printed + 1), printed ? LINE_MS : SLIT_MS);
-    return () => clearTimeout(timer);
-  }, [printed, lines]);
+    if (failed) stage.clear(); // the wave may be waiting for a photo that is not coming
+  }, [failed, stage]);
 
   if (answer.state === "missing")
     return (
       <Notice title="No such sample">
         <p>There is no sample receipt {receiptId}.</p>
-        <Link className="button" href="/">
+        <Link className="pill mt-2 bg-paper-ink text-paper" href="/#samples">
           See all samples
         </Link>
       </Notice>
@@ -42,89 +38,55 @@ export function ReceiptView({ receiptId }: { receiptId: string }) {
     return (
       <Notice title="This receipt did not load">
         <p>The server did not send it. It may only need a moment.</p>
-        <button type="button" className="button" onClick={answer.retry}>
+        <button type="button" className="pill mt-2 bg-paper-ink text-paper" onClick={answer.retry}>
           Try again
         </button>
-        <Link className="link" href="/">
+        <Link className="link" href="/#samples">
           All samples
         </Link>
       </Notice>
     );
 
-  const outcome = sample && OUTCOME_LABELS[sample.outcome];
   return (
-    <>
-      <div className="flex h-12 items-center justify-between">
-        <Link href="/" className="link inline-flex items-center gap-1 text-[15px]">
-          <Icon name="back" />
-          All samples
-        </Link>
-        <span
-          aria-hidden="true"
-          className={`chip transition-opacity duration-500 md:hidden ${done ? "" : "opacity-0"}`}
-        >
-          {outcome}
-        </span>
+    <div className="mx-auto grid w-full max-w-[1240px] flex-1 items-center gap-x-10 gap-y-6 px-3 pt-[72px] pb-10 sm:px-8 md:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_380px_minmax(0,1fr)]">
+      <Photo receiptId={receiptId} shown={photo === "shown"} onHalf={onHalf} onShown={onShown} />
+      <div className="relative z-10 grid justify-items-center">
+        <Printer receiptId={receiptId} sample={sample} start={photo !== "coming"} onPrinted={setPrinted} />
       </div>
-      <div className="grid items-start gap-4 md:grid-cols-[minmax(0,1fr)_400px] md:gap-10">
-        <div className="md:sticky md:top-6">
-          <Photo receiptId={receiptId} />
-        </div>
-        <div>
-          <section className="rounded-[28px] bg-shell px-2.5 pt-3 pb-4 shadow-lg">
-            <header className="flex h-10 items-center gap-2 px-3">
-              <h1 className="font-semibold text-lg">Receipt</h1>
-              <span className="rounded-full bg-rule/50 px-2.5 py-0.5 font-mono text-sm">{receiptId}</span>
-              <div className="ml-auto grid items-center justify-items-end *:col-start-1 *:row-start-1">
-                <span aria-hidden={sample !== null} className="font-mono text-ink-soft text-sm">
-                  {!sample && "loading"}
-                  {sample && !done && `reading ${printed}/${lines.length}`}
-                </span>
-                {/* Kept in the page while it prints, so a keyboard user who pressed it keeps the focus. */}
-                <button
-                  type="button"
-                  className={`pill motion-reduce:hidden ${done ? "" : "opacity-0"}`}
-                  onClick={() => setPrinted(0)}
-                >
-                  <Icon name="again" />
-                  Read again
-                </button>
-              </div>
-            </header>
-            <Paper lines={lines} printed={printed} mismatched={sample?.mismatched_fields ?? null} />
-            <p className="text-balance px-3 pt-3 text-center text-ink-soft text-sm">
-              A saved reading, played back. No model runs here.
-            </p>
-          </section>
-          {sample && (
-            <section className={`px-4 pt-7 transition-opacity duration-500 ${done ? "" : "opacity-0"}`}>
-              <div role="status">
-                {done && (
-                  <>
-                    <h2 className="font-semibold text-2xl tracking-tight">{outcome}</h2>
-                    <p className="mt-1 text-ink-soft">
-                      Lowest confidence {sample.score.toFixed(2)}, threshold {sample.threshold.toFixed(2)}
-                    </p>
-                  </>
-                )}
-              </div>
-              {done && sample.outcome === "review queue" && (
-                <>
-                  <h3 className="mt-6 font-semibold">Why a person checks it</h3>
-                  <dl className="mt-2 flex flex-col gap-3">
-                    {whyChecked(sample).map((doubt) => (
-                      <div key={doubt.long}>
-                        <dt className="font-mono text-sm">{doubt.short}</dt>
-                        <dd className="text-ink-soft">{doubt.long}</dd>
-                      </div>
-                    ))}
-                  </dl>
-                </>
-              )}
-            </section>
-          )}
-        </div>
+      <div
+        id="outcome"
+        role="status"
+        className="flex min-h-[440px] scroll-mt-4 justify-center md:col-span-2 xl:col-span-1"
+      >
+        {printed && sample && <OutcomeMoment sample={sample} />}
       </div>
-    </>
+    </div>
+  );
+}
+
+function OutcomeMoment({ sample }: { sample: SampleReceipt }) {
+  return (
+    <div className="flex w-full max-w-[380px] flex-col items-center text-center">
+      <Orb confidence={sample.score} />
+      <h2 className="appear -mt-1 font-normal text-[2.1rem] leading-tight tracking-[-0.025em] [animation-delay:750ms]">
+        {OUTCOME_LABELS[sample.outcome]}
+      </h2>
+      <p className="appear mt-1 text-ink-soft [animation-delay:850ms]">
+        Lowest confidence {sample.score.toFixed(2)}, threshold {sample.threshold.toFixed(2)}
+      </p>
+      {sample.outcome === "review queue" && (
+        <div className="appear mt-5 text-[15px] [animation-delay:1000ms]">
+          <h3 className="font-semibold">Why a person checks it</h3>
+          <dl className="mt-2 flex flex-col gap-3">
+            {whyChecked(sample).map((doubt) => (
+              <div key={doubt.long} className="text-balance">
+                <dt className="font-mono text-[13px]">{doubt.short}</dt>
+                <dd className="text-ink-soft">{doubt.long}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+      )}
+    </div>
   );
 }

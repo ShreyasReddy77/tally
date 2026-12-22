@@ -1,37 +1,84 @@
 @import "tailwindcss";
 
-/* Every colour of the site: light, then dark. Contrast is computed in learn/plans/slice-04.md. */
+/* Every colour of the site: light, then dark. Shaders and canvases read these too. */
 @theme {
   --color-*: initial;
-  --color-page: light-dark(#f4f4f6, #070b11);
-  --color-shell: light-dark(#e9eaf0, #0f141e);
-  --color-paper: light-dark(#ffffff, #171d2b);
-  --color-ink: light-dark(#12141c, #eef0fa);
-  --color-ink-soft: light-dark(#565c70, #a6aec6); /* never on a lit line: too faint there */
-  --color-accent: light-dark(#4150c4, #9eacfe);
-  --color-lit: light-dark(#9e97f7, #5a5fd6);
-  --color-lit-edge: light-dark(#5a4fd6, #bbb4fa);
-  --color-rule: light-dark(#c6c9d6, #39425a);
+  --color-page: light-dark(#f3f3f3, #070b11);
+  --color-deep: light-dark(#f3f3f3, #070a1e);
+  --color-ink: light-dark(#0f1117, #f6f7ff);
+  --color-ink-soft: light-dark(#565a6c, #a5abc8);
+  --color-shell: light-dark(#e6e6ea, #131725);
+  --color-chip: light-dark(#dcdde5, #242b45);
+  --color-card: light-dark(#f7f8fc, #0d1228);
+  --color-paper: light-dark(#ffffff, #f4f5fb);
+  --color-white: #ffffff;
+  --color-paper-ink: #12141c;
+  --color-paper-soft: #5b6075;
+  --color-paper-rule: #c9ccd9;
+  --color-accent: light-dark(#3f4fd0, #9eacfe);
+  --color-solid: light-dark(#0b0c10, #ffffff);
+  --color-solid-ink: light-dark(#ffffff, #0b0c10);
 
-  --font-sans: var(--font-schibsted), sans-serif;
-  --font-mono: var(--font-spline), monospace;
+  --font-sans: var(--font-inter-tight), sans-serif;
+  --font-mono: var(--font-geist-mono), monospace;
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 :root {
   color-scheme: light dark;
-  --glow: light-dark(transparent, #5a5fd6);
-  --shade: light-dark(#12141c08, transparent);
-  --shadow: light-dark(#12141c1f, #00000059);
+  --hairline: light-dark(#0f111724, #ffffff24);
+  --figure-soft: light-dark(#4d5168, #a9b0dc);
+
+  /* The horizon, from the outside in: ref 6, sampled every few pixels. */
+  --halo-0: light-dark(#7c8dff, #6e84e8);
+  --halo-1: light-dark(#aab6ff, #4358c6);
+  --halo-2: light-dark(#c6cfff, #273595);
+  --halo-3: light-dark(#dde1fb, #161d5c);
+  --halo-4: light-dark(#ebecf6, #0c1029);
+  --rim: light-dark(#ffffff, #ebe8ff);
+  --lilac: light-dark(#cdb8ff, #cbc0fb);
+  --periwinkle: light-dark(#8288ff, #909dff);
+  --azure: light-dark(#6f8aff, #6b84f2);
+  --indigo: light-dark(#a8b8ff, #3c4da8);
+  --peach: light-dark(#ffb894, #ffcaae);
+  --orchid: light-dark(#d9a8f2, #b9a5ea);
+  --plum: light-dark(#a9a5ff, #716db4);
+  --navy: light-dark(#d5dafb, #262c5e);
+  --flame-1: #ffc4a6;
+  --flame-2: #d9b3f0;
+  --flame-3: #bbb4fa;
+  --flame-4: #8fa3ff;
+  --orb-core: #4b46c8;
+  --orb-violet: #6f58e0;
+  --orb-blue: #3e63ee;
+  --orb-orchid: #b768e8;
+  --orb-pink: #ec8df2;
+  --orb-blush: light-dark(#ffc3d9, #b65be0);
+  --orb-peach: light-dark(#ffd9c4, #d9739c);
+  --orb-sky: #6f9dff;
+  --orb-mist: #aeb8ff;
+  --orb-frost: light-dark(#d9dcff, #5561dd);
+  --orb-dot: #ffffff;
+  --veil: 0.4;
+  --wire: light-dark(#2a3170, #f2f4ff);
+}
+@media (prefers-color-scheme: light) {
+  :root {
+    --veil: 1;
+  }
 }
 
 @layer base {
+  html {
+    scroll-behavior: smooth;
+    background: var(--color-page);
+  }
   body {
     background: var(--color-page);
     color: var(--color-ink);
   }
   ::selection {
-    background: var(--color-lit-edge);
+    background: var(--color-accent);
     color: var(--color-page);
   }
   :focus-visible {
@@ -40,17 +87,192 @@
   }
 }
 
-/* Receipt paper: torn edges, and a slight curl from the roll. */
+@utility horizon-canvas {
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 130svh;
+
+  & > canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+}
+
+@utility round {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--hairline);
+  border-radius: 99px;
+  cursor: pointer;
+  transition: background-color 200ms;
+
+  &:hover {
+    background: var(--hairline);
+  }
+}
+
+/* The samples: ref 1. The glass is taller than its cards, for the flare at the sides. */
+@utility glass-row {
+  --card-width: min(73vw, 350px, 46svh);
+  position: relative;
+  margin-top: 40px;
+
+  & > ul {
+    display: flex;
+    justify-content: safe center;
+    gap: 28px;
+    overflow: auto clip;
+    overflow-clip-margin: 20px;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+    padding: 6px calc(50% - var(--card-width) / 2);
+  }
+  & > ul > li {
+    flex: none;
+    scroll-snap-align: center;
+  }
+  &[data-look="painting"] {
+    overflow: clip;
+
+    & .sample-card {
+      animation: glow 1.8s ease-in-out infinite;
+    }
+    & canvas {
+      opacity: 0;
+    }
+  }
+  &[data-look="glass"] {
+    overflow-x: clip;
+    height: calc(var(--card-width) * 1.36 + 12px);
+    cursor: grab;
+    touch-action: pan-y;
+    user-select: none;
+
+    &:active {
+      cursor: grabbing;
+    }
+    & > ul {
+      display: block;
+      overflow: visible;
+      padding: 0;
+    }
+    & > ul > li {
+      position: absolute;
+      top: 6px;
+      left: 50%;
+    }
+    & .sample-card > canvas {
+      opacity: 0;
+    }
+  }
+}
+@utility glass-pane {
+  position: absolute;
+  inset: -46% 0;
+  pointer-events: none;
+
+  & > canvas {
+    width: 100%;
+    height: 100%;
+  }
+  :not([data-look="glass"]) > & {
+    visibility: hidden;
+  }
+}
+@utility sample-card {
+  display: block;
+  width: var(--card-width);
+  aspect-ratio: 1 / 1.36;
+  border-radius: 18px;
+  background: radial-gradient(circle at 50% 42%, var(--orb-violet), var(--orb-orchid) 30%, transparent 62%)
+    var(--color-card);
+
+  [data-look="glass"] &,
+  [data-look="still"] & {
+    background: none;
+  }
+  & > canvas {
+    width: 100%;
+    height: 100%;
+  }
+}
+@keyframes glow {
+  50% {
+    opacity: 0.45;
+  }
+}
+
+/* The printer: ref 2. */
+@utility printer {
+  position: relative;
+  border-radius: 28px;
+  background: var(--color-shell);
+  box-shadow:
+    inset 0 1px 0 light-dark(#ffffffb0, #ffffff17),
+    0 1px 2px light-dark(#0f111714, #00000060),
+    0 24px 40px -18px light-dark(#0f111733, #000000a0);
+
+  & > .relative {
+    margin-inline: 10px;
+  }
+}
+
+/* Opens and closes like the mouth of the printer: the panel folds to a slit before the paper comes. */
+@utility ready-panel {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition:
+    grid-template-rows 340ms cubic-bezier(0.5, 0, 0.1, 1),
+    opacity 120ms 220ms;
+
+  & > * {
+    min-height: 0;
+    overflow: hidden;
+  }
+  &[data-open="true"] {
+    grid-template-rows: 1fr;
+    opacity: 1;
+
+    transition:
+      grid-template-rows 620ms var(--ease-out),
+      opacity 200ms;
+
+    [data-phase="tearing"] & {
+      transition-delay: 460ms;
+    }
+  }
+}
+
+@utility slit {
+  height: 14px;
+  border-radius: 7px;
+  background:
+    linear-gradient(90deg, transparent, var(--periwinkle), var(--lilac), var(--periwinkle), transparent) 0 0 / 200% 100%
+    var(--color-chip);
+  animation: slide 1.6s linear infinite;
+}
+@keyframes slide {
+  to {
+    background-position: -200% 0;
+  }
+}
+
 @utility paper {
+  --tooth: 10px;
   position: relative;
   isolation: isolate;
   margin-block: 5px;
-  background: linear-gradient(90deg, var(--shade), transparent 5% 95%, var(--shade)) var(--color-paper);
-  filter: drop-shadow(0 1px 1px var(--shadow))
-    drop-shadow(0 6px 10px color-mix(in srgb, var(--shadow) 45%, transparent));
+  transform-origin: 0 0;
+  background: var(--color-paper);
+  color: var(--color-paper-ink);
 
   &::before,
-  &::after {
+  &[data-cut="true"]::after {
     content: "";
     position: absolute;
     inset-inline: 0;
@@ -58,60 +280,63 @@
     background: inherit;
   }
   &::before {
-    bottom: 100%;
-    mask: conic-gradient(from 135deg at top, black 90deg, transparent 0) 50% / 10px 5px repeat-x;
+    bottom: calc(100% - 0.5px);
+    mask: conic-gradient(from 135deg at top, black 90deg, transparent 0) 50% / var(--tooth) 5px repeat-x;
   }
-  &::after {
-    top: 100%;
-    mask: conic-gradient(from -45deg at bottom, black 90deg, transparent 0) 50% / 10px 5px repeat-x;
+  &[data-cut="true"]::after {
+    top: calc(100% - 0.5px);
+    mask: conic-gradient(from -45deg at bottom, black 90deg, transparent 0) 50% / var(--tooth) 5px repeat-x;
+  }
+
+  /* Being torn: out of the way of the panel that opens behind it. */
+  [data-phase="tearing"] & {
+    position: absolute;
+    inset: 0 0 auto;
+    z-index: 5;
+    box-shadow: 0 18px 34px -6px #00000059;
   }
 }
 
-/* A doubtful line. `--doubt` is 1 - confidence: the less sure, the stronger the light. */
-@utility lit {
-  position: relative;
-  background: color-mix(in srgb, var(--color-lit) calc(20% + 60% * var(--doubt)), var(--color-paper));
-
-  &::before {
-    content: "";
-    position: absolute;
-    inset-block: 0;
-    left: 0;
-    width: 3px;
-    background: var(--color-lit-edge);
+/* What stays in the printer: teeth that fit the torn edge. */
+@utility stub {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 6;
+  height: 9px;
+  background: var(--color-paper);
+  mask:
+    linear-gradient(black, black) top / 100% 4px no-repeat,
+    conic-gradient(from -45deg at bottom, black 90deg, transparent 0) 0 4px / 10px 5px repeat-x;
+  animation: swallow 420ms 620ms var(--ease-out) forwards;
+}
+@keyframes swallow {
+  to {
+    transform: translateY(-10px);
+    opacity: 0;
   }
-  /* Behind the lines, so the light falls on the paper and never on a neighbour's text. */
-  &::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    box-shadow: 0 0 calc(18px + 26px * var(--doubt)) var(--glow);
-  }
+}
+@utility scrap {
+  position: absolute;
+  top: 4px;
+  z-index: 7;
+  width: 6px;
+  height: 5px;
+  background: var(--color-paper);
+  clip-path: polygon(0 20%, 60% 0, 100% 70%, 30% 100%);
 }
 
 /* A line of the paper before and after it is printed. Closed lines stay readable for screen readers. */
 @utility print-line {
   display: grid;
   grid-template-rows: 0fr;
-  transition: grid-template-rows 280ms var(--ease-out);
+  transition: grid-template-rows 150ms cubic-bezier(0.3, 0, 0.1, 1);
 
   & > * {
     min-height: 0;
     overflow: hidden;
     opacity: 0;
-    transition: opacity 280ms;
+    transition: opacity 320ms 60ms;
   }
-  &.lit {
-    transition:
-      grid-template-rows 280ms var(--ease-out),
-      background-color 500ms 120ms;
-  }
-  &.lit::before,
-  &.lit::after {
-    transition: opacity 500ms 120ms;
-  }
-
   &[data-printed="true"] {
     grid-template-rows: 1fr;
 
@@ -119,73 +344,227 @@
       opacity: 1;
     }
   }
-  &[data-printed="false"] {
-    background-color: transparent;
-
-    &::before,
-    &::after {
-      opacity: 0;
-    }
+  /* The head of the paper waits for the printer to close to a slit. */
+  &.print-head {
+    animation: feed 300ms 300ms var(--ease-out) backwards;
+  }
+}
+@keyframes feed {
+  from {
+    grid-template-rows: 0fr;
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  *,
-  ::before,
-  ::after {
-    transition: none; /* outside every layer, so it wins over the utilities */
+/*
+ * A doubtful line burns: the horizon's own colours, moving, with their light falling past the paper's edges.
+ * `--doubt` is 1 - confidence: the less sure, the stronger the light.
+ */
+@utility lit {
+  position: relative;
+
+  &::before,
+  &::after {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    background:
+      linear-gradient(
+        100deg,
+        var(--flame-1),
+        var(--flame-2) 12%,
+        var(--flame-3) 26%,
+        var(--flame-4) 42%,
+        var(--flame-3) 60%,
+        var(--flame-2) 80%,
+        var(--flame-1)
+      )
+      calc(var(--phase) * 23%) 0 / 300% 100%;
+    opacity: 0;
+  }
+  &::before {
+    inset: 1px 0;
+  }
+  &::after {
+    inset: -5px -20px;
+    z-index: -2;
+    filter: blur(15px);
+  }
+  &[data-printed="true"]::before {
+    opacity: calc(0.5 + 0.5 * var(--doubt));
+    animation:
+      ignite 620ms var(--ease-out) backwards,
+      flow 9s calc(var(--phase) * -1.3s) linear infinite;
+  }
+  &[data-printed="true"]::after {
+    opacity: calc(0.35 + 0.6 * var(--doubt));
+    animation:
+      flare 900ms var(--ease-out) backwards,
+      flow 9s calc(var(--phase) * -1.3s) linear infinite,
+      breathe 3.4s calc(900ms + var(--phase) * 400ms) ease-in-out infinite;
+  }
+}
+@keyframes ignite {
+  from {
+    clip-path: inset(0 100% 0 0);
+    filter: brightness(1.7) saturate(1.4);
+  }
+  60% {
+    clip-path: inset(0);
+  }
+}
+@keyframes flare {
+  from {
+    opacity: 0;
+    transform: scale(0.4, 0.3);
+  }
+  35% {
+    opacity: 1;
+    transform: scale(1.05, 1.7);
+  }
+}
+@keyframes flow {
+  to {
+    background-position-x: calc(var(--phase) * 23% + 150%);
+  }
+}
+@keyframes breathe {
+  50% {
+    opacity: calc(0.2 + 0.45 * var(--doubt));
+    transform: scale(1.015, 1.25);
   }
 }
 
-@utility link {
-  text-decoration: underline;
-  text-decoration-color: var(--color-rule);
-  text-underline-offset: 4px;
-  white-space: nowrap;
-  border-radius: 2px;
+/* The hero's own horizon. Without WebGL it is drawn here, still. */
+@utility horizon {
+  height: 130%;
 
-  &:hover {
-    color: var(--color-accent);
-    text-decoration-color: currentColor;
+  &:not(:has(canvas)) {
+    background:
+      radial-gradient(
+        72% 50% at 50% 117%,
+        var(--color-deep) 76%,
+        var(--indigo) 87%,
+        var(--azure) 93%,
+        var(--lilac) 98.6%,
+        var(--rim) 99.4%,
+        transparent 100%
+      ),
+      radial-gradient(82% 66% at 50% 117%, var(--halo-1) 70%, var(--halo-2) 76%, var(--halo-3) 84%, transparent);
+  }
+  .wave-from-hero & {
+    visibility: hidden;
   }
 }
 
 @utility pill {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  height: 32px;
-  padding-inline: 12px;
-  border: 1px solid var(--color-rule);
+  justify-content: center;
+  gap: 7px;
+  height: 40px;
+  padding-inline: 28px;
   border-radius: 99px;
-  background: var(--color-paper);
-  font-size: 14px;
-  font-weight: 500;
+  font-size: 15px;
+  font-weight: 450;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
   cursor: pointer;
+  transition:
+    transform 240ms var(--ease-out),
+    box-shadow 240ms;
 
+  &:active {
+    transform: scale(0.965);
+  }
+}
+
+@utility pill-solid {
+  background: var(--color-solid);
+  color: var(--color-solid-ink);
+
+  &:hover {
+    box-shadow: 0 6px 26px -4px var(--periwinkle);
+  }
+}
+
+@property --turn {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 200deg;
+}
+
+/* Black in both themes, inside a rim that takes the horizon's colours. */
+@utility pill-rim {
+  border: 2px solid transparent;
+  padding-inline: 20px;
+  color: #ffffff;
+  background:
+    linear-gradient(#000000, #000000) padding-box,
+    conic-gradient(from var(--turn), #ffcaae, #7d6a78 10%, #909dff 30%, #ebe8ff 42%, #ebe8ff 55%, #909dff 68%, #ffcaae)
+    border-box;
+  box-shadow: 0 7px 18px -4px color-mix(in srgb, var(--halo-1) 70%, transparent);
+  transition:
+    --turn 900ms var(--ease-out),
+    transform 240ms var(--ease-out),
+    box-shadow 240ms;
+
+  &:hover {
+    --turn: 420deg;
+    box-shadow: 0 8px 28px -2px var(--halo-1);
+  }
+}
+
+@utility pill-tear {
+  &.pill {
+    height: 34px;
+    padding-inline: 13px;
+    gap: 6px;
+    margin-right: -4px;
+    border: 1px solid var(--hairline);
+    background: light-dark(#ffffff, #232942);
+    font-size: 14px;
+    animation: appear 500ms var(--ease-out) backwards;
+  }
   &:hover {
     border-color: var(--color-ink-soft);
   }
 }
 
-@utility chip {
-  border-radius: 99px;
-  background: var(--color-shell);
-  padding: 4px 12px;
-  font-size: 14px;
-  font-weight: 500;
+@utility text-figure-soft {
+  color: var(--figure-soft);
 }
 
-@utility button {
-  margin-top: 8px;
-  border-radius: 99px;
-  background: var(--color-accent);
-  color: var(--color-page);
-  padding: 10px 22px;
-  font-weight: 500;
-  cursor: pointer;
+@utility appear {
+  animation: appear 900ms var(--ease-out) backwards;
+}
+@keyframes appear {
+  from {
+    opacity: 0;
+    filter: blur(6px);
+    transform: translateY(8px);
+  }
+}
+
+@utility link {
+  text-decoration: underline;
+  text-decoration-color: var(--hairline);
+  text-underline-offset: 4px;
+  border-radius: 2px;
 
   &:hover {
-    background: color-mix(in srgb, var(--color-accent), var(--color-ink) 15%);
+    text-decoration-color: currentColor;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  /* Three ids beat every rule above: still means still. */
+  :not(#a#b#c),
+  :not(#a#b#c)::before,
+  :not(#a#b#c)::after {
+    animation: none;
+    transition: none;
   }
 }

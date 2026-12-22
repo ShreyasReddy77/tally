@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
-import { Schibsted_Grotesk, Spline_Sans_Mono } from "next/font/google";
-import Link from "next/link";
+import { Geist_Mono, Inter_Tight } from "next/font/google";
 import type { ReactNode } from "react";
-import { Icon } from "@/components/icon";
+import { SiteHeader } from "@/components/site-header";
+import { StageProvider } from "@/components/stage";
 import "./globals.css";
 
-const schibsted = Schibsted_Grotesk({ subsets: ["latin"], variable: "--font-schibsted" });
-const spline = Spline_Sans_Mono({ subsets: ["latin"], variable: "--font-spline" });
+const interTight = Inter_Tight({ subsets: ["latin"], variable: "--font-inter-tight" });
+const geistMono = Geist_Mono({ subsets: ["latin"], variable: "--font-geist-mono" });
 
 export const metadata: Metadata = {
   title: { default: "Sample receipts · Tally", template: "%s · Tally" },
@@ -15,26 +15,26 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" className={`${schibsted.variable} ${spline.variable}`}>
-      <body className="mx-auto flex min-h-svh max-w-[1080px] flex-col px-3 font-sans sm:px-6">
-        <header className="pt-5">
-          <Link href="/" className="inline-flex items-center gap-2 rounded-sm font-semibold text-lg tracking-tight">
-            <Icon name="tally" />
-            Tally
-          </Link>
-        </header>
-        <main className="flex-1">{children}</main>
-        <footer className="mt-16 text-balance pb-8 text-ink-soft text-sm">
-          Receipt photos:{" "}
-          <a className="link" href="https://huggingface.co/datasets/naver-clova-ix/cord-v2">
-            CORD v2
-          </a>
-          ,{" "}
-          <a className="link" href="https://creativecommons.org/licenses/by/4.0/">
-            CC BY 4.0
-          </a>
-          , converted to JPEG
-        </footer>
+    <html lang="en" data-scroll-behavior="smooth" className={`${interTight.variable} ${geistMono.variable}`}>
+      <body className="font-sans antialiased">
+        <StageProvider>
+          {/* Clips the paper that falls off a printer, here and not on body, where it would stop the page scrolling. */}
+          <div className="relative flex min-h-svh flex-col overflow-clip">
+            <SiteHeader />
+            <main className="flex flex-1 flex-col">{children}</main>
+            <footer className="relative text-balance px-5 pt-10 pb-8 text-center text-ink-soft text-sm">
+              Receipt photos:{" "}
+              <a className="link" href="https://huggingface.co/datasets/naver-clova-ix/cord-v2">
+                CORD v2
+              </a>
+              ,{" "}
+              <a className="link" href="https://creativecommons.org/licenses/by/4.0/">
+                CC BY 4.0
+              </a>
+              , converted to JPEG
+            </footer>
+          </div>
+        </StageProvider>
       </body>
     </html>
   );
