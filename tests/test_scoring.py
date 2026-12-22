@@ -1,3 +1,10 @@
+import sys
+from pathlib import Path
+
+import pytest
+from conftest import write_cord_parquet
+
+from tally import cord, freeze, score
 from tally.matching import mismatches
 from tally.reader import FLASH_LITE_READER, GEMINI_VOTER, HAIKU_READER
 from tally.receipt import FIELD_NAMES, EvalRecord, LineItem, ReceiptFields, Verdict
@@ -125,3 +132,47 @@ def test_threshold_is_the_lowest_score_with_97_percent_fully_correct() -> None:
 
 def test_no_threshold_when_no_score_reaches_97_percent() -> None:
     assert pick_threshold([CurvePoint(threshold=1.0, auto_approved=100, fully_correct=96)]) is None
+
+
+def printed_report(
+    split: str,
+    tally: list[ReceiptFields],
+    folder: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> list[str]:
+    """The lines `tally.score` prints for a run of auto-approved egg tart receipts on a fake, unsealed split."""
+    label: dict[str, object] = {
+        "menu": {"nm": "EGG TART", "cnt": "1", "price": "13.000"},
+        "total": {"total_price": "13.000"},
+    }
+    write_cord_parquet(folder / f"{split}.parquet", [label] * len(tally))
+    (folder / "freeze.txt").write_text(freeze.setup_hash(), encoding="utf-8")
+    monkeypatch.setattr(cord, "CORD_DIR", folder)
+    monkeypatch.setattr(freeze, "FREEZE_MARKER", folder / "freeze.txt")
+    records = [record(f"{split}-{index:03d}", read, read, read, score=1.0) for index, read in enumerate(tally)]
+    saved = folder / "run.jsonl"
+    saved.write_text("".join(line.model_dump_json() + "\n" for line in records), encoding="utf-8")
+    monkeypatch.setattr(sys, "argv", ["tally.score", split, str(saved)])
+    score.main()
+    return capsys.readouterr().out.splitlines()
+
+
+def test_report_gives_its_command_and_the_threshold_for_dev_only(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    dev = printed_report("dev", [RIGHT], tmp_path, monkeypatch, capsys)
+    test = printed_report("test", [RIGHT], tmp_path, monkeypatch, capsys)
+
+    assert dev[0] == f"command: uv run python -m tally.score dev {(tmp_path / 'run.jsonl').as_posix()}"
+    assert "threshold: 1.00 (lowest score with auto-approved >= 97% fully correct)" in dev
+    assert [line for line in test if line.startswith(("threshold:", "straight-through"))] == []
+
+
+def test_a_share_just_under_the_target_is_not_printed_as_97_percent(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    report = printed_report("dev", [RIGHT] * 28 + [WRONG_TOTAL], tmp_path, monkeypatch, capsys)
+
+    assert "auto-approved: 29/29 (100.0%), of which fully correct 28/29 (96.6%)" in report
+    assert "threshold: none (lowest score with auto-approved >= 97% fully correct)" in report

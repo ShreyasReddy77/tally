@@ -1,7 +1,7 @@
 """Score a saved run against the labels and print the report.
 
-The report: the threshold the written rule picks (dev only), reader rates, the curve, both baselines, every failure
-with its Langfuse trace id (a receipt answered from the cache has no trace).
+The report: its own command, the threshold the written rule picks (dev only), reader rates, the curve, both baselines,
+every failure with its Langfuse trace id (a receipt answered from the cache has no trace).
 
 Usage: uv run python -m tally.score dev runs/dev-30.jsonl
 """
@@ -29,11 +29,14 @@ def main() -> None:
     report = score_run(records, labels)
 
     def share(count: int, of: int) -> str:
-        return f"{count}/{of} ({count / of:.0%})" if of else f"{count}/0"
+        return f"{count}/{of} ({count / of:.1%})" if of else f"{count}/0"
 
     total = report.receipts
     setups = {record.setup_hash or "none (saved before the freeze)" for record in records}
-    out = [f"setup hash: {', '.join(sorted(setups))}"]
+    out = [
+        f"command: uv run python -m tally.score {args.split} {args.records.as_posix()}",
+        f"setup hash: {', '.join(sorted(setups))}",
+    ]
     if args.split == "dev":  # the threshold is picked on dev only; the test run reports with it (T1)
         rule = f"lowest score with auto-approved >= {TARGET_FULLY_CORRECT:.0%} fully correct"
         picked = pick_threshold(report.curve)
