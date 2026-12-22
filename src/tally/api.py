@@ -4,18 +4,28 @@ Never imports the model gateway or the CORD loader: opening a sample costs nothi
 Usage: uv run uvicorn tally.api:app --port 8000 (with DATABASE_URL set)
 """
 
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI, HTTPException, Response
 from pydantic import BaseModel
 
 from tally.receipt import DoubtReason, FieldName, Outcome, ReceiptFields
-from tally.storage import list_samples, load_image, load_sample
+from tally.storage import database_url, list_samples, load_image, load_sample
 from tally.threshold import THRESHOLD
 
 # Samples change only when they are seeded again: 5 minutes in the browser, a day at Vercel's edge, so most visitors
 # never wake the database.
 CACHED = {"Cache-Control": "public, max-age=300, s-maxage=86400"}
 
-app = FastAPI(title="Tally")
+
+@asynccontextmanager
+async def _lifespan(_: FastAPI) -> AsyncIterator[None]:
+    database_url()
+    yield
+
+
+app = FastAPI(title="Tally", lifespan=_lifespan)
 
 
 class SampleSummary(BaseModel):

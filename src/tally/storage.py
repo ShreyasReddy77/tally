@@ -78,11 +78,16 @@ def load_image(receipt_id: str) -> bytes | None:
         return connection.execute(select(_receipts.c.image).where(_receipts.c.id == receipt_id)).scalar()
 
 
-def _engine() -> Engine:
+def database_url() -> str:
+    """Raises when it is not set: the API asks for it at startup, before the first visitor does."""
     url = os.environ.get(URL_ENV)
     if not url:
         raise RuntimeError(f"{URL_ENV} is not set; README.md says how to seed and serve the samples.")
-    return _open(url)
+    return url
+
+
+def _engine() -> Engine:
+    return _open(database_url())
 
 
 @cache
@@ -90,5 +95,6 @@ def _open(url: str) -> Engine:
     """One engine per address, its missing tables created, so a database nobody seeded is empty and not an error."""
     # No pool of our own: Neon pools already, and Windows can't delete a SQLite file that a pool holds open.
     engine = create_engine(url, poolclass=NullPool)
+    # shortcut: tables are only created, never changed, until #9 changes one and brings the first migration
     _metadata.create_all(engine)
     return engine
