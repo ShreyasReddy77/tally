@@ -53,6 +53,8 @@ def main() -> None:
     out += [
         f"auto-approved: {share(report.auto_approved, total)}, of which fully correct "
         + share(report.auto_approved_fully_correct, report.auto_approved),
+        "  by the strict rule (no letter off, no blank quantity as 1): "
+        + share(report.auto_approved_strictly_correct, report.auto_approved),
         f"baseline accept all: {share(report.accept_all, total)} fully correct",
         f"baseline one reader, no checks: {share(report.one_reader_no_checks, total)} fully correct",
         "curve (receipt score >= threshold: auto-approved, of which fully correct):",

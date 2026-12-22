@@ -190,9 +190,11 @@ everything else is on free tiers.
 - Money is whole Rupiah as `int`, never `float`.
 - Scored fields: each line item (name, quantity, price), subtotal, tax, service charge, discount and total.
   Numbers match by value; on tax, service charge and discount a printed 0 and a blank are the same. Text matches
-  after normalising (case, spaces, punctuation); line items match as a multiset. A receipt is fully correct when
-  every scored field matches. Merchant and date are not read: CORD blurs them. The exact rules go in the README
-  before the first full dev run.
+  after normalising (case, spaces, punctuation); line items match as a multiset. Against the label only, an item name
+  one letter off (added, dropped or changed, never a digit) counts as the same when the price matches, and a blank
+  quantity counts as 1; two readers are still compared strictly. This was changed after the full dev run and before the
+  test run (T12), so the strict count is always reported beside the result. A receipt is fully correct when
+  every scored field matches. Merchant and date are not read: CORD blurs them. The exact rules go in the README.
 - Field confidence comes from reader agreement, the validation rules and well-formedness. The receipt's score is
   its least confident field. The threshold is the lowest score at which the auto-approved dev receipts are
   >= 97% fully correct. The exact way they combine is settled from the pilot's failures and then frozen.

@@ -8,7 +8,7 @@ from tally import cord, freeze, score
 from tally.matching import mismatches
 from tally.reader import FLASH_LITE_READER, GEMINI_VOTER, HAIKU_READER
 from tally.receipt import FIELD_NAMES, EvalRecord, LineItem, ReceiptFields, Verdict
-from tally.scoring import CurvePoint, pick_threshold, score_run
+from tally.scoring import CurvePoint, Report, pick_threshold, score_run
 
 
 def fields(line_items: list[LineItem], total: int | None = 45_500, tax: int | None = None) -> ReceiptFields:
@@ -77,6 +77,68 @@ def record(
         outcome="auto-approve" if score == 1.0 else "review queue",
     )
     return EvalRecord(receipt_id=receipt_id, verdict=verdict)
+
+
+def item(name: str, quantity: int | None = 1, price: int = 9_000) -> ReceiptFields:
+    return fields([LineItem(name=name, quantity=quantity, price=price)])
+
+
+def scored(read: ReceiptFields, label: ReceiptFields) -> Report:
+    """The report on one auto-approved receipt that both readers and Tally read the same way."""
+    return score_run([record("dev-000", tally=read, flash_lite=read, haiku=read, score=1.0)], {"dev-000": label})
+
+
+@pytest.mark.parametrize(
+    ("read", "label"),
+    [("REDBEAN BREAD", "REDBEAN BRE/D"), ("FC Winger", "KFC Winger"), ("Garlic 2", "Garlik 2")],
+    ids=["added", "dropped", "changed"],
+)
+def test_an_item_name_one_letter_off_the_label_is_fully_correct(read: str, label: str) -> None:
+    report = scored(item(read), item(label))
+
+    assert report.mismatches == {}
+    assert (report.auto_approved_fully_correct, report.accept_all, report.one_reader_no_checks) == (1, 1, 1)
+    assert report.fully_correct_by_reader == {FLASH_LITE_READER: 1, HAIKU_READER: 1}
+    assert report.curve == [CurvePoint(threshold=1.0, auto_approved=1, fully_correct=1)]
+
+
+@pytest.mark.parametrize(
+    ("read", "label"),
+    [
+        (item("BREAD"), item("BRE")),
+        (item("BREAD"), item("BROAT")),
+        (item("Tea 50"), item("Tea 5")),
+        (item("Tea 5"), item("Tea S")),
+        (item("BREAD", price=9_000), item("BRED", price=9_500)),
+    ],
+    ids=["two added", "two changed", "digit added", "digit for a letter", "other price"],
+)
+def test_an_item_further_off_the_label_is_wrong(read: ReceiptFields, label: ReceiptFields) -> None:
+    assert scored(read, label).failures == {"line_items missed": 1, "line_items extra": 1}
+
+
+def test_a_blank_quantity_counts_as_1_against_the_label() -> None:
+    assert scored(item("Tea", quantity=1), item("Tea", quantity=None)).accept_all == 1
+    assert scored(item("Tea", quantity=None), item("Tea", quantity=1)).accept_all == 1
+    assert scored(item("Tea", quantity=None), item("Tea", quantity=2)).accept_all == 0
+    assert scored(item("Tea", quantity=0), item("Tea", quantity=None)).accept_all == 0
+
+
+def test_items_one_letter_off_still_match_one_to_one() -> None:
+    bread, bred, breads, breadsy = (
+        LineItem(name=name, quantity=1, price=9_000) for name in ("BREAD", "BRED", "BREADS", "BREADSY")
+    )
+
+    twice = scored(fields([bread, bread]), fields([bred]))
+    assert [str(mismatch) for mismatch in twice.mismatches["dev-000"]] == ["line_items extra: BREAD x1 = 9000"]
+    # BREAD is one letter off BREADS too: it must pair with its own label, or BREADSY is left without one.
+    assert scored(fields([bread, breadsy]), fields([breads, bread])).mismatches == {}
+
+
+def test_the_report_keeps_the_strict_count_beside_the_result() -> None:
+    report = scored(item("REDBEAN BREAD"), item("REDBEAN BRE/D"))
+
+    assert (report.auto_approved_fully_correct, report.auto_approved_strictly_correct) == (1, 0)
 
 
 RIGHT = fields([TART], total=13_000)

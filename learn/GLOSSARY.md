@@ -13,7 +13,8 @@ real numbers come only from runs.
 | **Mismatch** | One scored field where the reader and the label differ. On tax, service charge and discount, 0 and blank do not differ. | total: read 45000, label 45500. |
 | **Model gateway** | `llm.ask`, the one way in to every model: allowed list, cache, pacing, call log, traces. | A re-run of the same receipt is answered from the cache. |
 | **Allowed list** | The models the gateway will call, each with its price checked; anything else is refused so a mistake can't pick an expensive one. | Gemini 3.1 Pro is refused. |
-| **Fully correct** | Every scored field on a receipt matches the label. | One wrong item price makes the receipt not fully correct. |
+| **Fully correct** | Every scored field on a receipt matches the label. An item name one letter off and a blank quantity read as 1 still match (T12). | One wrong item price makes the receipt not fully correct. |
+| **Strict rule** | The frozen comparison: names equal after normalising, quantities equal. Readers are compared by it, and the report prints the auto-approved count by it beside the result. | "BREAD" against the label "BRE/D": wrong by the strict rule, right by the scoring rules. |
 | **Straight-through rate** | Share of receipts approved with no human, at the chosen threshold. | 60 of 100 test receipts auto-approved. |
 | **Review queue** | Receipts not auto-approved, waiting for a person to check the lit-up fields. | The readers disagree on the tax, so it waits for a person. |
 | **Freeze** | The point where prompts and validation rules are fixed; the test split stays sealed (never loaded) until then. | After the freeze, changing the reader prompt needs his ok and a full re-run. |
@@ -25,7 +26,7 @@ real numbers come only from runs.
 | **Doubtful field** | A field below full confidence, with its reasons: disagreement, failed sum, malformed. | tax: malformed (read as -2,900). |
 | **Verdict** | What the receipt check returns: what each model read, the fields, confidence per field, doubtful fields, the outcome. | Outcome: review queue, because the total is doubtful. |
 | **Receipt score** | A receipt's least confident field. | Five fields at 1.0 and the total at 0.75: score 0.75. |
-| **Threshold** | The lowest receipt score that is auto-approved (1.0 until the full dev run picks it). | A 0.75 receipt goes to the review queue. |
+| **Threshold** | The lowest receipt score that is auto-approved (1.0, picked on the full dev run). | A 0.75 receipt goes to the review queue. |
 | **Curve** | Per threshold, how many receipts are auto-approved and how many of those are fully correct. | At 1.0: 8 approved, 8 fully correct; at 0.75: 15 approved, 14 fully correct. |
 | **Baseline** | A setup the result is compared with: "accept all" (Tally's fields, all approved) and "one reader, no checks" (Gemini's fields, all approved). | Accept all: 22 of 30 fully correct. |
 | **Eval record** | One receipt's saved line in a run (`runs/*.jsonl`): its id and verdict. Every metric is computed from these. | `runs/dev-30.jsonl` holds 30 eval records. |

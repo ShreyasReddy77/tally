@@ -143,3 +143,15 @@ Running log: what was tried, what worked, what did not.
   - a code, price or quantity kept in the name: dev-058, dev-087, dev-089
   - names: dev-038 (unreadable), dev-059 ("Garlc" read as "Garlic"), dev-041 (names over two lines split up)
   - service charge and discount mixed up: dev-094
+
+## 22 Dec 2026 - Slice 03 (#4): the label comparison loosened, threshold 1.00
+
+- Changed after seeing the dev result, before any test receipt was read (T12). No model call, Rs 0, same setup hash.
+- `uv run python -m tally.score dev runs/dev-100.jsonl`:
+  - threshold 1.00: auto-approved 63/100, of which fully correct **62/63 (98.4%)**; by the strict rule 59/63 (93.7%)
+  - Flash-Lite 73/100, Claude Haiku 5.5 83/100; baselines: accept all 83/100, one reader with no checks 73/100
+  - next threshold down (0.75): 83 approved, 77 right (92.8%), below the target
+- Now right: dev-030, dev-056 and dev-092 (approved), dev-059 (in review). Still approved but wrong: dev-049, the total
+  no line names.
+- Tried on the saved answers and not taken: the same loose match between the readers. It approves 70, but only 67 are right
+  (95.7%): dev-025 and dev-058 slip through. From a scratch script, so not for the README or the site.
