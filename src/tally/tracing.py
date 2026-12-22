@@ -1,6 +1,6 @@
 """Tracing: one Langfuse trace per receipt, one observation in it per model call, sent as a plain OpenTelemetry POST.
 
-Never sent: the image. Without Langfuse keys nothing is sent at all.
+Never sent: the image. Without LANGFUSE_PUBLIC_KEY nothing is sent at all.
 """
 
 import hashlib
@@ -24,7 +24,11 @@ def trace_id(image: bytes) -> str:
 
 
 def trace_call(trace: str, answer: str, call: dict[str, Any]) -> None:
-    """Send one model call, given its line in the call log. A failed send loses that trace, never the run."""
+    """Send one model call, given its line in the call log.
+
+    A failed send loses that trace, never the run. Half-set keys do stop the run: a public key without
+    LANGFUSE_SECRET_KEY or LANGFUSE_BASE_URL is a KeyError.
+    """
     public_key = os.environ.get("LANGFUSE_PUBLIC_KEY")
     if not public_key:
         return

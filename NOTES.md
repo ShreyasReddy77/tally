@@ -106,6 +106,8 @@ Running log: what was tried, what worked, what did not.
     held during each call. Fixed with a `max_tokens` cap and 4 receipts at once.
   - PNGs over about 3.7 MB are refused (5 MiB message limit). As JPEG at quality 90, dev-000..019 go from 40.9 to 4.5 MiB.
 - Comparison of reader 2 candidates: scratch script, same prompt and schema, scored with `scoring.mismatches`; T9 has it.
+  The answers of DeepSeek, Qwen, GPT-6 Luna and GLM were not saved (nor DeepSeek's 2 of 8 above), so those numbers
+  can't be reproduced and must not be published. Haiku's 15/20 can be, from `runs/dev-30.jsonl`.
 
 ## 22 Dec 2026 - Slice 03 (#4): the eval workflow, proven on 31 receipts
 

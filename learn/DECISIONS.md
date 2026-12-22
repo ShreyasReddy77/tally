@@ -94,6 +94,9 @@ Short versions of portfolio decisions D65-D67 (`C:\My-Portfolio\DECISIONS.md` ha
 - **Given up:** Qwen 3.8 Flash (right on 15 of the 17 it answered, but 18 s a call and 3 timeouts); GPT-6 Luna and
   GLM 5.3 Flash (3 of 9 and 2 of 7); low thinking for the vote (cheaper, but got the first two votes it was tried on
   wrong). Cost: a reseller that sees the receipts, and reader 2 was picked on 20 of the pilot's own 30 receipts.
+- **No saved run:** the DeepSeek, Qwen, GPT-6 Luna and GLM numbers above, and "more accurate, eight times faster and
+  cheaper" below, came from a scratch script whose answers were not saved. They can't be reproduced and must not be
+  published. Haiku's 15/20 can be: it is in the first 20 records of `runs/dev-30.jsonl`.
 - **Interview:** "Free tiers blocked my pilot for two days, so I moved to a small prepaid credit, compared five
   second readers on the same receipts, and picked the one that was more accurate, eight times faster and cheaper."
 
@@ -110,11 +113,12 @@ Short versions of portfolio decisions D65-D67 (`C:\My-Portfolio\DECISIONS.md` ha
 
 ## T11 - What is frozen, and how a call is traced (#4, 22 Dec 2026)
 - **Chosen:** one setup hash over the three request bodies `llm.py` really sends (for one fixed small image), the field
-  names, and the source of `check.py`, `rules.py` and `matching.py`. Every eval record carries it, a test pins it, and
+  names, and the source of `check.py`, `rules.py`, `matching.py`, `llm._as_jpeg` (what a large image goes through, which
+  the small one can't show) and the `Verdict` class (its score). Every eval record carries it, a test pins it, and
   the test split opens only when `freeze.txt` holds it. The threshold is outside, because dev picks it afterwards.
   Tracing is one HTTP POST per model call to Langfuse, sent after the answer is saved, without the image.
 - **Given up:** a version number raised by hand (easy to forget); hashing every file (a change to the report would look
-  like a new setup), so even a comment in those three files changes the hash; the Langfuse SDK (a new dependency and a
+  like a new setup), so even a comment in the hashed code changes the hash; the Langfuse SDK (a new dependency and a
   background thread to flush); sending a lost trace again (the call log still has its tokens and cost).
 - **Interview:** "The hash covers the exact requests and the code that turns answers into a verdict, so if I touch the
   prompt after the freeze, a test fails and the test split stays shut."

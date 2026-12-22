@@ -6,8 +6,8 @@ from tally.receipt import ReceiptFields
 FLASH_LITE_READER = "google/gemini-3.5-flash-lite"
 HAIKU_READER = "anthropic/claude-haiku-5.5"  # a different model family, so its mistakes differ
 READERS = (FLASH_LITE_READER, HAIKU_READER)  # reader 1 first: its value is kept where the two agree
-# The most expensive of the three, about 3x reader 1 (MODELS.md), so it reads only to vote where the readers
-# disagree, with the same prompt.
+# The most expensive of the three, about 12x reader 1 per call (Rs 1.19 against Rs 0.10, MODELS.md), so it reads only
+# to vote where the readers disagree, with the same prompt.
 GEMINI_VOTER = "google/gemini-3.8-flash"
 
 READER_PROMPT = """\
