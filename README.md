@@ -47,6 +47,14 @@ uv run python -m tally.seed
 uv run uvicorn tally.api:app --port 8000
 ```
 
-Then open http://127.0.0.1:8000/api/samples, or `/api/samples/dev-021` and `/api/samples/dev-021/image` for one receipt.
+Leave that window open: it is the API. The site needs Node 24. In a second window, from the project folder:
+
+```powershell
+npm --prefix web ci
+npm --prefix web run dev
+```
+
+Then open http://localhost:3000 and pick a receipt. Its saved reading prints line by line beside the photo, and the fields
+Tally doubts are lit. The API's own answers are at http://127.0.0.1:8000/api/samples and `/api/samples/dev-021`.
 Receipt photos: [CORD v2](https://huggingface.co/datasets/naver-clova-ix/cord-v2),
 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), converted to JPEG.

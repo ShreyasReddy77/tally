@@ -169,3 +169,16 @@ Running log: what was tried, what worked, what did not.
 - One difference: an id holding a NUL character (`/api/samples/%00`) is a 404 on SQLite and a plain 500 on Postgres,
   which refuses that character. Left as it is: no link on the site makes one.
 - An empty list is not cached. Otherwise a visit before the first seed would keep the site empty for a day.
+
+## 22 Dec 2026 - Slice 04 (#5): the site
+
+- `web/` shows the 8 saved readings: the list at `/`, one receipt at `/receipt/dev-021`. README says how to run it.
+- Contrast measured on screenshots of the rendered page, not only computed from the tokens. Lowest text on a lit line: 8.9
+  light, 5.8 dark (dev-008, the items at confidence 0). Lowest soft text beside a glow: 6.4 light, 6.7 dark. AA asks for 4.5.
+- Only the two zigzag strips of the paper are masked, not the paper, so the light of a doubtful line falls past its edge.
+- Did not work, and what replaced it:
+  - "Read again" was taken out of the page while the lines printed, so a keyboard user lost their place. It now stays
+    in the page, invisible, until the last line.
+  - An error state can hide behind the browser's cache: the API's good answers live 5 minutes. Test it in a fresh browser session.
+  - `agentRules: false` alone does not stop `next dev` from writing `web/AGENTS.md`; `experimental.agentUpgrade: false` is needed too.
+- A broken web address such as `/receipt/%E0%A4%A` is a plain 500 from Next.js itself, before our code. No link makes one.

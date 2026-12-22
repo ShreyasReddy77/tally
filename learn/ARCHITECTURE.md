@@ -3,7 +3,8 @@
 Planned shape (21 Dec 2026). Updated every slice.
 
 Built in slices 02 (#3) and 03 (#4): the receipt check, saved runs, the report, the freeze, traces and the eval workflow.
-Slice 04 (#5) adds the sample receipts: seeded by hand from a saved run, served by an API that never calls a model.
+Slice 04 (#5) adds the sample receipts: seeded by hand from a saved run, served by an API that never calls a model,
+and shown by a Next.js site.
 
 ```mermaid
 flowchart LR
@@ -26,6 +27,7 @@ flowchart LR
     L -->|"photo as JPEG, label"| SEED
     SEED --> DB[("storage.py<br/>Neon, or a SQLite file")]
     DB --> API["api.py<br/>GET /api/samples, /{id}, /{id}/image"]
+    API --> WEB["web/ (Next.js)<br/>/ the samples, /receipt/{id} the saved reading, played back"]
 ```
 
 Planned whole:

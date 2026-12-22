@@ -22,6 +22,7 @@ approve with no human at >= 97% fully correct. The rest go to a review screen wi
 | `SPEC.md` | What to build (his `/to-spec`; GitHub issue #1 mirrors it) | Planning or building any ticket | - |
 | `CODING_STANDARDS.md` | How code is written and proven; Tally rules in section T | Before writing or reviewing code | - |
 | `MODELS.md` | Models, prices, limits, measured numbers | Touching `llm.py` or any model call | Not touching models |
+| `web/` | The site (Next.js). Tokens: `app/globals.css`; what prints: `lib/reading.ts`. Checks: `npx biome ci`, `npm test`, `npm run build` | Any UI work | Not touching the UI |
 | `SETUP.md` | Steps only he does: keys, accounts, repo | He is setting something up | Building code |
 | `NOTES.md` | Running log: what was tried, what did not work | Writing up results, "what didn't work" | Routine coding |
 | `learn/DECISIONS.md` | Tally decisions T1.. (short forms of portfolio D65-D67) | Making or explaining a choice | - |
