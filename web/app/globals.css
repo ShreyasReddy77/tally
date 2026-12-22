@@ -162,7 +162,7 @@
     overflow-clip-margin: 20px;
     scroll-snap-type: x mandatory;
     scrollbar-width: none;
-    padding: 6px calc(50% - var(--card-width) / 2);
+    padding: 6px max(20px, 50% - var(--card-width) * 1.5 - 28px); /* the first three fill the middle */
   }
   & > ul > li {
     flex: none;
