@@ -106,3 +106,14 @@ Running log: what was tried, what worked, what did not.
     held during each call. Fixed with a `max_tokens` cap and 4 receipts at once.
   - PNGs over about 3.7 MB are refused (5 MiB message limit). As JPEG at quality 90, dev-000..019 go from 40.9 to 4.5 MiB.
 - Comparison of reader 2 candidates: scratch script, same prompt and schema, scored with `scoring.mismatches`; T9 has it.
+
+## 22 Dec 2026 - Slice 03 (#4): the eval workflow, proven on 31 receipts
+
+- First try (Actions run 51043601460) stopped at dev-030 with "Network is unreachable", Rs 0 spent. A trial on three
+  runners (run 51044217079, `curl` to `api.aicredits.in`, no key): one connected in 0.2 s, two timed out on every IPv4
+  try. IPv6 failed on all three. From the laptop both work. So the provider does not answer some runners' addresses;
+  why is not known.
+- Fix: the workflow checks the connection first and stops in seconds. Re-running the job gets another runner.
+- Second try (run 51044508164): green. 31 records with one setup hash, the 30 pilot verdicts unchanged, the first try's
+  cache restored, only dev-030 paid for: 2 calls, Rs 0.18 (sum of `cost` in the artifact's `calls.jsonl`). Both calls are
+  in Langfuse with model, tokens, cost and answer, no image.

@@ -1,8 +1,6 @@
 name: eval
 
 on:
-  push:
-    branches: [ticket-4-dev-run]
   workflow_dispatch:
     inputs:
       limit:
@@ -20,7 +18,7 @@ jobs:
   dev:
     runs-on: ubuntu-latest
     env:
-      LIMIT: ${{ inputs.limit || 31 }}
+      LIMIT: ${{ inputs.limit }}
     steps:
       # Some runners' addresses get no answer from the provider (NOTES.md, 22 Dec 2026). A re-run gets another runner.
       - name: Check that this runner reaches the model provider
@@ -57,7 +55,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: dev-${{ inputs.limit || 31 }}
+          name: dev-${{ inputs.limit }}
           path: |
-            runs/dev-${{ inputs.limit || 31 }}.jsonl
+            runs/dev-${{ inputs.limit }}.jsonl
             data/cache
