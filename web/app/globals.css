@@ -128,6 +128,28 @@
   }
 }
 
+/* The hero's own horizon. Without WebGL it is drawn here, still. */
+@utility horizon {
+  height: 130%;
+
+  &:not(:has(canvas)) {
+    background:
+      radial-gradient(
+        72% 50% at 50% 117%,
+        var(--color-deep) 76%,
+        var(--indigo) 87%,
+        var(--azure) 93%,
+        var(--lilac) 98.6%,
+        var(--rim) 99.4%,
+        transparent 100%
+      ),
+      radial-gradient(82% 66% at 50% 117%, var(--halo-1) 70%, var(--halo-2) 76%, var(--halo-3) 84%, transparent);
+  }
+  .wave-from-hero & {
+    visibility: hidden;
+  }
+}
+
 /* The foot of every page: the light of a horizon that is still below it. */
 @utility afterglow {
   background: radial-gradient(75% 100% at 50% 100%, var(--halo-3), var(--halo-4) 46%, transparent);
@@ -148,80 +170,6 @@
   }
 }
 
-/* The samples: ref 1. The glass is taller than its cards, for the flare at the sides. */
-@utility glass-row {
-  --card-width: min(73vw, 350px, 46svh);
-  position: relative;
-  margin-top: 40px;
-
-  & > ul {
-    display: flex;
-    justify-content: safe center;
-    gap: 28px;
-    overflow: auto clip;
-    overflow-clip-margin: 20px;
-    scroll-snap-type: x mandatory;
-    scrollbar-width: none;
-    padding: 6px max(20px, 50% - var(--card-width) * 1.5 - 28px); /* the first three fill the middle */
-  }
-  & > ul > li {
-    flex: none;
-    scroll-snap-align: center;
-  }
-  /* Three cards stand where the glass will show them. The others wait out of sight, at their size, to be painted. */
-  &[data-look="painting"] {
-    overflow: clip;
-    height: calc(var(--card-width) * 1.36 + 12px);
-
-    & li {
-      position: absolute;
-      left: calc(50% - var(--card-width) / 2);
-      visibility: hidden;
-    }
-    & li:first-child,
-    & li:nth-child(2),
-    & li:last-child {
-      visibility: visible;
-    }
-    & li:nth-child(2) {
-      translate: calc(100% + 28px);
-    }
-    & li:last-child:not(:nth-child(-n + 2)) {
-      translate: calc(-100% - 28px);
-    }
-
-    & .sample-card {
-      animation: glow 1.8s ease-in-out infinite;
-    }
-    & canvas {
-      opacity: 0;
-    }
-  }
-  &[data-look="glass"] {
-    overflow-x: clip;
-    height: calc(var(--card-width) * 1.36 + 12px);
-    cursor: grab;
-    touch-action: pan-y;
-    user-select: none;
-
-    &:active {
-      cursor: grabbing;
-    }
-    & > ul {
-      display: block;
-      overflow: visible;
-      padding: 0;
-    }
-    & > ul > li {
-      position: absolute;
-      top: 6px;
-      left: 50%;
-    }
-    & .sample-card > canvas {
-      opacity: 0;
-    }
-  }
-}
 @utility glass-pane {
   position: absolute;
   inset: -46% 0;
@@ -250,6 +198,80 @@
   & > canvas {
     width: 100%;
     height: 100%;
+  }
+}
+/* The samples: ref 1. The glass is taller than its cards, for the flare at the sides. */
+@utility glass-row {
+  --card-width: min(73vw, 350px, 46svh);
+  position: relative;
+  margin-top: 40px;
+
+  & > ul {
+    display: flex;
+    justify-content: safe center;
+    gap: 28px;
+    overflow: auto clip;
+    overflow-clip-margin: 20px;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+    padding: 6px max(20px, 50% - var(--card-width) * 1.5 - 28px); /* the first three fill the middle */
+  }
+  & > ul > li {
+    flex: none;
+    scroll-snap-align: center;
+  }
+  &[data-look="glass"] {
+    overflow-x: clip;
+    height: calc(var(--card-width) * 1.36 + 12px);
+    cursor: grab;
+    touch-action: pan-y;
+    user-select: none;
+
+    &:active {
+      cursor: grabbing;
+    }
+    & > ul {
+      display: block;
+      overflow: visible;
+      padding: 0;
+    }
+    & > ul > li {
+      position: absolute;
+      top: 6px;
+      left: 50%;
+    }
+    & .sample-card > canvas {
+      opacity: 0;
+    }
+  }
+  /* Three cards stand where the glass will show them. The others wait out of sight, at their size, to be painted. */
+  &[data-look="painting"] {
+    overflow: clip;
+    height: calc(var(--card-width) * 1.36 + 12px);
+
+    & > ul > li {
+      position: absolute;
+      left: calc(50% - var(--card-width) / 2);
+      visibility: hidden;
+    }
+    & > ul > li:first-child,
+    & > ul > li:nth-child(2),
+    & > ul > li:last-child {
+      visibility: visible;
+    }
+    & > ul > li:nth-child(2) {
+      translate: calc(100% + 28px);
+    }
+    & > ul > li:last-child:not(:nth-child(-n + 2)) {
+      translate: calc(-100% - 28px);
+    }
+
+    & .sample-card {
+      animation: glow 1.8s ease-in-out infinite;
+    }
+    & .sample-card > canvas {
+      opacity: 0;
+    }
   }
 }
 @keyframes glow {
@@ -483,28 +505,6 @@
   50% {
     opacity: calc(0.2 + 0.45 * var(--doubt));
     transform: scale(1.015, 1.25);
-  }
-}
-
-/* The hero's own horizon. Without WebGL it is drawn here, still. */
-@utility horizon {
-  height: 130%;
-
-  &:not(:has(canvas)) {
-    background:
-      radial-gradient(
-        72% 50% at 50% 117%,
-        var(--color-deep) 76%,
-        var(--indigo) 87%,
-        var(--azure) 93%,
-        var(--lilac) 98.6%,
-        var(--rim) 99.4%,
-        transparent 100%
-      ),
-      radial-gradient(82% 66% at 50% 117%, var(--halo-1) 70%, var(--halo-2) 76%, var(--halo-3) 84%, transparent);
-  }
-  .wave-from-hero & {
-    visibility: hidden;
   }
 }
 
