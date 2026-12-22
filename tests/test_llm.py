@@ -2,8 +2,8 @@ import base64
 import hashlib
 import json
 import os
-import time
 from io import BytesIO
+from types import SimpleNamespace
 
 import httpx
 import pytest
@@ -61,9 +61,12 @@ def test_provider_busy_past_every_retry_stops_the_run(provider: FakeProvider) ->
         llm.ask(GEMINI_VOTER, "Read this receipt.", IMAGE, ReceiptFields)
 
 
-def test_timed_out_call_is_retried_then_answers(provider: FakeProvider) -> None:
+@pytest.mark.parametrize("error", [httpx.ReadTimeout, httpx.ConnectError, httpx.RemoteProtocolError])
+def test_timed_out_or_dropped_call_is_retried_then_answers(
+    provider: FakeProvider, error: type[httpx.TransportError]
+) -> None:
     provider.answers[GEMINI_VOTER] = json.dumps(ANSWER)
-    provider.timeouts = 2
+    provider.lost_calls = [error("no answer"), error("no answer")]
 
     answer = llm.ask(GEMINI_VOTER, "Read this receipt.", IMAGE, ReceiptFields)
 
@@ -86,12 +89,23 @@ def test_a_large_png_is_sent_as_a_full_size_jpeg_the_provider_accepts(provider: 
 def test_calls_are_paced(provider: FakeProvider, monkeypatch: pytest.MonkeyPatch) -> None:
     provider.answers[GEMINI_VOTER] = json.dumps(ANSWER)
     monkeypatch.setattr(llm, "SECONDS_BETWEEN_CALLS", 0.2)
+    waits: list[float] = []  # a fake clock that only waiting moves: the real one ticks too coarsely on Windows
+    clock = SimpleNamespace(monotonic=lambda: sum(waits), sleep=waits.append)
+    monkeypatch.setattr(llm, "time", clock)
 
-    started = time.monotonic()
     for prompt in ("first", "second", "third"):
         llm.ask(GEMINI_VOTER, prompt, IMAGE, ReceiptFields)
 
-    assert time.monotonic() - started >= 0.4
+    assert waits == pytest.approx([0.0, 0.2, 0.2])
+
+
+def test_call_log_says_why_each_answer_ended(provider: FakeProvider) -> None:
+    provider.answers[GEMINI_VOTER] = json.dumps(ANSWER)
+
+    llm.ask(GEMINI_VOTER, "Read this receipt.", IMAGE, ReceiptFields)
+
+    [line] = (llm.CACHE_DIR / "calls.jsonl").read_text(encoding="utf-8").splitlines()
+    assert json.loads(line)["finish_reason"] == "stop"
 
 
 def test_each_model_call_is_traced_without_the_image(provider: FakeProvider, langfuse: FakeLangfuse) -> None:
