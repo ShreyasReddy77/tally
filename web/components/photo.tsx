@@ -5,29 +5,35 @@ import { imageUrl } from "@/lib/api";
 import { Icon } from "./icon";
 import { useStage } from "./stage";
 
-type Props = { receiptId: string; shown: boolean; onHalf: () => void; onShown: () => void };
+type Props = { receiptId: string; shown: boolean; onHalf: () => void; onShown: () => void; onFailed: () => void };
 
 /** The receipt photo, drawn as its own outlines first and then filled in. Opens at full size. */
-export function Photo({ receiptId, shown, onHalf, onShown }: Props) {
+export function Photo({ receiptId, shown, onHalf, onShown, onFailed }: Props) {
   const stage = useStage();
   const photo = useRef<HTMLImageElement>(null);
   const dialog = useRef<HTMLDialogElement>(null);
   const alt = `Receipt ${receiptId}`;
 
-  // The full-size photo is a step in the browser's history, so Back (and a phone's back swipe) closes it too.
+  // The full-size photo is a step in the browser's history: Back (and a phone's back swipe) closes it, a reload keeps it.
   useEffect(() => {
-    const close = () => dialog.current?.close();
-    window.addEventListener("popstate", close);
-    return () => window.removeEventListener("popstate", close);
+    const follow = () => (history.state?.fullPhoto ? dialog.current?.showModal() : dialog.current?.close());
+    follow();
+    window.addEventListener("popstate", follow);
+    return () => window.removeEventListener("popstate", follow);
   }, []);
 
   useEffect(() => {
-    if (photo.current) stage.reveal(photo.current, { half: onHalf, done: onShown });
-  }, [stage, onHalf, onShown]);
+    if (photo.current) stage.reveal(photo.current, { half: onHalf, done: onShown, failed: onFailed });
+  }, [stage, onHalf, onShown, onFailed]);
 
   function open() {
-    history.pushState(null, "");
+    history.pushState({ fullPhoto: true }, "");
     dialog.current?.showModal();
+  }
+
+  function close() {
+    dialog.current?.close(); // now, not after going back: a second click would go back once more
+    history.back();
   }
 
   return (
@@ -55,13 +61,10 @@ export function Photo({ receiptId, shown, onHalf, onShown }: Props) {
       <dialog
         ref={dialog}
         aria-label={alt}
-        onCancel={(event) => {
-          event.preventDefault();
-          history.back();
-        }}
+        onCancel={close}
         className="m-0 h-dvh max-h-none w-screen max-w-none bg-page p-3 backdrop:bg-page"
       >
-        <button type="button" onClick={() => history.back()} className="pill pill-solid sticky top-0 z-10 float-right">
+        <button type="button" onClick={close} className="pill pill-solid sticky top-0 z-10 float-right">
           <Icon name="close" />
           Close
         </button>

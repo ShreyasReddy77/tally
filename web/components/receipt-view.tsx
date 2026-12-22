@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { type SampleReceipt, useSample } from "@/lib/api";
 import { OUTCOME_LABELS, whyChecked } from "@/lib/reading";
-import { Notice } from "./notice";
+import { Notice, NoticeCard } from "./notice";
 import { Orb } from "./orb";
 import { Photo } from "./photo";
 import { Printer } from "./printer";
@@ -14,10 +14,12 @@ import { useStage } from "./stage";
 export function ReceiptView({ receiptId }: { receiptId: string }) {
   const answer = useSample(receiptId);
   const stage = useStage();
-  const [photo, setPhoto] = useState<"coming" | "half" | "shown">("coming");
+  // Only "coming" holds the printer back: the reading prints with or without its photo.
+  const [photo, setPhoto] = useState<"coming" | "half" | "shown" | "failed" | "retrying">("coming");
   const [printed, setPrinted] = useState(false);
   const onHalf = useCallback(() => setPhoto("half"), []);
   const onShown = useCallback(() => setPhoto("shown"), []);
+  const onFailed = useCallback(() => setPhoto("failed"), []);
   const sample = answer.state === "ready" ? answer.data : null;
 
   const failed = answer.state === "missing" || answer.state === "error";
@@ -29,7 +31,7 @@ export function ReceiptView({ receiptId }: { receiptId: string }) {
     return (
       <Notice title="No such sample">
         <p>There is no sample receipt {receiptId}.</p>
-        <Link className="pill mt-2 bg-paper-ink text-paper" href="/#samples">
+        <Link className="pill pill-ink" href="/#samples">
           See all samples
         </Link>
       </Notice>
@@ -38,7 +40,7 @@ export function ReceiptView({ receiptId }: { receiptId: string }) {
     return (
       <Notice title="This receipt did not load">
         <p>The server did not send it. It may only need a moment.</p>
-        <button type="button" className="pill mt-2 bg-paper-ink text-paper" onClick={answer.retry}>
+        <button type="button" className="pill pill-ink" onClick={answer.retry}>
           Try again
         </button>
         <Link className="link" href="/#samples">
@@ -48,8 +50,19 @@ export function ReceiptView({ receiptId }: { receiptId: string }) {
     );
 
   return (
-    <div className="mx-auto grid w-full max-w-[1240px] flex-1 items-center gap-x-10 gap-y-6 px-3 pt-[72px] pb-10 sm:px-8 md:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_380px_minmax(0,1fr)]">
-      <Photo receiptId={receiptId} shown={photo === "shown"} onHalf={onHalf} onShown={onShown} />
+    <div className="mx-auto grid w-full max-w-[1240px] flex-1 grid-cols-1 items-center gap-x-10 gap-y-6 px-3 pt-[72px] pb-10 sm:px-8 md:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_380px_minmax(0,1fr)]">
+      {photo === "failed" && sample ? (
+        <div className="grid justify-items-center">
+          <NoticeCard title="The photo did not load">
+            <p>It may only need a moment. The reading prints without it.</p>
+            <button type="button" className="pill pill-ink" onClick={() => setPhoto("retrying")}>
+              Try again
+            </button>
+          </NoticeCard>
+        </div>
+      ) : (
+        <Photo receiptId={receiptId} shown={photo === "shown"} onHalf={onHalf} onShown={onShown} onFailed={onFailed} />
+      )}
       <div className="relative z-10 grid justify-items-center">
         <Printer receiptId={receiptId} sample={sample} start={photo !== "coming"} onPrinted={setPrinted} />
       </div>

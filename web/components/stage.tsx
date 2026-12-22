@@ -1,19 +1,20 @@
 "use client";
 
 import { usePathname, useRouter } from "next/navigation";
-import { createContext, type ReactNode, use, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { createContext, type ReactNode, use, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { imageUrl } from "@/lib/api";
 import { onTheme, prefersStill, type Quad, runQuad } from "@/lib/gl";
-import { CANVAS_SCALE, type Curve, HORIZON_SHADER, horizonColors, restingCurve } from "@/lib/horizon";
+import { CANVAS_SCALE, type Curve, curveUniforms, HORIZON_SHADER, horizonColors, restingCurve } from "@/lib/horizon";
 
 const RISE_MS = 1400;
 const LEAVE_MS = 1080; // by now the wave hides the old page, so the next one is asked for
 const FALL_MS = 1050;
 const PATIENCE_MS = 900; // a photo waits this long for a graphics driver that is still getting ready
+const HERO_SHARE = 0.45; // scrolled less than this share of the screen: the hero is what the visitor sees
 const LONGEST_FRAME_MS = 34; // a slow frame slows the scene down instead of making it jump
 
-/** `half`: half of the photo is there. `done`: the real photo may show. */
-type RevealSteps = { half: () => void; done: () => void };
+/** `half`: half of the photo is there. `done`: the real photo may show. `failed`: there is no photo to show. */
+type RevealSteps = { half: () => void; done: () => void; failed: () => void };
 
 type Stage = {
   /** Open a receipt behind the rising wave. False when there is no wave to show: navigate as usual. */
@@ -74,15 +75,26 @@ export function StageProvider({ children }: { children: ReactNode }) {
         await Promise.race([ready.given, new Promise((next) => setTimeout(next, prefersStill() ? 0 : PATIENCE_MS))]);
         if (!photo.isConnected) return;
         const wave = playing();
-        if (wave) wave.reveal(photo, steps);
-        else {
-          steps.half();
-          steps.done();
+        if (!wave) steps.half();
+        try {
+          await Promise.all([photo.decode(), wave?.reveal(photo, steps)]);
+          if (!wave) steps.done();
+        } catch (error) {
+          if (!(error instanceof DOMException)) throw error;
+          if (!photo.isConnected) return;
+          scene.current?.clear();
+          steps.failed();
         }
       },
       clear: () => scene.current?.clear(),
     };
   }, [router, ready]);
+
+  useEffect(() => {
+    const turnBack = () => scene.current?.turnBack();
+    addEventListener("popstate", turnBack);
+    return () => removeEventListener("popstate", turnBack);
+  }, []);
 
   // Home again, by our link or by the browser's Back: the wave comes down over it, before the first paint.
   const before = useRef(pathname);
@@ -141,7 +153,7 @@ function createScene(host: HTMLElement, quad: Quad) {
   function curveNow(width: number, height: number, time: number): Curve {
     const home = restingCurve(width, height, time);
     // From the hero the wave is its own horizon; from further down the page it comes up from under the screen.
-    const from = scrollY < height * 0.45 ? home.crest - scrollY : height * 1.25;
+    const from = scrollY < height * HERO_SHARE ? home.crest - scrollY : height * 1.25;
     const rise = Math.min(height * 0.5, width * 0.72);
     const top = -(rise + 175 * home.unit);
     const grown = smooth(0, 0.55, now.lift);
@@ -168,11 +180,7 @@ function createScene(host: HTMLElement, quad: Quad) {
       ...colors,
       u_size: [quad.canvas.width, quad.canvas.height],
       u_time: time / 1000,
-      u_center: curve.center * scale,
-      u_crest: curve.crest * scale,
-      u_rise: curve.rise * scale,
-      u_spread: curve.spread * scale,
-      u_unit: curve.unit * scale,
+      ...curveUniforms(curve, scale),
       u_lift: smooth(0.04, 0.5, now.lift),
       u_cover: now.cover,
       u_lines: now.lines,
@@ -218,12 +226,29 @@ function createScene(host: HTMLElement, quad: Quad) {
     document.body.classList.remove("wave-from-hero");
   }
 
-  const takeHorizon = () => document.body.classList.toggle("wave-from-hero", scrollY < innerHeight * 0.45);
+  const takeHorizon = () => document.body.classList.toggle("wave-from-hero", scrollY < innerHeight * HERO_SHARE);
 
-  async function usePhoto(source: ImageBitmapSource & { naturalWidth: number; naturalHeight: number }) {
-    ratio = source.naturalWidth / source.naturalHeight;
-    const height = Math.min(source.naturalHeight, 1600);
-    quad.setTexture(await createImageBitmap(source, { resizeHeight: height, resizeQuality: "high" }));
+  /** Put `photo` on the canvas, unless another journey began while it loaded. Throws when it does not load. */
+  async function usePhoto(photo: HTMLImageElement, mine: number) {
+    await photo.decode();
+    const height = Math.min(photo.naturalHeight, 1600);
+    const picture = await createImageBitmap(photo, { resizeHeight: height, resizeQuality: "high" });
+    if (mine !== run) return;
+    ratio = photo.naturalWidth / photo.naturalHeight;
+    quad.setTexture(picture);
+  }
+
+  /** Fade out whatever the canvas shows, and drop the journey it was on. */
+  function clear() {
+    if (host.hidden) return;
+    const mine = ++run;
+    steps.clear();
+    risen = null;
+    tween(300, (at) => {
+      now.cover = Math.min(now.cover, 1 - at);
+      now.lines = Math.min(now.lines, 1 - at);
+      now.fill = Math.min(now.fill, 1 - at);
+    }).then(() => mine === run && end());
   }
 
   return {
@@ -236,19 +261,17 @@ function createScene(host: HTMLElement, quad: Quad) {
       takeHorizon();
       const photo = new Image();
       photo.src = photoUrl;
-      photo
-        .decode()
-        .then(() => usePhoto(photo))
-        .then(
-          () => {
-            if (mine === run) tween(420, (at) => (now.lines = at));
-          },
-          () => {}, // no photo: the page that opens says so
-        );
+      usePhoto(photo, mine).then(
+        () => {
+          if (mine === run) tween(420, (at) => (now.lines = at));
+        },
+        () => {}, // the page that opens asks for the photo again, and says so when it does not load
+      );
       risen = tween(RISE_MS, (at) => (now.lift = gather(at)));
       await tween(LEAVE_MS, () => {});
     },
 
+    /** Throws when the photo does not load. */
     async reveal(photo: HTMLImageElement, { half, done }: RevealSteps) {
       const arrived = risen;
       const mine = arrived ? ++run : begin({ lift: 1, cover: 0, lines: 0, fill: 0, settle: 1, warp: 0 });
@@ -256,10 +279,7 @@ function createScene(host: HTMLElement, quad: Quad) {
       await arrived;
       if (mine !== run) return;
       if (now.lines === 0) {
-        await photo.decode().then(
-          () => usePhoto(photo),
-          () => {},
-        );
+        await usePhoto(photo, mine);
         if (mine !== run) return;
         await tween(520, (at) => (now.lines = at));
       }
@@ -280,9 +300,11 @@ function createScene(host: HTMLElement, quad: Quad) {
     },
 
     async dissolve() {
-      begin({ lift: 1, cover: 0, lines: 1, fill: 1, settle: 1, warp: 0 });
+      // As much of the photo as the canvas was given: none when it did not load.
+      begin({ lift: 1, cover: 0, settle: 1, warp: 0 });
+      const filled = now.fill;
       await tween(460, (at) => {
-        now.fill = 1 - smooth(0, 1, at);
+        now.fill = filled * (1 - smooth(0, 1, at));
         now.cover = smooth(0, 0.7, at);
       });
     },
@@ -300,13 +322,13 @@ function createScene(host: HTMLElement, quad: Quad) {
       tween(FALL_MS, (at) => (now.lift = gather(1 - at))).then(() => mine === run && end());
     },
 
-    clear() {
-      if (host.hidden) return;
-      const mine = ++run;
-      tween(300, (at) => {
-        now.cover = Math.min(now.cover, 1 - at);
-        now.lines = Math.min(now.lines, 1 - at);
-      }).then(() => mine === run && end());
+    clear,
+
+    /** The browser's Back or Forward while the wave still rises: the receipt it was for does not open any more. */
+    turnBack() {
+      if (!risen || place) return;
+      returnTo = null;
+      clear();
     },
 
     destroy() {
