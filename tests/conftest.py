@@ -11,7 +11,7 @@ import pyarrow.parquet as pq
 import pytest
 from PIL import Image
 
-from tally import llm
+from tally import llm, tracing
 
 
 def png(width: int, height: int) -> bytes:
@@ -76,14 +76,40 @@ def provider(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> FakeProvider:
                         "message": {"role": "assistant", "content": fake.answers[model]},
                     }
                 ],
-                "usage": {"prompt_tokens": 1200, "completion_tokens": 40, "total_tokens": 1240},
+                # As aicredits.in reports it: hidden thinking shows only in the total, the cost is in Rupees.
+                "usage": {"prompt_tokens": 1345, "completion_tokens": 63, "total_tokens": 9088, "cost": 3.22},
             },
         )
 
     monkeypatch.setenv("AICREDITS_API_KEY", "test-key")
+    monkeypatch.delenv("LANGFUSE_PUBLIC_KEY", raising=False)  # no test sends a real trace
     monkeypatch.setattr(llm, "CACHE_DIR", tmp_path / "cache")
     monkeypatch.setattr(llm, "http", httpx.Client(transport=httpx.MockTransport(answer)))
     monkeypatch.setattr(llm, "RETRY_WAITS_SECONDS", (0, 0, 0))
     monkeypatch.setattr(llm, "SECONDS_BETWEEN_CALLS", 0.0)
     monkeypatch.setattr(llm, "_next_call", 0.0)  # no pacing wait carried over from another test
+    return fake
+
+
+@dataclass
+class FakeLangfuse:
+    traces: list[str] = field(default_factory=list)  # the body of each trace sent
+    failure: httpx.Response | httpx.HTTPError | None = None  # what it answers instead of taking the trace
+
+
+@pytest.fixture
+def langfuse(provider: FakeProvider, monkeypatch: pytest.MonkeyPatch) -> FakeLangfuse:
+    """Fakes Langfuse at the HTTP edge, with keys set, next to the fake model provider."""
+    fake = FakeLangfuse()
+
+    def take(request: httpx.Request) -> httpx.Response:
+        fake.traces.append(request.content.decode("utf-8"))
+        if isinstance(fake.failure, httpx.HTTPError):
+            raise fake.failure
+        return fake.failure or httpx.Response(200, json={})
+
+    monkeypatch.setenv("LANGFUSE_PUBLIC_KEY", "test-public")
+    monkeypatch.setenv("LANGFUSE_SECRET_KEY", "test-secret")
+    monkeypatch.setenv("LANGFUSE_BASE_URL", "https://langfuse.test")
+    monkeypatch.setattr(tracing, "http", httpx.Client(transport=httpx.MockTransport(take)))
     return fake

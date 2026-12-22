@@ -1,8 +1,9 @@
 """The model gateway, the one way in to every model.
 
 Hides the allowed list (any other model is refused, so a typo can't pick an expensive one), a cache by request hash
-(a re-run costs nothing), pacing to the provider's limit, and a log of tokens, cost and latency. Every model is
-reached through aicredits.in, an OpenAI-compatible reseller paid from prepaid credit, so spending stops when it does.
+(a re-run costs nothing), pacing to the provider's limit, a log of tokens, cost and latency, and tracing. Every
+model is reached through aicredits.in, an OpenAI-compatible reseller paid from prepaid credit, so spending stops when
+it does.
 """
 
 import base64
@@ -18,7 +19,7 @@ import httpx
 from PIL import Image
 from pydantic import BaseModel
 
-from tally import DATA_DIR
+from tally import DATA_DIR, tracing
 
 CACHE_DIR = DATA_DIR / "cache"
 BASE_URL = "https://api.aicredits.in/v1"
@@ -49,7 +50,7 @@ def ask[Answer: BaseModel](model: str, prompt: str, image: bytes, answer_shape: 
     request_hash = hashlib.sha256(json.dumps(body, sort_keys=True).encode("utf-8")).hexdigest()
     cached = CACHE_DIR / f"{request_hash}.json"
     if not cached.exists():
-        _call_provider(model, body, request_hash, cached)
+        _call_provider(model, body, request_hash, cached, tracing.trace_id(image))
     answer = json.loads(cached.read_text(encoding="utf-8"))["answer"]
     return answer_shape.model_validate_json(answer)
 
@@ -75,8 +76,8 @@ def request_body(model: str, prompt: str, image: bytes, answer_shape: type[BaseM
     }
 
 
-def _call_provider(model: str, body: dict[str, object], request_hash: str, cached: Path) -> None:
-    """One paced provider call; saves the raw answer to the cache and appends tokens, cost and latency to the call log."""
+def _call_provider(model: str, body: dict[str, object], request_hash: str, cached: Path, trace: str) -> None:
+    """One paced provider call; caches the raw answer, logs its tokens, cost and latency, then traces it."""
     key = os.environ.get(KEY_ENV)
     if not key:
         raise RuntimeError(f"{KEY_ENV} is not set; run with `uv run --env-file .env ...`.")
@@ -101,18 +102,17 @@ def _call_provider(model: str, body: dict[str, object], request_hash: str, cache
     response.raise_for_status()
     latency_seconds = round(time.monotonic() - started, 2)
     reply = response.json()
+    answer = reply["choices"][0]["message"]["content"]
 
     CACHE_DIR.mkdir(parents=True, exist_ok=True)
     # The raw answer is cached even if it fails the shape: it is what the model said, and a re-run costs no quota.
     partial = cached.with_suffix(".part")
-    partial.write_text(
-        json.dumps({"model": model, "answer": reply["choices"][0]["message"]["content"], "usage": reply["usage"]}),
-        encoding="utf-8",
-    )
+    partial.write_text(json.dumps({"model": model, "answer": answer, "usage": reply["usage"]}), encoding="utf-8")
     partial.replace(cached)  # a crash mid-write never leaves a cut-off cache file
     log_line = {"request_hash": request_hash, "model": model, "latency_seconds": latency_seconds, **reply["usage"]}
     with _lock, (CACHE_DIR / "calls.jsonl").open("a", encoding="utf-8") as log:
         log.write(json.dumps(log_line) + "\n")
+    tracing.trace_call(trace, answer, log_line)
 
 
 def _wait_for_slot() -> None:

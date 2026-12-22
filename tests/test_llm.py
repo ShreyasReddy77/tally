@@ -1,3 +1,5 @@
+import base64
+import hashlib
 import json
 import os
 import time
@@ -5,7 +7,7 @@ from io import BytesIO
 
 import httpx
 import pytest
-from conftest import FakeProvider, png
+from conftest import FakeLangfuse, FakeProvider, png
 from PIL import Image
 
 from tally import llm
@@ -90,3 +92,51 @@ def test_calls_are_paced(provider: FakeProvider, monkeypatch: pytest.MonkeyPatch
         llm.ask(GEMINI_VOTER, prompt, IMAGE, ReceiptFields)
 
     assert time.monotonic() - started >= 0.4
+
+
+def test_each_model_call_is_traced_without_the_image(provider: FakeProvider, langfuse: FakeLangfuse) -> None:
+    provider.answers[GEMINI_VOTER] = json.dumps(ANSWER)
+
+    llm.ask(GEMINI_VOTER, "Read this receipt.", IMAGE, ReceiptFields)
+    llm.ask(GEMINI_VOTER, "Read this receipt.", IMAGE, ReceiptFields)  # from the cache: no call, no trace
+
+    assert len(langfuse.traces) == 1
+    [span] = json.loads(langfuse.traces[0])["resourceSpans"][0]["scopeSpans"][0]["spans"]
+    assert span["traceId"] == hashlib.sha256(IMAGE).hexdigest()[:32]
+    assert int(span["endTimeUnixNano"]) >= int(span["startTimeUnixNano"])
+    attributes = {attribute["key"]: attribute["value"]["stringValue"] for attribute in span["attributes"]}
+    assert attributes["langfuse.observation.model.name"] == GEMINI_VOTER
+    assert json.loads(attributes["langfuse.observation.output"]) == ANSWER
+    # 9,088 in all - 1,345 in = 7,743 out, thinking included.
+    assert json.loads(attributes["langfuse.observation.usage_details"]) == {"input": 1345, "output": 7743}
+    assert attributes["langfuse.observation.metadata.cost_inr"] == "3.22"
+    for image in (IMAGE, provider.images[0]):
+        assert base64.b64encode(image).decode("ascii") not in langfuse.traces[0]
+
+
+@pytest.mark.parametrize("failure", [httpx.Response(503), httpx.ConnectTimeout("no answer in time")])
+def test_failed_trace_neither_stops_nor_repeats_the_call(
+    provider: FakeProvider,
+    langfuse: FakeLangfuse,
+    capsys: pytest.CaptureFixture[str],
+    failure: httpx.Response | httpx.HTTPError,
+) -> None:
+    provider.answers[GEMINI_VOTER] = json.dumps(ANSWER)
+    langfuse.failure = failure
+
+    first = llm.ask(GEMINI_VOTER, "Read this receipt.", IMAGE, ReceiptFields)
+    second = llm.ask(GEMINI_VOTER, "Read this receipt.", IMAGE, ReceiptFields)
+
+    assert first == second
+    assert len(provider.calls) == 1
+    assert "trace lost" in capsys.readouterr().err
+
+
+def test_no_langfuse_keys_means_no_trace(
+    provider: FakeProvider, langfuse: FakeLangfuse, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    provider.answers[GEMINI_VOTER] = json.dumps(ANSWER)
+    monkeypatch.delenv("LANGFUSE_PUBLIC_KEY")
+
+    assert llm.ask(GEMINI_VOTER, "Read this receipt.", IMAGE, ReceiptFields).total == 23_000
+    assert langfuse.traces == []
