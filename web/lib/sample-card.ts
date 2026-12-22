@@ -10,6 +10,17 @@ const RADIUS = 18;
 
 type Card = { sample: SampleReceipt; photo: HTMLImageElement; index: number; count: number };
 
+/** The site's type, as a canvas wants it. */
+export function cardFonts(element: Element, figure = 48) {
+  const face = (name: string) => getComputedStyle(element).getPropertyValue(`--font-${name}`);
+  return {
+    figure: `250 ${figure}px ${face("display")}`,
+    body: `500 17px ${face("sans")}`,
+    label: `450 14px ${face("sans")}`,
+    mono: `400 14px ${face("mono")}`,
+  };
+}
+
 export function paintCard(canvas: HTMLCanvasElement, { sample, photo, index, count }: Card) {
   const ctx = canvas.getContext("2d");
   if (!ctx) return;
@@ -20,8 +31,8 @@ export function paintCard(canvas: HTMLCanvasElement, { sample, photo, index, cou
   ctx.scale(canvas.width / width, canvas.height / height);
 
   const style = getComputedStyle(canvas);
-  const sans = style.fontFamily;
   const ink = style.color;
+  const fonts = cardFonts(canvas, width * 0.135);
   const pad = width * 0.065;
   const colors = orbColors(PALETTES[index % PALETTES.length] ?? "orchid");
 
@@ -45,34 +56,35 @@ export function paintCard(canvas: HTMLCanvasElement, { sample, photo, index, cou
   ctx.drawImage(photo, orb.x - wide / 2, orb.y - tall / 2, wide, tall);
   ctx.restore();
 
-  const text = (words: string, x: number, y: number, weight: number, size: number, align: CanvasTextAlign = "left") => {
-    ctx.font = `${weight} ${size}px ${sans}`;
+  const text = (words: string, x: number, y: number, font: string, align: CanvasTextAlign = "left") => {
+    ctx.font = font;
     ctx.textAlign = align;
     ctx.fillText(words, x, y);
   };
   ctx.textBaseline = "alphabetic";
   ctx.fillStyle = ink;
-  text(sample.receipt_id, pad, pad + 14, 500, 15);
+  text(sample.receipt_id, pad, pad + 14, fonts.mono);
 
   // The outcome, on ref 1's small pill.
   const outcome = OUTCOME_LABELS[sample.outcome];
-  ctx.font = `500 13px ${sans}`;
+  ctx.font = fonts.label;
   const pill = ctx.measureText(outcome).width + 24;
   ctx.fillStyle = css(colors.pill);
   ctx.beginPath();
   ctx.roundRect(width - pad - pill, pad - 5, pill, 28, 14);
   ctx.fill();
   ctx.fillStyle = ink;
-  text(outcome, width - pad - 12, pad + 13.5, 500, 13, "right");
+  text(outcome, width - pad - 12, pad + 14, fonts.label, "right");
 
   const base = height - pad - 26;
-  ctx.fillStyle = ink;
-  text(sample.score.toFixed(2), pad - 2, base, 250, width * 0.155);
-  text(money(sample.fields.total), width - pad, base, 450, 18, "right");
+  ctx.letterSpacing = "-0.045em";
+  text(sample.score.toFixed(2), pad - 2, base, fonts.figure);
+  ctx.letterSpacing = "0px";
+  text(money(sample.fields.total), width - pad, base, fonts.body, "right");
   const doubts = Object.keys(sample.doubtful).length;
   ctx.fillStyle = style.getPropertyValue("--color-ink-soft");
-  text(doubts === 0 ? "no field in doubt" : `${doubts} in doubt`, width - pad, base - 24, 400, 13.5, "right");
-  text("lowest confidence", pad, base - width * 0.155 + 2, 400, 13.5);
+  text(doubts === 0 ? "no field in doubt" : `${doubts} in doubt`, width - pad, base - 24, fonts.label, "right");
+  text("lowest confidence", pad, base - width * 0.135 - 6, fonts.label);
 
   // Ref 1's dashes: which of the samples this is.
   const gap = 6;

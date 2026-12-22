@@ -19,8 +19,31 @@
   --color-solid: light-dark(#0b0c10, #ffffff);
   --color-solid-ink: light-dark(#ffffff, #0b0c10);
 
-  --font-sans: var(--font-inter-tight), sans-serif;
-  --font-mono: var(--font-geist-mono), monospace;
+  /* The one type scale. The display face says headlines, big numbers and outcomes; the mono is what the printer prints. */
+  --font-*: initial;
+  --font-display: var(--font-face-display), sans-serif;
+  --font-sans: var(--font-face-text), sans-serif;
+  --font-mono: var(--font-face-mono), monospace;
+  --text-*: initial;
+  --text-display: clamp(2rem, 6.1vw, 5.5rem);
+  --text-display--line-height: 1.02;
+  --text-display--letter-spacing: -0.035em;
+  --text-display--font-weight: 300;
+  --text-figure: 3rem;
+  --text-figure--line-height: 1;
+  --text-figure--letter-spacing: -0.045em;
+  --text-figure--font-weight: 250;
+  --text-title: clamp(1.5rem, 2.3vw, 2rem);
+  --text-title--line-height: 1.12;
+  --text-title--letter-spacing: -0.03em;
+  --text-title--font-weight: 350;
+  --text-body: 1rem;
+  --text-body--line-height: 1.5;
+  --text-label: 0.875rem;
+  --text-label--line-height: 1.4;
+  --text-label--letter-spacing: 0.005em;
+  --text-mono: 0.875rem;
+  --text-mono--line-height: 1.5;
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
@@ -28,6 +51,10 @@
   color-scheme: light dark;
   --hairline: light-dark(#0f111724, #ffffff24);
   --figure-soft: light-dark(#4d5168, #a9b0dc);
+
+  --lit-near: light-dark(#4a43b8, #ffdccb);
+  --lit-mid: light-dark(#20225a, #f3f1ff);
+  --lit-far: light-dark(#0f1117, #c3caf3);
 
   /* The horizon, from the outside in: ref 6, sampled every few pixels. */
   --halo-0: light-dark(#7c8dff, #6e84e8);
@@ -74,6 +101,7 @@
     background: var(--color-page);
   }
   body {
+    font: 400 var(--text-body) / 1.5 var(--font-sans);
     background: var(--color-page);
     color: var(--color-ink);
   }
@@ -98,6 +126,11 @@
     width: 100%;
     height: 100%;
   }
+}
+
+/* The foot of every page: the light of a horizon that is still below it. */
+@utility afterglow {
+  background: radial-gradient(75% 100% at 50% 100%, var(--halo-3), var(--halo-4) 46%, transparent);
 }
 
 @utility round {
@@ -135,8 +168,27 @@
     flex: none;
     scroll-snap-align: center;
   }
+  /* Three cards stand where the glass will show them. The others wait out of sight, at their size, to be painted. */
   &[data-look="painting"] {
     overflow: clip;
+    height: calc(var(--card-width) * 1.36 + 12px);
+
+    & li {
+      position: absolute;
+      left: calc(50% - var(--card-width) / 2);
+      visibility: hidden;
+    }
+    & li:first-child,
+    & li:nth-child(2),
+    & li:last-child {
+      visibility: visible;
+    }
+    & li:nth-child(2) {
+      translate: calc(100% + 28px);
+    }
+    & li:last-child:not(:nth-child(-n + 2)) {
+      translate: calc(-100% - 28px);
+    }
 
     & .sample-card {
       animation: glow 1.8s ease-in-out infinite;
@@ -461,12 +513,11 @@
   align-items: center;
   justify-content: center;
   gap: 7px;
-  height: 40px;
-  padding-inline: 28px;
+  height: 44px;
+  padding-inline: 26px;
   border-radius: 99px;
-  font-size: 15px;
+  font-size: var(--text-body);
   font-weight: 450;
-  letter-spacing: -0.01em;
   white-space: nowrap;
   cursor: pointer;
   transition:
@@ -487,29 +538,29 @@
   }
 }
 
-@property --turn {
-  syntax: "<angle>";
+@property --lit-from {
+  syntax: "<percentage>";
   inherits: false;
-  initial-value: 200deg;
+  initial-value: 38%;
 }
 
-/* Black in both themes, inside a rim that takes the horizon's colours. */
+/* Black in both themes, inside a rim that the horizon lights from below. */
 @utility pill-rim {
   border: 2px solid transparent;
   padding-inline: 20px;
   color: #ffffff;
   background:
     linear-gradient(#000000, #000000) padding-box,
-    conic-gradient(from var(--turn), #ffcaae, #7d6a78 10%, #909dff 30%, #ebe8ff 42%, #ebe8ff 55%, #909dff 68%, #ffcaae)
+    radial-gradient(70% 130% at var(--lit-from) 115%, #ffffff, #ffcaae 22%, #bbb4fa 48%, #5a68c8 78%, #39426f)
     border-box;
   box-shadow: 0 7px 18px -4px color-mix(in srgb, var(--halo-1) 70%, transparent);
   transition:
-    --turn 900ms var(--ease-out),
+    --lit-from 700ms var(--ease-out),
     transform 240ms var(--ease-out),
     box-shadow 240ms;
 
   &:hover {
-    --turn: 420deg;
+    --lit-from: 62%;
     box-shadow: 0 8px 28px -2px var(--halo-1);
   }
 }
@@ -522,7 +573,7 @@
     margin-right: -4px;
     border: 1px solid var(--hairline);
     background: light-dark(#ffffff, #232942);
-    font-size: 14px;
+    font-size: var(--text-label);
     animation: appear 500ms var(--ease-out) backwards;
   }
   &:hover {
@@ -532,6 +583,47 @@
 
 @utility text-figure-soft {
   color: var(--figure-soft);
+}
+
+@property --dawn {
+  syntax: "<percentage>";
+  inherits: true;
+  initial-value: 100%;
+}
+
+/* A headline above the horizon: white where its light falls, cooler away from it. */
+@utility horizon-lit {
+  color: transparent;
+  background: radial-gradient(
+    ellipse 62% 190% at 50% 175%,
+    var(--lit-near) calc(var(--dawn) * 0.46),
+    var(--lit-mid) calc(var(--dawn) * 0.64),
+    var(--lit-far) calc(var(--dawn) * 0.98)
+  );
+  background-clip: text;
+  padding-bottom: 0.14em; /* room for the letters that hang below the line */
+}
+
+/* The first screen comes in once, in order: the light climbs the headline, then what stands under it. */
+@utility enter {
+  animation: enter 900ms calc(var(--order) * 130ms + 120ms) var(--ease-out) backwards;
+
+  &.horizon-lit {
+    animation:
+      enter 1100ms 120ms var(--ease-out) backwards,
+      dawn 1700ms 120ms var(--ease-out) backwards;
+  }
+}
+@keyframes enter {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+}
+@keyframes dawn {
+  from {
+    --dawn: 40%;
+  }
 }
 
 @utility appear {

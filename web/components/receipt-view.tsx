@@ -68,19 +68,17 @@ function OutcomeMoment({ sample }: { sample: SampleReceipt }) {
   return (
     <div className="flex w-full max-w-[380px] flex-col items-center text-center">
       <Orb confidence={sample.score} />
-      <h2 className="appear -mt-1 font-normal text-[2.1rem] leading-tight tracking-[-0.025em] [animation-delay:750ms]">
-        {OUTCOME_LABELS[sample.outcome]}
-      </h2>
+      <h2 className="appear -mt-1 font-display text-title [animation-delay:750ms]">{OUTCOME_LABELS[sample.outcome]}</h2>
       <p className="appear mt-1 text-ink-soft [animation-delay:850ms]">
         Lowest confidence {sample.score.toFixed(2)}, threshold {sample.threshold.toFixed(2)}
       </p>
       {sample.outcome === "review queue" && (
-        <div className="appear mt-5 text-[15px] [animation-delay:1000ms]">
-          <h3 className="font-semibold">Why a person checks it</h3>
+        <div className="appear mt-5 [animation-delay:1000ms]">
+          <h3 className="font-medium">Why a person checks it</h3>
           <dl className="mt-2 flex flex-col gap-3">
             {whyChecked(sample).map((doubt) => (
               <div key={doubt.long} className="text-balance">
-                <dt className="font-mono text-[13px]">{doubt.short}</dt>
+                <dt className="font-mono text-mono">{doubt.short}</dt>
                 <dd className="text-ink-soft">{doubt.long}</dd>
               </div>
             ))}

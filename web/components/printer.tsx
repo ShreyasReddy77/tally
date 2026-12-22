@@ -100,9 +100,9 @@ export function Printer({ receiptId, sample, start, onPrinted }: Props) {
       className="printer w-full max-w-[380px] outline-none"
     >
       <header className="flex h-[52px] items-center gap-2 px-3.5">
-        <h1 className="font-semibold text-[17px] tracking-tight">Receipt</h1>
-        <span className="rounded-full bg-chip px-2.5 py-0.5 font-mono text-[13px]">{receiptId}</span>
-        <span className="ml-auto font-mono text-[13px] text-ink-soft" aria-hidden={phase === "printing"}>
+        <h1 className="font-display font-medium text-body">Receipt</h1>
+        <span className="rounded-full bg-chip px-2.5 py-0.5 font-mono text-mono">{receiptId}</span>
+        <span className="ml-auto font-mono text-mono text-ink-soft" aria-hidden={phase === "printing"}>
           {phase === "waiting" && (sample ? "loading photo" : "loading")}
           {(phase === "ready" || phase === "tearing") && "Ready"}
           {phase === "printing" && !done && `printing ${printed}/${lines.length}`}
@@ -118,7 +118,7 @@ export function Printer({ receiptId, sample, start, onPrinted }: Props) {
         <div className="ready-panel" data-open={phase === "ready" || phase === "tearing"}>
           <div inert={phase !== "ready"}>
             <ShellPanel title="Reading ready">
-              <p className="max-w-full truncate px-4 text-[14px] text-paper-soft">{items?.join(" · ")}</p>
+              <p className="max-w-full truncate px-4 text-paper-soft">{items?.join(" · ")}</p>
               <button
                 ref={phase === "ready" ? button : null}
                 type="button"
@@ -143,7 +143,7 @@ export function Printer({ receiptId, sample, start, onPrinted }: Props) {
           </div>
         )}
       </div>
-      <p className="px-4 pt-4 pb-5 text-center text-[13px] text-ink-soft">
+      <p className="px-4 pt-4 pb-5 text-center text-ink-soft text-label">
         {phase === "waiting" && "Warming up"}
         {(phase === "ready" || phase === "tearing") && "Press print to play the saved reading again"}
         {phase === "printing" && !done && "Printing..."}
@@ -164,10 +164,10 @@ export function Printer({ receiptId, sample, start, onPrinted }: Props) {
 export function ShellPanel({ title, children }: { title: string; children: ReactNode }) {
   return (
     <div className="flex flex-col items-center gap-2 text-balance rounded-[20px] bg-paper px-5 pt-10 pb-9 text-center text-paper-ink">
-      <span className="mb-2 grid size-12 place-items-center rounded-full bg-paper-ink/7 text-lg">
+      <span className="mb-2 grid size-14 place-items-center rounded-full bg-paper-ink/7 text-title">
         <Icon name="receipt" />
       </span>
-      <h2 className="font-semibold text-[17px]">{title}</h2>
+      <h2 className="font-display text-title">{title}</h2>
       {children}
     </div>
   );

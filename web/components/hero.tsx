@@ -1,12 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef } from "react";
+import { type CSSProperties, useEffect, useRef, useState } from "react";
 import type { SampleReceipt } from "@/lib/api";
 import { onTheme, prefersStill, type Quad, runQuad, whileVisible } from "@/lib/gl";
 import { CANVAS_SCALE, followPointer, HORIZON_SHADER, horizonColors, restingCurve } from "@/lib/horizon";
-import { Icon } from "./icon";
 import { ReceiptLink } from "./receipt-link";
+
+let entered = false; // the entrance is for the first visit, not for each way back from a receipt
 
 /** The first screen. `samples` is null until they are loaded, and stays null when they do not load. */
 export function Hero({ samples }: { samples: SampleReceipt[] | null }) {
@@ -19,14 +20,24 @@ export function Hero({ samples }: { samples: SampleReceipt[] | null }) {
     { value: samples.length - approved, label: "sent to a person" },
   ];
 
+  const [enter] = useState(entered ? "" : "enter");
+  useEffect(() => {
+    entered = true;
+  }, []);
+
   return (
     <section className="relative flex h-svh min-h-[560px] flex-col items-center">
       <Horizon />
-      <div className="relative z-10 flex flex-1 flex-col items-center px-2 pt-[33.5svh] text-center">
-        <h1 className="max-w-[20ch] text-balance text-[clamp(1.65rem,2.25vw,2.5rem)] leading-[1.15] tracking-[-0.012em] sm:max-w-none">
-          Receipts approved only when sure.
+      <div className="relative z-10 flex flex-1 flex-col items-center px-4 pt-[21svh] text-center">
+        <h1 className={`${enter} horizon-lit text-balance font-display text-display`}>
+          Receipts approved
+          <br />
+          only when sure.
         </h1>
-        <div className="mt-6 flex flex-wrap justify-center gap-2.5">
+        <p className={`${enter} mt-4 text-balance text-ink-soft [--order:2]`}>
+          Tally reads expense receipts. The ones it doubts go to a person.
+        </p>
+        <div className={`${enter} mt-8 flex flex-wrap justify-center gap-3 max-sm:[&>.pill]:px-5 [--order:3]`}>
           {first ? (
             <ReceiptLink receiptId={first.receipt_id} className="pill pill-solid">
               Read a receipt
@@ -37,15 +48,18 @@ export function Hero({ samples }: { samples: SampleReceipt[] | null }) {
             </a>
           )}
           <Link href="#samples" className="pill pill-rim">
-            <Icon name="spark" />
             See the samples
           </Link>
         </div>
-        <dl className="mt-auto mb-[17.5svh] flex min-h-14 divide-x divide-[var(--hairline)]">
-          {figures?.map(({ value, label }) => (
-            <div key={label} className="flex appear flex-col-reverse px-3 sm:px-11">
-              <dt className="whitespace-nowrap text-figure-soft text-sm max-sm:text-[13px]">{label}</dt>
-              <dd className="text-[1.4rem] tabular-nums tracking-tight">{value}</dd>
+        <dl className="mt-auto mb-[17svh] grid min-h-16 grid-cols-3 divide-x divide-[var(--hairline)]">
+          {figures?.map(({ value, label }, index) => (
+            <div
+              key={label}
+              className={`${enter} flex flex-col-reverse justify-end px-3 sm:px-12`}
+              style={{ "--order": 5 + index } as CSSProperties}
+            >
+              <dt className="text-balance text-figure-soft sm:whitespace-nowrap text-label">{label}</dt>
+              <dd className="font-display text-title">{value}</dd>
             </div>
           ))}
         </dl>

@@ -11,10 +11,10 @@ export default function HomePage() {
   return (
     <>
       <Hero samples={samples} />
-      <section id="samples" className="relative bg-deep">
+      <section id="samples" className="relative bg-linear-to-b from-deep to-page">
         <div className="relative z-10 flex min-h-svh flex-col justify-center pt-24 pb-10">
           <div className="px-5 text-center">
-            <h2 className="text-[clamp(1.5rem,2vw,2.1rem)] tracking-[-0.012em]">Sample receipts</h2>
+            <h2 className="font-display text-title">Sample receipts</h2>
             <p className="mx-auto mt-2 max-w-[44ch] text-balance text-ink-soft">
               Real receipts, read once and saved. Open one to watch its reading print. No model runs here.
             </p>

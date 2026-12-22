@@ -1,12 +1,13 @@
 import type { Metadata } from "next";
-import { Geist_Mono, Inter_Tight } from "next/font/google";
+import { Red_Hat_Mono, Zalando_Sans, Zalando_Sans_Expanded } from "next/font/google";
 import type { ReactNode } from "react";
 import { SiteHeader } from "@/components/site-header";
 import { StageProvider } from "@/components/stage";
 import "./globals.css";
 
-const interTight = Inter_Tight({ subsets: ["latin"], variable: "--font-inter-tight" });
-const geistMono = Geist_Mono({ subsets: ["latin"], variable: "--font-geist-mono" });
+const display = Zalando_Sans_Expanded({ subsets: ["latin"], variable: "--font-face-display" });
+const text = Zalando_Sans({ subsets: ["latin"], variable: "--font-face-text" });
+const mono = Red_Hat_Mono({ subsets: ["latin"], variable: "--font-face-mono" });
 
 export const metadata: Metadata = {
   title: { default: "Sample receipts · Tally", template: "%s · Tally" },
@@ -15,14 +16,14 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" data-scroll-behavior="smooth" className={`${interTight.variable} ${geistMono.variable}`}>
-      <body className="font-sans antialiased">
+    <html lang="en" data-scroll-behavior="smooth" className={`${display.variable} ${text.variable} ${mono.variable}`}>
+      <body className="antialiased">
         <StageProvider>
           {/* Clips the paper that falls off a printer, here and not on body, where it would stop the page scrolling. */}
           <div className="relative flex min-h-svh flex-col overflow-clip">
             <SiteHeader />
             <main className="flex flex-1 flex-col">{children}</main>
-            <footer className="relative text-balance px-5 pt-10 pb-8 text-center text-ink-soft text-sm">
+            <footer className="afterglow relative text-balance px-5 pt-24 pb-8 text-center text-ink-soft text-label">
               Receipt photos:{" "}
               <a className="link" href="https://huggingface.co/datasets/naver-clova-ix/cord-v2">
                 CORD v2

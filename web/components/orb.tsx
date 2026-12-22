@@ -50,10 +50,8 @@ export function Orb({ confidence }: { confidence: number }) {
     <div className="relative grid aspect-square w-[340px] max-w-full place-items-center">
       <canvas ref={canvas} className="absolute inset-0 size-full" />
       <p className={`relative text-center text-white [animation-delay:350ms] ${seen ? "appear" : "invisible"}`}>
-        <span className="block font-[250] text-[3.4rem] tabular-nums leading-none tracking-[-0.03em]">
-          {confidence.toFixed(2)}
-        </span>
-        <span className="mt-1.5 block text-[13px]">
+        <span className="block font-display text-figure">{confidence.toFixed(2)}</span>
+        <span className="mt-1 block text-label leading-tight">
           lowest
           <br />
           confidence

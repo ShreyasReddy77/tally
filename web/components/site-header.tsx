@@ -15,7 +15,7 @@ export function SiteHeader() {
   return (
     <header className="absolute inset-x-0 top-0 z-20 grid h-16 grid-cols-3 items-center px-4 sm:px-8">
       {away && (
-        <Link href="/#samples" onNavigate={goHome} className="inline-flex items-center gap-1.5 text-[15px]">
+        <Link href="/#samples" onNavigate={goHome} className="inline-flex items-center gap-1.5 text-label">
           <Icon name="back" />
           All samples
         </Link>
@@ -23,7 +23,7 @@ export function SiteHeader() {
       <Link
         href="/"
         onNavigate={goHome}
-        className="col-start-2 inline-flex items-center gap-2 justify-self-center font-medium text-lg tracking-tight"
+        className="col-start-2 inline-flex items-center gap-2 justify-self-center font-display font-medium text-body"
       >
         <Icon name="tally" />
         Tally

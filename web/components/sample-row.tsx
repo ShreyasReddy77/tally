@@ -5,7 +5,7 @@ import { imageUrl, type SampleReceipt } from "@/lib/api";
 import { getQuad, onTheme, prefersStill, type Quad, whileVisible } from "@/lib/gl";
 import { GLASS_SHADER, type Lens, onScreen } from "@/lib/glass";
 import { money, OUTCOME_LABELS } from "@/lib/reading";
-import { paintCard } from "@/lib/sample-card";
+import { cardFonts, paintCard } from "@/lib/sample-card";
 import { Icon } from "./icon";
 import { ReceiptLink } from "./receipt-link";
 
@@ -144,14 +144,13 @@ function createRow(root: HTMLElement, list: HTMLUListElement, quad: Quad | null,
   }
 
   const painted = (async () => {
-    const style = getComputedStyle(root);
     const loaded = samples.map(async ({ receipt_id }) => {
       const photo = new Image();
       photo.src = imageUrl(receipt_id);
       await photo.decode().catch(() => {}); // a photo that fails leaves its card without one
       return photo;
     });
-    await Promise.all([250, 400, 500].map((weight) => document.fonts.load(`${weight} 20px ${style.fontFamily}`)));
+    await Promise.all(Object.values(cardFonts(root)).map((font) => document.fonts.load(font)));
     photos = await Promise.all(loaded);
     if (signal.aborted) return false;
     signal.addEventListener("abort", onTheme(paint));
