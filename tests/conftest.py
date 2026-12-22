@@ -39,6 +39,7 @@ class FakeProvider:
     answers: dict[str, str] = field(default_factory=dict)  # model id -> the message content it answers with
     calls: list[str] = field(default_factory=list)  # model id of each call, in order
     images: list[bytes] = field(default_factory=list)  # the image sent with each call, in order
+    no_content: bool = False  # answers with a message that has no `content` key at all
     busy_answers: int = 0  # how many calls answer 503 "busy" before the provider answers normally
     lost_calls: list[httpx.TransportError] = field(default_factory=list)  # raised one per call before it answers
     credit: Semaphore = field(default_factory=lambda: Semaphore(100))  # calls the credit still pays for, then 402
@@ -65,6 +66,7 @@ def provider(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> FakeProvider:
         if not fake.credit.acquire(blocking=False):
             return httpx.Response(402, json={"error": {"message": "insufficient balance"}})
         fake.answered.append((model, image))
+        message = {"role": "assistant"} if fake.no_content else {"role": "assistant", "content": fake.answers[model]}
         return httpx.Response(
             200,
             json={
@@ -72,7 +74,7 @@ def provider(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> FakeProvider:
                     {
                         "index": 0,
                         "finish_reason": "stop",
-                        "message": {"role": "assistant", "content": fake.answers[model]},
+                        "message": message,
                     }
                 ],
                 # As aicredits.in reports it: hidden thinking shows only in the total, the cost is in Rupees.

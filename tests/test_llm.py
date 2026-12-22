@@ -9,6 +9,7 @@ import httpx
 import pytest
 from conftest import FakeLangfuse, FakeProvider, png
 from PIL import Image
+from pydantic import ValidationError
 
 from tally import llm
 from tally.reader import GEMINI_VOTER
@@ -72,6 +73,25 @@ def test_timed_out_or_dropped_call_is_retried_then_answers(
 
     assert len(provider.calls) == 3
     assert answer.total == 23_000
+
+
+def test_a_mistake_of_ours_is_not_retried(provider: FakeProvider) -> None:
+    provider.lost_calls = [httpx.LocalProtocolError("illegal header value")]
+
+    with pytest.raises(httpx.LocalProtocolError):
+        llm.ask(GEMINI_VOTER, "Read this receipt.", IMAGE, ReceiptFields)
+
+    assert len(provider.calls) == 1
+
+
+def test_a_reply_without_content_is_paid_for_once(provider: FakeProvider) -> None:
+    provider.no_content = True
+
+    for _ in range(2):
+        with pytest.raises(ValidationError):
+            llm.ask(GEMINI_VOTER, "Read this receipt.", IMAGE, ReceiptFields)
+
+    assert len(provider.calls) == 1
 
 
 def test_a_large_png_is_sent_as_a_full_size_jpeg_the_provider_accepts(provider: FakeProvider) -> None:

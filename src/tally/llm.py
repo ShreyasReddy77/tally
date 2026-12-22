@@ -91,7 +91,7 @@ def _call_provider(model: str, body: dict[str, object], request_hash: str, cache
                 json=body,
                 headers={"Authorization": f"Bearer {key}"},
             )
-        except httpx.TransportError:
+        except (httpx.TimeoutException, httpx.NetworkError, httpx.RemoteProtocolError):
             if retry_wait is None:
                 raise
             time.sleep(retry_wait)
@@ -103,7 +103,7 @@ def _call_provider(model: str, body: dict[str, object], request_hash: str, cache
     latency_seconds = round(time.monotonic() - started, 2)
     reply = response.json()
     choice = reply["choices"][0]
-    answer = choice["message"]["content"]
+    answer = choice["message"].get("content")  # a paid reply without one is cached too, never paid twice
 
     CACHE_DIR.mkdir(parents=True, exist_ok=True)
     # The raw answer is cached even if it fails the shape: it is what the model said, and a re-run costs no quota.
