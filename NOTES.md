@@ -69,3 +69,14 @@ Running log: what was tried, what worked, what did not.
 - Swap applied (T7): Flash-Lite reader 1, 3.8 Flash votes. The whole check on dev-000..007, all from cache (0 new
   calls): final fields 6/8 fully correct, auto-approved 3 (000, 001, 006), all fully correct. Before the swap:
   auto-approved 4 (plus 003), all fully correct. Same accuracy on what is approved; dev-003 now goes to review.
+
+## 22 Dec 2026 - Slice 02 (#3): pilot at 15/30, two different Munito failures
+
+- Gemini 3.8 Flash's daily quota reset at 13:30 IST; the pilot then finished dev-009..014 in one 10-minute chunk
+  (15/30). dev-015 needs the vote, and 3.8 Flash answered 503 on every try from 14:00 to 14:20.
+- Flash-Lite has read all 30. DeepSeek has 17: from about 14:06 almost every image got 502 `upstream_error`
+  "Generation failed before the first token. Retry the request." dev-000, which it read on 21 Dec, now fails the
+  same way, and a text-only call answers 200: Munito's side, not our images.
+- dev-027 is different: **400 "invalid or oversized base64 media"**, twice. It is 10.7 MB; dev-003 at 10.3 MB was
+  read fine, so the limit looks like 10 MiB per image (inferred, not documented). Retrying can't fix it, and it
+  stops the run.
