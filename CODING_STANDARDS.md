@@ -102,9 +102,10 @@ and D5; mypy strict for R1 and D4; pytest for V1-V3. Python defaults: ruff line-
 - **T1.** Splits: `dev` = CORD v2 validation (100), `test` = CORD v2 test (100). Tuning and the pilot use `dev`
   only; `test` is read once, after the freeze (M1).
 - **T2.** Freeze: prompts and validation rules are frozen before the first full dev run. Each eval record stores
-  their hash; a change after the freeze needs his ok, since it costs a full re-run (about 2 days of free quota).
+  their hash; a change after the freeze needs his ok, since it costs a full re-run (prepaid credit, MODELS.md).
 - **T3.** Money amounts are whole Rupiah (`int`), never `float`.
-- **T4.** Free tiers only: `llm.py` refuses any model not on its free list; keys come from projects with no billing.
+- **T4.** Prepaid credit only: `llm.py` refuses any model not on its allowed list; a model is added only after its price
+  is checked and written in `MODELS.md`.
 - **T5.** Laptop runs stop at about 10 minutes; anything longer runs in the GitHub Actions eval workflow, resuming
   from the cache.
 - **T6.** Uploads are checked at the API edge (2 MB or less, images only), deduplicated by content hash, private

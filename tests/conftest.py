@@ -1,12 +1,21 @@
 import base64
 import json
 from dataclasses import dataclass, field
+from io import BytesIO
 from pathlib import Path
 
 import httpx
 import pytest
+from PIL import Image
 
 from tally import llm
+
+
+def png(width: int, height: int) -> bytes:
+    """A blank receipt photo, since the gateway opens every image to send it as JPEG."""
+    photo = BytesIO()
+    Image.new("RGB", (width, height), "white").save(photo, "PNG")
+    return photo.getvalue()
 
 
 @dataclass
@@ -49,10 +58,10 @@ def provider(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> FakeProvider:
             },
         )
 
-    monkeypatch.setenv("GEMINI_API_KEY", "test-key")
-    monkeypatch.setenv("MUNITO_API_KEY", "test-key")
+    monkeypatch.setenv("AICREDITS_API_KEY", "test-key")
     monkeypatch.setattr(llm, "CACHE_DIR", tmp_path / "cache")
     monkeypatch.setattr(llm, "http", httpx.Client(transport=httpx.MockTransport(answer)))
     monkeypatch.setattr(llm, "RETRY_WAITS_SECONDS", (0, 0, 0))
-    monkeypatch.setattr(llm, "_last_call", {})  # no pacing wait carried over from another test
+    monkeypatch.setattr(llm, "SECONDS_BETWEEN_CALLS", 0.0)
+    monkeypatch.setattr(llm, "_next_call", 0.0)  # no pacing wait carried over from another test
     return fake

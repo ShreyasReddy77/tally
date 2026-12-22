@@ -26,7 +26,8 @@ are at least 97% **fully correct**. The headline is the **straight-through rate*
 accuracy of the auto-approved set) and two baselines: "accept all" and "one reader, no checks".
 
 A live demo lets a visitor open sample receipts (served instantly from saved results) or upload their own (read
-by the real models, under a daily cap), and use the review screen. Everything runs at Rs 0 on free tiers.
+by the real models, under a daily cap), and use the review screen. Models run on a small prepaid credit (T9);
+everything else is on free tiers.
 
 ## User Stories
 
@@ -81,8 +82,8 @@ by the real models, under a daily cap), and use the review screen. Everything ru
     that the same receipt is not claimed twice.
 26. As an employee, I want a clear message when my file is too big (over 2 MB) or not an image, so that I know
     how to fix it.
-27. As an employee, I want to be told before uploading that the image is sent to Google's free tier, so that I
-    don't upload anything private.
+27. As an employee, I want to be told before uploading that the image is sent to outside AI providers
+    (aicredits.in, which passes it to Google and Anthropic), so that I don't upload anything private.
 28. As an employee, I want my uploads visible only in my own browser's sandbox and deleted after 7 days, so that
     strangers never see them.
 29. As an employee, I want a clear message when the day's upload cap is used up, so that I know to try sample
@@ -114,17 +115,17 @@ by the real models, under a daily cap), and use the review screen. Everything ru
     before building the rest.
 40. As the developer, I want the pilot to say go or stop by a written rule (best reader >= 70% fully correct, and
     the auto-approved set clearly cleaner than "accept all"), so that I don't argue with myself.
-41. As the developer, I want the pilot to read each model's real free limits, so that MODELS.md has measured
-    limits, not guesses.
+41. As the developer, I want the pilot to read each model's real price and limits, so that MODELS.md has measured
+    numbers, not guesses.
 42. As the developer, I want every model call to go through one function that caches by request, paces calls and
-    logs tokens and latency, so that re-runs cost no quota.
-43. As the developer, I want that function to refuse any model not on the free list, so that nothing can ever
-    charge money.
+    logs tokens and latency, so that re-runs cost nothing.
+43. As the developer, I want that function to refuse any model not on the allowed list, so that a
+    mistake can't pick an expensive one.
 44. As the developer, I want to choose the split by a required argument, with the test split refused until the
     freeze, so that I can't leak it by accident.
 45. As the developer, I want the prompts and validation rules frozen before the first full dev run, with their
     hash stored on every eval record, so that results are tied to one exact setup.
-46. As the developer, I want a full run to resume from the cache after a quota stop, so that a two-day run just
+46. As the developer, I want a full run to resume from the cache after a stop, so that it just
     picks up where it left off.
 47. As the developer, I want full runs to run in a GitHub Actions workflow (manual start plus a nightly run),
     with the cache saved back, so that my laptop never runs more than about 10 minutes.
@@ -137,8 +138,8 @@ by the real models, under a daily cap), and use the review screen. Everything ru
 52. As the developer, I want the raw failures listed by type with counts, so that I look before I fix.
 53. As the developer, I want a third model (Gemini 3.8 Flash) to vote only on fields where the two readers
     disagree, so that ties are broken without doubling the calls.
-54. As the developer, I want Flash-Lite as the backup reader if a reader's free limits can't finish the eval within
-    3 days, so that the eval still fits the free tiers. (Applied 21 Dec: Flash-Lite is reader 1, T7.)
+54. As the developer, I want all models paid from one prepaid credit with no card behind it, so that the eval can't be
+    blocked by free-tier limits and can't spend more than was put in (T9).
 55. As the developer, I want each model call traced in Langfuse, so that I can read what a reader did on a bad
     receipt.
 56. As the developer, I want the near-duplicate check measured on about 50 altered CORD pairs and 50 same-total
@@ -149,10 +150,10 @@ by the real models, under a daily cap), and use the review screen. Everything ru
 **Modules (deep, each with a small interface):**
 
 - **Model gateway (the llm module).** One function takes a model name, a prompt and an image, and returns the
-  model's structured answer. Behind it: a cache keyed by a hash of the request, pacing to each model's free
-  limits, a log of tokens and latency, Langfuse tracing, and a free list (the call is refused for any model not
-  on it). Providers: Google AI Studio (Gemini 3.8 Flash, Gemini 3.5 Flash-Lite) and Munito's free tier
-  (`deepseek-ai/deepseek-v4.1-flash-1017`; Nemotron replaced after an Nvidia outage, T6). Nothing else calls a provider SDK. This is the only edge tests fake.
+  model's structured answer. Behind it: a cache keyed by a hash of the request, pacing to the provider's
+  limit, a log of tokens, cost and latency, Langfuse tracing, and an allowed list (the call is refused for any model not
+  on it). Provider: aicredits.in, for Gemini 3.5 Flash-Lite (reader 1), Claude Haiku 5.5
+  (reader 2) and Gemini 3.8 Flash (vote), T9. Nothing else calls a provider SDK. This is the only edge tests fake.
 - **Receipt check.** `check_receipt(image) -> verdict` is the main way in, shared by the eval and the API. It asks
   both readers, normalises their answers, compares them field by field, asks Gemini 3.8 Flash on disagreeing fields,
   runs the validation rules, and returns the verdict: the fields read, a confidence per field, the doubtful
@@ -193,14 +194,14 @@ by the real models, under a daily cap), and use the review screen. Everything ru
   >= 97% fully correct. The exact way they combine is settled from the pilot's failures and then frozen.
 - Each eval record stores the hash of the prompts and validation rules it ran with.
 
-**Runs and quota (T3, T5):**
+**Runs and cost (T3, T9):**
 
-- Pilot: 30 dev receipts, run on the laptop or in Actions. It decides go or stop and records the real limits in
-  MODELS.md.
+- Pilot: 30 dev receipts, run on the laptop or in Actions. It decides go or stop and records the real prices
+  and limits in MODELS.md.
 - Then one full dev run (calibrate the threshold), at most one dev re-run, and one test run after the freeze, all
   in a GitHub Actions eval workflow (manual trigger + nightly cron, keys from repo secrets, cache saved back).
-  Munito's free tier gives 2M tokens a day (about 1,000 receipt reads), so 100 receipts fit in a day.
-- Live uploads get the free quota once the eval is done.
+  The prepaid credit is the hard stop; MODELS.md has the measured cost per receipt.
+- Live uploads spend the same credit, under the daily cap.
 
 ## Testing Decisions
 
@@ -210,7 +211,7 @@ by the real models, under a daily cap), and use the review screen. Everything ru
 - **Seam 1: `check_receipt`.** The provider is faked just under the gateway, with canned reader answers. Cases:
   the readers agree and the sums add up (auto-approve); they disagree on a field (doubtful, with that reason; a
   Gemini 3.8 Flash vote); a sum fails (doubtful); malformed amounts; boxes passed through. The gateway's own behaviour
-  (cache hit means no provider call, a model off the free list is refused, pacing) is tested at the same seam.
+  (cache hit means no provider call, a model off the allowed list is refused, pacing) is tested at the same seam.
 - **Seam 2: `score_run`.** Hand-made records and labels: the fully-correct rules (numeric match, normalised text,
   line-item multiset), the straight-through rate at a threshold, the curve's points, both baselines, failure
   counts.
@@ -232,7 +233,7 @@ by the real models, under a daily cap), and use the review screen. Everything ru
 - Invoices and claim forms.
 - Scoring merchant and date.
 - OCR models, local models, PyTorch, Docker hosting.
-- A Gemini Pro tie-breaker, paid model tiers, extra accounts to multiply free quotas.
+- A Gemini Pro tie-breaker, card-billed or auto-renewing model plans, extra accounts to multiply free quotas.
 - An unlimited live demo; a custom domain.
 - Currencies other than Rupiah.
 
@@ -243,5 +244,5 @@ by the real models, under a daily cap), and use the review screen. Everything ru
 - The pilot is the first ticket and a real gate: if it says stop, this spec is revisited before more is built.
 - Terms to add to `learn/GLOSSARY.md` when they enter the code (L2): verdict, doubtful field, threshold, curve,
   baseline, freeze, audit log, sandbox, near-duplicate.
-- Google may use free-tier inputs for training; the upload page says so.
+- aicredits.in keeps request content for 7 days and passes it to the model's provider; the upload page says so.
 - Every number on the site and in the README comes from a saved run plus the command that produced it.

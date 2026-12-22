@@ -1,8 +1,8 @@
 import pytest
-from conftest import FakeProvider
+from conftest import FakeProvider, png
 
 from tally.check import check_receipt
-from tally.reader import DEEPSEEK_READER, FLASH_LITE_READER, GEMINI_VOTER
+from tally.reader import FLASH_LITE_READER, GEMINI_VOTER, HAIKU_READER
 from tally.receipt import LineItem, ReceiptFields
 
 TART = LineItem(name="EGG TART", quantity=1, price=13_000)
@@ -11,7 +11,7 @@ TOAST = LineItem(name="PIZZA TOAST", quantity=1, price=16_000)
 GOOD = ReceiptFields(
     line_items=[TART, TOAST], subtotal=29_000, tax=2_900, service_charge=None, discount=None, total=31_900
 )
-IMAGE = b"\x89PNG fake"
+IMAGE = png(8, 8)
 
 
 def answer(fields: ReceiptFields) -> str:
@@ -19,7 +19,7 @@ def answer(fields: ReceiptFields) -> str:
 
 
 def test_agreeing_readers_with_sums_that_add_up_are_auto_approved(provider: FakeProvider) -> None:
-    provider.answers = {FLASH_LITE_READER: answer(GOOD), DEEPSEEK_READER: answer(GOOD)}
+    provider.answers = {FLASH_LITE_READER: answer(GOOD), HAIKU_READER: answer(GOOD)}
 
     verdict = check_receipt(IMAGE)
 
@@ -34,7 +34,7 @@ def test_disagreement_is_doubtful_and_the_vote_breaks_it(provider: FakeProvider)
     misread_total = GOOD.model_copy(update={"total": 31_000})
     provider.answers = {
         FLASH_LITE_READER: answer(GOOD),
-        DEEPSEEK_READER: answer(misread_total),
+        HAIKU_READER: answer(misread_total),
         GEMINI_VOTER: answer(GOOD),
     }
 
@@ -51,7 +51,7 @@ def test_disagreement_is_doubtful_and_the_vote_breaks_it(provider: FakeProvider)
 def test_no_majority_keeps_reader_1s_value_at_zero_confidence(provider: FakeProvider) -> None:
     provider.answers = {
         FLASH_LITE_READER: answer(GOOD),
-        DEEPSEEK_READER: answer(GOOD.model_copy(update={"total": 31_000})),
+        HAIKU_READER: answer(GOOD.model_copy(update={"total": 31_000})),
         GEMINI_VOTER: answer(GOOD.model_copy(update={"total": 39_100})),
     }
 
@@ -65,7 +65,7 @@ def test_no_majority_keeps_reader_1s_value_at_zero_confidence(provider: FakeProv
 def test_failed_sum_makes_its_fields_doubtful(provider: FakeProvider) -> None:
     # Both readers agree on a tart at 12,000, so the items sum to 28,000 against a printed subtotal of 29,000.
     cheap_tart = GOOD.model_copy(update={"line_items": [TART.model_copy(update={"price": 12_000}), TOAST]})
-    provider.answers = {FLASH_LITE_READER: answer(cheap_tart), DEEPSEEK_READER: answer(cheap_tart)}
+    provider.answers = {FLASH_LITE_READER: answer(cheap_tart), HAIKU_READER: answer(cheap_tart)}
 
     verdict = check_receipt(IMAGE)
 
@@ -77,7 +77,7 @@ def test_failed_sum_makes_its_fields_doubtful(provider: FakeProvider) -> None:
 
 def test_malformed_amount_is_doubtful(provider: FakeProvider) -> None:
     negative_tax = GOOD.model_copy(update={"tax": -2_900})
-    provider.answers = {FLASH_LITE_READER: answer(negative_tax), DEEPSEEK_READER: answer(negative_tax)}
+    provider.answers = {FLASH_LITE_READER: answer(negative_tax), HAIKU_READER: answer(negative_tax)}
 
     verdict = check_receipt(IMAGE)
 
@@ -89,13 +89,13 @@ def test_malformed_amount_is_doubtful(provider: FakeProvider) -> None:
 def test_reader_answer_off_shape_sends_receipt_to_review(provider: FakeProvider) -> None:
     provider.answers = {
         FLASH_LITE_READER: answer(GOOD),
-        DEEPSEEK_READER: "Sorry, I can't read this image.",
+        HAIKU_READER: "Sorry, I can't read this image.",
         GEMINI_VOTER: answer(GOOD),
     }
 
     verdict = check_receipt(IMAGE)
 
-    assert verdict.readings[DEEPSEEK_READER] is None
+    assert verdict.readings[HAIKU_READER] is None
     assert verdict.fields == GOOD
     assert set(verdict.confidence.values()) == {0.75}
     assert verdict.outcome == "review queue"
@@ -104,7 +104,7 @@ def test_reader_answer_off_shape_sends_receipt_to_review(provider: FakeProvider)
 def test_total_that_does_not_add_up_makes_the_summary_doubtful(provider: FakeProvider) -> None:
     # 29,000 subtotal + 2,900 tax is 31,900, but both readers read a total of 39,100.
     wrong_total = GOOD.model_copy(update={"total": 39_100})
-    provider.answers = {FLASH_LITE_READER: answer(wrong_total), DEEPSEEK_READER: answer(wrong_total)}
+    provider.answers = {FLASH_LITE_READER: answer(wrong_total), HAIKU_READER: answer(wrong_total)}
 
     verdict = check_receipt(IMAGE)
 
@@ -115,7 +115,7 @@ def test_total_that_does_not_add_up_makes_the_summary_doubtful(provider: FakePro
 
 def test_items_sum_stands_in_for_a_missing_subtotal(provider: FakeProvider) -> None:
     no_subtotal = GOOD.model_copy(update={"subtotal": None})
-    provider.answers = {FLASH_LITE_READER: answer(no_subtotal), DEEPSEEK_READER: answer(no_subtotal)}
+    provider.answers = {FLASH_LITE_READER: answer(no_subtotal), HAIKU_READER: answer(no_subtotal)}
 
     assert check_receipt(IMAGE).outcome == "auto-approve"
 
@@ -123,7 +123,7 @@ def test_items_sum_stands_in_for_a_missing_subtotal(provider: FakeProvider) -> N
 @pytest.mark.parametrize("total", [0, None])
 def test_zero_or_missing_total_is_malformed(provider: FakeProvider, total: int | None) -> None:
     empty = ReceiptFields(line_items=[], subtotal=None, tax=0, service_charge=None, discount=None, total=total)
-    provider.answers = {FLASH_LITE_READER: answer(empty), DEEPSEEK_READER: answer(empty)}
+    provider.answers = {FLASH_LITE_READER: answer(empty), HAIKU_READER: answer(empty)}
 
     verdict = check_receipt(IMAGE)
 

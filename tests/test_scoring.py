@@ -1,4 +1,4 @@
-from tally.reader import DEEPSEEK_READER, FLASH_LITE_READER, GEMINI_VOTER
+from tally.reader import FLASH_LITE_READER, GEMINI_VOTER, HAIKU_READER
 from tally.receipt import FIELD_NAMES, EvalRecord, LineItem, ReceiptFields, Verdict
 from tally.scoring import CurvePoint, mismatches, score_run
 
@@ -46,11 +46,11 @@ def record(
     receipt_id: str,
     tally: ReceiptFields,
     flash_lite: ReceiptFields | None,
-    deepseek: ReceiptFields | None,
+    haiku: ReceiptFields | None,
     score: float,
 ) -> EvalRecord:
     """A saved record whose every field has the given confidence; auto-approved only at 1.0, the threshold."""
-    readings = {FLASH_LITE_READER: flash_lite, DEEPSEEK_READER: deepseek, GEMINI_VOTER: tally}
+    readings = {FLASH_LITE_READER: flash_lite, HAIKU_READER: haiku, GEMINI_VOTER: tally}
     verdict = Verdict(
         readings=readings,
         fields=tally,
@@ -69,15 +69,15 @@ LABELS = {"dev-000": RIGHT, "dev-001": RIGHT, "dev-002": RIGHT}
 
 def test_score_run_gives_rate_curve_and_baselines() -> None:
     records = [
-        record("dev-000", tally=RIGHT, flash_lite=RIGHT, deepseek=RIGHT, score=1.0),
-        record("dev-001", tally=RIGHT, flash_lite=WRONG_TOTAL, deepseek=RIGHT, score=0.75),
-        record("dev-002", tally=WRONG_TOTAL, flash_lite=WRONG_TOTAL, deepseek=None, score=0.5),
+        record("dev-000", tally=RIGHT, flash_lite=RIGHT, haiku=RIGHT, score=1.0),
+        record("dev-001", tally=RIGHT, flash_lite=WRONG_TOTAL, haiku=RIGHT, score=0.75),
+        record("dev-002", tally=WRONG_TOTAL, flash_lite=WRONG_TOTAL, haiku=None, score=0.5),
     ]
 
     report = score_run(records, LABELS)
 
     assert report.receipts == 3
-    assert report.fully_correct_by_reader == {FLASH_LITE_READER: 1, DEEPSEEK_READER: 2}
+    assert report.fully_correct_by_reader == {FLASH_LITE_READER: 1, HAIKU_READER: 2}
     assert (report.auto_approved, report.auto_approved_fully_correct) == (1, 1)
     assert report.accept_all == 2
     assert report.one_reader_no_checks == 1
@@ -90,9 +90,9 @@ def test_score_run_gives_rate_curve_and_baselines() -> None:
 
 def test_failures_counted_by_type() -> None:
     records = [
-        record("dev-000", tally=WRONG_TOTAL, flash_lite=None, deepseek=None, score=0.0),
-        record("dev-001", tally=WRONG_TOTAL, flash_lite=None, deepseek=None, score=0.0),
-        record("dev-002", tally=MISSED_ITEM, flash_lite=None, deepseek=None, score=0.0),
+        record("dev-000", tally=WRONG_TOTAL, flash_lite=None, haiku=None, score=0.0),
+        record("dev-001", tally=WRONG_TOTAL, flash_lite=None, haiku=None, score=0.0),
+        record("dev-002", tally=MISSED_ITEM, flash_lite=None, haiku=None, score=0.0),
     ]
 
     report = score_run(records, LABELS)

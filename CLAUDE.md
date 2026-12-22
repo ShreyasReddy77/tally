@@ -6,7 +6,8 @@ approve with no human at >= 97% fully correct. The rest go to a review screen wi
 
 ## Hard rules
 
-1. Rs 0. Free-tier model keys only, from projects with no billing. Ask before anything costs money.
+1. Models run on prepaid aicredits.in credit only (T9): no card, no auto top-up. Everything else stays Rs 0. Ask before
+   any new cost or top-up.
 2. Real numbers only: every number comes from a saved run and the command that produced it.
 3. The test split stays sealed until the freeze (CODING_STANDARDS T1-T2).
 4. No feature outside `SPEC.md`. If the spec looks wrong, say so and wait.
@@ -20,7 +21,7 @@ approve with no human at >= 97% fully correct. The rest go to a review screen wi
 | `PROGRESS.md` | Where the work is, open questions, next step (private, gitignored) | `resume`, every session start | - |
 | `SPEC.md` | What to build (his `/to-spec`; GitHub issue #1 mirrors it) | Planning or building any ticket | - |
 | `CODING_STANDARDS.md` | How code is written and proven; Tally rules in section T | Before writing or reviewing code | - |
-| `MODELS.md` | Models, free limits, measured numbers | Touching `llm.py` or any model call | Not touching models |
+| `MODELS.md` | Models, prices, limits, measured numbers | Touching `llm.py` or any model call | Not touching models |
 | `SETUP.md` | Steps only he does: keys, accounts, repo | He is setting something up | Building code |
 | `NOTES.md` | Running log: what was tried, what did not work | Writing up results, "what didn't work" | Routine coding |
 | `learn/DECISIONS.md` | Tally decisions T1.. (short forms of portfolio D65-D67) | Making or explaining a choice | - |

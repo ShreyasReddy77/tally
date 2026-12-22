@@ -1,15 +1,18 @@
 # Models
 
-Rs 0 (D67). Every call goes through `src/tally/llm.py` (built in the first ticket), which caches by request hash,
-paces calls, logs tokens and latency, and refuses any model with a price. Limits marked "pilot" are unknown until
-the pilot reads them in each dashboard; each row then gets its source and date.
+All through `src/tally/llm.py` and one provider: aicredits.in, prepaid by UPI (T9). The gateway caches by request hash,
+paces calls, logs tokens, cost and latency, and refuses any model not in this table.
 
-| Model | Role | Provider | Free limits | Where from |
-|---|---|---|---|---|
-| Gemini 3.8 Flash (`gemini-3.8-flash`, from the models list 21 Dec) | Vote on disagreeing fields (T7; was reader 1); boxes for highlighting, #7 must fit 20/day | Google AI Studio, new `tally` project, no billing | **20 req/day** (`GenerateRequestsPerDayPerProjectPerModel-FreeTier`) | The API's own 429 RESOURCE_EXHAUSTED, 21 Dec 2026 |
-| DeepSeek V4.1 Flash (`deepseek-ai/deepseek-v4.1-flash-1017`) | Reader 2 (different model family; replaces Nemotron, whose free image calls failed for hours, T6) | Munito free tier (phone-verified, no card; runs on spare capacity at lower priority) | 200 req/min, 400K input + 60K output tokens/min; 2M tokens/day | Per-minute: Munito's own rate-limit headers on a live answer, 22 Dec 2026. Per day: docs.munito.ai, 21 Dec 2026 (the dashboard shows no limits) |
-| Gemini 3.5 Flash-Lite (`gemini-3.5-flash-lite`, from the models list 21 Dec) | Reader 1 (T7) | Same AI Studio project | 15 req/min, 250K tokens/min, 500 req/day | AI Studio rate-limit page, 21 Dec 2026 |
+| Model | Role | Price per 1M tokens, in / out | Measured per call (pilot, 30 receipts) |
+|---|---|---|---|
+| Gemini 3.5 Flash-Lite (`google/gemini-3.5-flash-lite`) | Reader 1 | $0.30 / $2.50 | Rs 0.10, median 1.8 s |
+| Claude Haiku 5.5 (`anthropic/claude-haiku-5.5`) | Reader 2 (a different model family) | $0.10 / $0.50 | Rs 0.04, median 2.4 s |
+| Gemini 3.8 Flash (`google/gemini-3.8-flash`) | Vote on disagreeing fields; boxes for highlighting (#7) | $0.825 / $4.125 | Rs 1.19 (0.23 to 3.23), median 14.7 s, max 61.5 s |
 
-Rule (D67, reworded in T5): if a reader's free limits can't finish the dev run within 3 days, swap it for Gemini 3.5
-Flash-Lite and say so here. Applied to Gemini 3.8 Flash on 21 Dec 2026 (T7).
-Google may use free-tier inputs; the upload page says so.
+- Prices: aicredits' own `/v1/models`, 22 Dec 2026. Measured: `cost` (Rs) and `latency_seconds` in
+  `data/cache/calls.jsonl`. The vote's cost is mostly hidden thinking tokens, billed but only visible in `total_tokens`.
+- Pilot total: Rs 16.18 for 30 receipts (70 calls), so about Rs 54 per 100 receipts, three quarters of it votes.
+- Limits: 60 requests a minute (`/v1/credits`); a message over 5 MiB is refused (its 400 error), so images go as JPEG.
+  It holds the price of the longest possible answer while a call runs, so `max_tokens` is capped.
+- aicredits keeps request content for 7 days; the upload page says so.
+- The free tiers used before 22 Dec (Google AI Studio, Munito) are in NOTES.md and T5-T8.

@@ -84,3 +84,25 @@ Running log: what was tried, what worked, what did not.
   to 4.1-4.7 MiB. Flash-Lite's reading of dev-027 is identical before and after, no mismatch with the label (scratch
   script: `read_receipt` at both sizes + `scoring.mismatches`). DeepSeek now answers dev-027 with the same 502 as the
   rest instead of the 400, so its reading of a shrunk image is still unchecked.
+
+## 22 Dec 2026 - Slice 02 (#3): pilot done through aicredits.in: GO
+
+- `uv run --env-file .env python -m tally.run dev --limit 30`, then `uv run python -m tally.score dev runs/dev-30.jsonl`:
+  - Flash-Lite 20/30 (67%), Claude Haiku 5.5 22/30 (73%) fully correct
+  - auto-approved 17/30 (57%), of which fully correct **17/17**
+  - baselines: accept all 23/30 (77%), one reader with no checks 20/30 (67%)
+- **Go**, by the written rule: best reader 73% (needs >= 70%); at threshold 1.0, 17 auto-approved (needs >= 5) and
+  100% fully correct, 23 points above accept all (needs >= 10).
+- Read with care: 17 receipts is a small sample, and Haiku was picked as reader 2 on 20 of these same 30.
+- Next threshold down (0.75): 23 approved, 21 right (91%), below the 97% target. The full dev run decides.
+- The 7 receipts Tally got wrong, all in review:
+  - extra words kept or cut in an item name: dev-002 ("50%" cut), dev-025 ("1Prs", "1Glsl" kept; 7 names)
+  - a non-item line read as an item: dev-007 (club card), dev-008 ("AMOUNT")
+  - an unreadable item name: dev-016 (also a subtotal the label leaves out)
+  - the label leaves out something the readers found, or the reverse: dev-021 (discount), dev-029 (total, "0" discount)
+- What did not work on the way:
+  - DeepSeek on aicredits does not think unless sent `reasoning_effort: "high"`; without it, 2 of 8 fully correct.
+  - Many calls at once got **402 "insufficient balance"** with Rs 44 left: the price of the longest possible answer is
+    held during each call. Fixed with a `max_tokens` cap and 4 receipts at once.
+  - PNGs over about 3.7 MB are refused (5 MiB message limit). As JPEG at quality 90, dev-000..019 go from 40.9 to 4.5 MiB.
+- Comparison of reader 2 candidates: scratch script, same prompt and schema, scored with `scoring.mismatches`; T9 has it.

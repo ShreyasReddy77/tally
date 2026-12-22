@@ -84,3 +84,15 @@ Short versions of portfolio decisions D65-D67 (`C:\My-Portfolio\DECISIONS.md` ha
   sending those receipts straight to review (counts a provider's limit as a reading failure).
 - **Interview:** "Four receipts were too big for one provider, so I shrank only those, and checked that the same
   model read one of them identically before and after."
+
+## T9 - One prepaid provider; reader 2 is Claude Haiku 5.5 (#3, 22 Dec 2026)
+- **Chosen:** all three models through aicredits.in, prepaid by UPI with no card, so the credit is the hard spending
+  cap. This replaces "Rs 0" for models only (T3): the free tiers stalled the pilot at 15/30 with 502s, 503s and a
+  20-a-day limit. Reader 2 changes too. On dev-000..019, fully correct: Haiku 5.5 15/20 at 2.5 s, DeepSeek 12/20
+  at 21 s and four times the price. Every image is sent as a full-size JPEG (replaces T8), because the
+  provider refuses messages over 5 MiB. All 30 pilot receipts were read again, so no provider is mixed.
+- **Given up:** Qwen 3.8 Flash (right on 15 of the 17 it answered, but 18 s a call and 3 timeouts); GPT-6 Luna and
+  GLM 5.3 Flash (3 of 9 and 2 of 7); low thinking for the vote (cheaper, but got the first two votes it was tried on
+  wrong). Cost: a reseller that sees the receipts, and reader 2 was picked on 20 of the pilot's own 30 receipts.
+- **Interview:** "Free tiers blocked my pilot for two days, so I moved to a small prepaid credit, compared five
+  second readers on the same receipts, and picked the one that was more accurate, eight times faster and cheaper."
