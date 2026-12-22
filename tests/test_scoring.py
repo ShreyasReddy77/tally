@@ -114,12 +114,13 @@ def test_failures_counted_by_type() -> None:
 
 def test_threshold_is_the_lowest_score_with_97_percent_fully_correct() -> None:
     curve = [
-        CurvePoint(threshold=1.0, auto_approved=50, fully_correct=48),  # 96%: a stricter score may miss the target
-        CurvePoint(threshold=0.75, auto_approved=100, fully_correct=97),
-        CurvePoint(threshold=0.5, auto_approved=104, fully_correct=100),  # 96.2%
+        CurvePoint(threshold=1.0, auto_approved=40, fully_correct=40),
+        CurvePoint(threshold=0.75, auto_approved=50, fully_correct=48),  # 96%: missed here, reached again below
+        CurvePoint(threshold=0.5, auto_approved=100, fully_correct=97),
+        CurvePoint(threshold=0.25, auto_approved=104, fully_correct=100),  # 96.2%
     ]
 
-    assert pick_threshold(curve) == curve[1]
+    assert pick_threshold(curve) == curve[2]
 
 
 def test_no_threshold_when_no_score_reaches_97_percent() -> None:
