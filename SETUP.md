@@ -46,4 +46,25 @@ gh secret set LANGFUSE_SECRET_KEY
 gh secret set LANGFUSE_BASE_URL
 ```
 
-Neon and Vercel are set up by the tickets that need them.
+## 5. Neon and Vercel (the live site, #5)
+
+Neon keeps the 8 sample receipts. Vercel runs the site. Do this after the sample receipt page is on `main`. Both are free;
+if either one asks for a card, stop and tell Claude.
+
+**Neon, the database**
+
+1. Go to https://neon.com and sign up with GitHub.
+2. Create a project named `tally`. Region: **AWS Asia Pacific (Singapore)**. It cannot be changed later.
+3. Press **Connect** and turn **Connection pooling** on. The address shown now has `-pooler` in it.
+4. Copy the whole address, starting at `postgresql://`, into `.env` after `DATABASE_URL=`. It holds the password, so treat it like a key.
+5. Tell Claude it is there. Claude fills the database and tells you when to go on.
+
+**Vercel, the site**
+
+1. Go to https://vercel.com and sign up with GitHub on the free **Hobby** plan.
+2. Press **Add New**, then **Project**. When GitHub asks which repositories Vercel may see, choose only `tally`, then import it.
+3. Framework: choose **Services**. The rest is read from `vercel.json`, so change nothing else.
+4. Add one environment variable: name `DATABASE_URL`, value the same Neon address, marked as a **Secret**, for
+   **Production** only.
+5. Press **Deploy** and wait for it to finish.
+6. Send Claude the site's address (it ends in `.vercel.app`). Never send the database address.
