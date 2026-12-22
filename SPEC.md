@@ -180,8 +180,9 @@ everything else is on free tiers.
   (`shortcut:` a Postgres-only bug can slip past tests; add a Postgres CI job if one appears). Tables: receipts,
   verdicts, review edits, audit events.
 - **Front end (Next.js on Vercel).** Pages: home (headline, curve, baselines, samples), receipt (the image being
-  "read", fields lit by confidence), review queue and review screen, audit log, method page. Design references
-  are chosen in the design ticket.
+  "read", fields lit by confidence), review queue and review screen, audit log, method page. A sample receipt's page
+  also shows how the reading compares with CORD's label (decided 22 Dec 2026). Design references are chosen in the
+  design ticket.
 
 **Data shapes and rules:**
 

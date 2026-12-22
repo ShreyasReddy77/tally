@@ -172,13 +172,22 @@ Running log: what was tried, what worked, what did not.
 
 ## 22 Dec 2026 - Slice 04 (#5): the site
 
-- `web/` shows the 8 saved readings: the list at `/`, one receipt at `/receipt/dev-021`. README says how to run it.
-- Contrast measured on screenshots of the rendered page, not only computed from the tokens. Lowest text on a lit line: 8.9
-  light, 5.8 dark (dev-008, the items at confidence 0). Lowest soft text beside a glow: 6.4 light, 6.7 dark. AA asks for 4.5.
-- Only the two zigzag strips of the paper are masked, not the paper, so the light of a doubtful line falls past its edge.
+- `web/` shows the 8 saved readings: the samples at `/`, one receipt at `/receipt/dev-021`. README says how to run it.
+- `/`: a horizon drawn in WebGL, three figures counted from the API's answer, and the samples as cards passing behind glass.
+  Opening one raises the horizon as a wave; behind it the photo fills in from its own outlines.
+- A receipt: a printer prints the saved reading line by line. A doubtful line glows, stronger with more doubt, with its
+  confidence and the reason in words. "Tear off" brings the printer back to Ready, "Print receipt" plays it again. An orb shows
+  the lowest confidence. The last line says how the reading compares with CORD's label.
+- Reduced motion, or a browser without WebGL 2, gets the same pages standing still: the cards in a row that scrolls, no wave.
 - Did not work, and what replaced it:
-  - "Read again" was taken out of the page while the lines printed, so a keyboard user lost their place. It now stays
-    in the page, invisible, until the last line.
+  - One flat link per card, placed by the card's middle. The glass moves each edge by a different amount, so on a phone a tap on
+    one card opened its neighbour, and on a wide screen half-seen cards had no link. Each link now takes the outline the
+    glass gives its card; `npm test` in `web/` checks it at seven widths, 320 to 1920 px.
+  - The wave ignored a photo that failed to load and showed the one before it. Now it ends, the page says so with a
+    "Try again", and the reading prints anyway.
+  - "not printed" for a blank field. On dev-008 the photo does print a discount that two of the three readings missed, so
+    a blank says "none read".
   - An error state can hide behind the browser's cache: the API's good answers live 5 minutes. Test it in a fresh browser session.
   - `agentRules: false` alone does not stop `next dev` from writing `web/AGENTS.md`; `experimental.agentUpgrade: false` is needed too.
-- A broken web address such as `/receipt/%E0%A4%A` is a plain 500 from Next.js itself, before our code. No link makes one.
+- A broken web address such as `/receipt/%E0%A4%A` is a bare 500 from Next.js itself; a `proxy.ts` does not see it either. A
+  rewrite in `next.config.ts` catches it first and gives our 404 page. Tried with `next start`, not yet on Vercel.
