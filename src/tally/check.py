@@ -9,8 +9,8 @@ from tally.matching import mismatches
 from tally.reader import FLASH_LITE_READER, GEMINI_VOTER, HAIKU_READER, READERS, read_receipt
 from tally.receipt import FIELD_NAMES, DoubtReason, FieldName, Outcome, ReceiptFields, Verdict
 from tally.rules import broken_rules
+from tally.threshold import THRESHOLD
 
-THRESHOLD = 1.0  # shortcut: fixed for the pilot, pick it by the written rule after the full dev run (#4)
 # (the readers agreed, the sums pass) -> confidence. No majority or malformed is 0. Plan: learn/plans/slice-02.md.
 CONFIDENCE = {(True, True): 1.0, (False, True): 0.75, (True, False): 0.5, (False, False): 0.25}
 
