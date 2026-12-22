@@ -57,26 +57,23 @@ def test_run_refuses_to_overwrite_saved_records(tmp_path: Path, monkeypatch: pyt
     saved = tmp_path / "dev-30.jsonl"
     saved.write_text('{"receipt_id": "dev-000"}\n', encoding="utf-8")
     monkeypatch.setattr(run, "RUNS_DIR", tmp_path)
-    monkeypatch.setattr(sys, "argv", ["tally.run", "dev", "--limit", "30"])
 
     with pytest.raises(SystemExit, match="never overwritten"):
-        run.main()
+        start_run(monkeypatch, "dev", "--limit", "30")
 
     assert saved.read_text(encoding="utf-8") == '{"receipt_id": "dev-000"}\n'
 
 
-def test_run_refuses_the_test_split_before_the_freeze(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(sys, "argv", ["tally.run", "test", "--limit", "1"])
-
+def test_run_refuses_the_test_split_before_the_freeze(folder: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     with pytest.raises(ValueError, match="sealed until the freeze"):
-        run.main()
+        start_run(monkeypatch, "test", "--limit", "1")
+
+    assert not (folder / "test-1.jsonl").exists()
 
 
 def test_test_split_opens_only_with_a_marker_for_this_setup(folder: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     marker = folder / "freeze.txt"
 
-    with pytest.raises(ValueError, match="sealed until the freeze"):
-        start_run(monkeypatch, "test", "--limit", "1")
     marker.write_text("0" * 64 + "\n", encoding="utf-8")
     with pytest.raises(ValueError, match="sealed until the freeze"):
         start_run(monkeypatch, "test", "--limit", "1")

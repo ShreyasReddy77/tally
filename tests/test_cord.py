@@ -46,8 +46,3 @@ def test_loader_gives_dev_labels_in_int_rupiah(tmp_path: Path, monkeypatch: pyte
         total=130_850,
     )
     assert receipts[1].label.line_items == [LineItem(name="Kopi Susu", quantity=1, price=23_000)]
-
-
-def test_loader_refuses_test_split_before_freeze() -> None:
-    with pytest.raises(ValueError, match="sealed"):
-        load_split("test")
