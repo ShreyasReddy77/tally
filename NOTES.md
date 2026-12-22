@@ -119,3 +119,27 @@ Running log: what was tried, what worked, what did not.
 - Second try (run 51044508164): green. 31 records with one setup hash, the 30 pilot verdicts unchanged, the first try's
   cache restored, only dev-030 paid for: 2 calls, Rs 0.18 (sum of `cost` in the artifact's `calls.jsonl`). Both calls are
   in Langfuse with model, tokens, cost and answer, no image.
+
+## 22 Dec 2026 - Slice 03 (#4): the full dev run: no threshold reaches 97%
+
+- Actions run 51052961767 from `main` (`limit=100`), 100 records with setup hash `570a4017...5efb96c`. 162 new calls,
+  Rs 26.09 (sum of `cost` in the artifact's `calls.jsonl`); the 30 pilot receipts came from the cache. Every answer
+  ended by itself (`finish_reason` "stop"), none was cut off.
+- `uv run python -m tally.score dev runs/dev-100.jsonl`:
+  - Flash-Lite 67/100, Claude Haiku 5.5 77/100 fully correct
+  - at the strictest threshold (1.0): auto-approved 63/100, of which fully correct **59/63 (93.7%)**, target 97%
+  - baselines: accept all 79/100, one reader with no checks 67/100
+- So the written rule picks **no threshold**. The pilot's 17/17 was a small sample: the other 70 receipts
+  brought 4 wrong ones among 46 approved.
+- The 4 approved but wrong, each checked against its photo. Both readers gave the same answer, so no check could fire:
+  - dev-030: the print head skips part of a letter. The label copies the damage ("BRE/D", "S/USAGE"), the readers say
+    "BREAD", "SAUSAGE".
+  - dev-092: the same, "<FC Winger HC" in the label, "KFC Winger HC" read.
+  - dev-056: "Thai Iced T..x1". The label keeps "x1" in the name with no quantity, the readers also give quantity 1.
+  - dev-049: no line says "total", only "CASH 81.400". The label leaves the total blank, the readers give 81,400
+    (74,000 + 7,400 tax).
+- The 17 wrong ones in review: the pilot's 7, and 10 new (read from the records, not the photos):
+  - a line that is not an item read as one: dev-055 (card payment), dev-091 (add-on), dev-096 (member discount)
+  - a code, price or quantity kept in the name: dev-058, dev-087, dev-089
+  - names: dev-038 (unreadable), dev-059 ("Garlc" read as "Garlic"), dev-041 (names over two lines split up)
+  - service charge and discount mixed up: dev-094
