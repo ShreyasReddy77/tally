@@ -50,7 +50,7 @@ export function ReceiptView({ receiptId }: { receiptId: string }) {
     );
 
   return (
-    <div className="mx-auto grid w-full max-w-[1240px] flex-1 grid-cols-1 items-center gap-x-10 gap-y-6 px-3 pt-[72px] pb-10 sm:px-8 md:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_380px_minmax(0,1fr)]">
+    <div className="mx-auto grid w-full max-w-[1240px] flex-1 max-[352px]:grid-cols-1 items-center gap-x-10 gap-y-6 px-3 pt-[72px] pb-10 sm:px-8 md:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_380px_minmax(0,1fr)]">
       {photo === "failed" && sample ? (
         <div className="grid justify-items-center">
           <NoticeCard title="The photo did not load">

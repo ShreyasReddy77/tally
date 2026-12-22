@@ -41,6 +41,8 @@ for (const [screen, width, flat, pitch] of [
     const card = { width, height: width * 1.36 };
     for (let offset = 0; offset < pitch; offset += 17) {
       const places = [-4, -3, -2, -1, 0, 1, 2, 3, 4].map((slot) => slot * pitch - offset);
+      const hidden = places.filter((place) => Math.abs(place) - width / 2 > throughGlass(lens.half, lens));
+      for (const place of hidden) assert.equal(new Set(seenOutline(place, card, lens).map(([x]) => x)).size, 1);
       for (let x = 1 - lens.half; x < lens.half; x += 5) {
         const shown = places.findIndex((place) => Math.abs(throughGlass(x, lens) - place) < width / 2 - 1);
         const opened = places.flatMap((place, index) => (inside(seenOutline(place, card, lens), x, 0) ? [index] : []));

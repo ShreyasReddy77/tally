@@ -34,10 +34,12 @@ export type Card = { width: number; height: number }; // px
  */
 export function seenOutline(place: number, card: Card, lens: Lens): [x: number, y: number][] {
   const span = lens.half - lens.flat;
-  const bendAt = (x: number) => Math.min(Math.max(Math.abs(x) - lens.flat, 0) / span, 1) ** 2;
+  const bendAt = (x: number) => (Math.max(Math.abs(x) - lens.flat, 0) / span) ** 2;
   const edge = (side: 1 | -1) => {
     const at = place + (side * card.width) / 2;
-    const bend = bendAt(onScreen(at, lens));
+    const seen = onScreen(at, lens);
+    if (Math.abs(seen) >= lens.half) return Math.sign(seen) * lens.half; // no smear for a card that is just out of sight
+    const bend = bendAt(seen);
     // Half of the smear past the edge: further out it is too faint to be a card.
     const smear = ((SMEAR.bend * bend + SMEAR.hard * bend * bend) * Math.min(span / THICK, 1)) / 4;
     return Math.min(Math.max(onScreen(at + side * smear, lens), -lens.half), lens.half);
