@@ -22,6 +22,11 @@ jobs:
     env:
       LIMIT: ${{ inputs.limit || 31 }}
     steps:
+      # Some runners' addresses get no answer from the provider (NOTES.md, 22 Dec 2026). A re-run gets another runner.
+      - name: Check that this runner reaches the model provider
+        run: >-
+          curl --fail --silent --show-error --max-time 10 --output /dev/null https://api.aicredits.in/v1/models
+          || { echo "::error::This runner can't reach aicredits.in. Re-run the job to get another one."; exit 1; }
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v6
       - run: uv sync --locked
