@@ -306,8 +306,28 @@ for n in (77, 29, 0, 86, 30, 56): print(runs[n]['receipt_id'], json.loads(labels
   doubtful blanks (the discount on dev-008, service charge and discount on dev-095) get none, since they have no value to look for.
 - Did not work in the trial before it: the photo as it is. On a tall photo the model's up-and-down scale drifts, and some boxes sat about one line
   off. On a square canvas far fewer do (`learn/plans/slice-06.md`).
-- On a throwaway Postgres 16 in Docker: the tests of the review, the samples and the seed pass there too. Eight decisions at the same moment: one saved, seven
-  refused, one audit event; the same for eight undos. SQLite gives the same.
+- Eight decisions, then eight undos at the same moment: one of each is saved, with one audit event. On SQLite that is a test
+  (`uv run pytest -q -k same_moment`). On a throwaway Postgres 16 in Docker, in PowerShell from the project folder:
+
+```powershell
+docker run -d --rm --name tally-pg -e POSTGRES_PASSWORD=x -p 54377:5432 postgres:16-alpine
+Start-Sleep 5
+$env:DATABASE_URL = "postgresql+psycopg://postgres:x@localhost:54377/postgres"
+uv run python -c "
+from concurrent.futures import ThreadPoolExecutor
+from tally import storage
+from tally.receipt import ReceiptFields
+fields = ReceiptFields(line_items=[], subtotal=None, tax=None, service_charge=None, discount=None, total=1)
+storage.list_audit_events('me')
+with ThreadPoolExecutor(8) as pool:
+    print('decisions saved', sum(pool.map(lambda _: storage.decide('me', 'dev-021', 'approve', fields, []), range(8))))
+    print('undos saved', sum(pool.map(lambda _: storage.undo('me', 'dev-021'), range(8))))
+print('audit events', [event.action for event in storage.list_audit_events('me')])
+"
+docker stop tally-pg
+```
+
+  It prints `decisions saved 1`, `undos saved 1` and `audit events ['undo', 'approve']`.
 - FastAPI repeats the whole body in a 422, and answers 500 when it holds a NaN or half an emoji, which it cannot write back. Our 422 now only says what is wrong.
 
 ## 23 Dec 2026 - Slice 06 (#7): the review pages
@@ -325,3 +345,21 @@ for n in (77, 29, 0, 86, 30, 56): print(runs[n]['receipt_id'], json.loads(labels
 - Seen in a browser, built site: the whole walk by keys alone (correct dev-021, add and remove an item, approve, undo, approve, reject dev-008, undo) at 1280 px
   dark with reduced motion and at 360 px light; both pages at both sizes in both themes. No sideways scroll. axe: 0 violations; it cannot judge the contrast on the gradients.
 - Also seen: a check that answers after a newer one is dropped; a failed check, save, undo, queue, receipt and photo; a receipt decided in another tab; no total.
+
+## 23 Dec 2026 - Slice 06 (#7): what the first review found
+
+- The form stayed open while a decision was saved: an edit made in that moment was lost, and the page showed a total that the server did not hold.
+  It is locked now until the answer is there. Two quick Undos on `/review` lost one, because the second started from an old list.
+- "Hold to reject" rejected on a short tap with two fingers: the second finger started a second timer, and only that one was stopped.
+- The audit event paired the wrong items when one was removed and another edited. Items of the same name are now paired first, then the
+  rest in order. A renamed item can still be paired with another one that was removed.
+- An item doubtful only because the sums fail said "readers differ" (dev-002, dev-005 and dev-007; no sample does). "Sum fails" now stands on the list
+  as a whole and goes out with the last check; "readers differ" is only said where the verdict says so.
+- After an undo and a reload an edited item keeps its box while its name is the same. A renamed one still loses it: the saved copy does not say
+  which line it was.
+- At 360 px the focus went behind the buttons or the photo on "Add an item" and "Remove": only the inputs kept their distance. Now everything in the form does.
+- Did not work: measuring this right after each Tab. The page scrolls smoothly, so nearly every control looked hidden. With reduced motion it stands still at once.
+- A second tap on Approve landed on "Next receipt", so nobody saw Undo. Taps in the first half second after a save now do nothing.
+- Every 422 is one sentence now. Before, a refused body was a list, and the page said "try again" to something that never works.
+- Seen in a browser, built site, 1280x800, 360x740, 360x640 and 320 px, light and dark: Tab and Shift+Tab through dev-008, dev-021 and dev-095 with every
+  control fully in sight on the three phone sizes (light only); a slow and a failed save; no sideways scroll. The two-finger tap was made by a script, not by a hand on a phone.

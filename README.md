@@ -71,8 +71,8 @@ Then open http://localhost:3000. The first page shows the saved report: the stra
 baselines. `/method` says how they were measured. Pick a receipt, and its saved reading prints line by line beside the
 photo, and the fields Tally doubts are lit.
 
-`/review` is the review queue: the 4 sample receipts Tally did not approve. Open one, and the photo zooms to each doubtful field you
-go to. Correct fields, add or remove items, and the validation rules run again on every change. Then approve it, or hold
+`/review` is the review queue: the 4 sample receipts Tally did not approve. Open one, and the photo zooms to the field you go to, if it
+has a box. Correct fields, add or remove items, and the validation rules run again on every change. Then approve it, or hold
 "Hold to reject" down; both can be undone. It all works by keyboard: Enter goes to the next lit field. Your copy is yours alone, kept by
 a cookie for 7 days after your last save.
 
