@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { Icon } from "./icon";
 import { isReceipt, keepPlace, type Landing, useStage } from "./stage";
 
-/** The mark in the middle, the way back to the samples, and the method. From a receipt, home comes under the falling wave. */
+/** The mark in the middle, the way back, and on the right the review queue and the method. From a receipt, home comes under the falling wave. */
 export function SiteHeader() {
   const stage = useStage();
   const pathname = usePathname();
@@ -14,11 +14,18 @@ export function SiteHeader() {
   };
   return (
     <header className="absolute inset-x-0 top-0 z-20 grid h-16 grid-cols-3 items-center px-4 sm:px-8">
-      {pathname !== "/" && (
-        <Link href="/#samples" onNavigate={goHome("samples")} className="inline-flex items-center gap-1.5 text-label">
+      {pathname.startsWith("/review/") ? (
+        <Link href="/review" className="inline-flex items-center gap-1.5 whitespace-nowrap text-label">
           <Icon name="back" />
-          All samples
+          Review queue
         </Link>
+      ) : (
+        pathname !== "/" && (
+          <Link href="/#samples" onNavigate={goHome("samples")} className="inline-flex items-center gap-1.5 text-label">
+            <Icon name="back" />
+            All samples
+          </Link>
+        )
       )}
       <Link
         href="/"
@@ -28,14 +35,24 @@ export function SiteHeader() {
         <Icon name="tally" />
         Tally
       </Link>
-      <Link
-        href="/method"
-        onNavigate={keepPlace}
-        aria-current={pathname === "/method" ? "page" : undefined}
-        className="link col-start-3 justify-self-end text-label"
-      >
-        Method
-      </Link>
+      <nav className="col-start-3 flex gap-3 justify-self-end text-label sm:gap-6">
+        <Link
+          href="/review"
+          onNavigate={keepPlace}
+          aria-current={pathname === "/review" ? "page" : undefined}
+          className="link"
+        >
+          Review
+        </Link>
+        <Link
+          href="/method"
+          onNavigate={keepPlace}
+          aria-current={pathname === "/method" ? "page" : undefined}
+          className="link"
+        >
+          Method
+        </Link>
+      </nav>
     </header>
   );
 }

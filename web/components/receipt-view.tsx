@@ -100,6 +100,9 @@ function OutcomeMoment({ sample }: { sample: SampleReceipt }) {
               </div>
             ))}
           </dl>
+          <Link href={`/review/${sample.receipt_id}`} className="pill pill-solid mt-6">
+            Review this receipt
+          </Link>
         </div>
       )}
     </div>

@@ -95,6 +95,86 @@ export const useSamples = (): Loaded<SampleReceipt[]> => useAnswer("/api/samples
 /** The saved reports, test before dev: the first one is the headline. Empty until one is saved. */
 export const useReports = (): Loaded<SavedReport[]> => useAnswer("/api/reports", ask<SavedReport[]>);
 
+/** The visitor's review queue, the decided receipts included. */
+export const useReviewQueue = (): Loaded<ReviewSummary[]> => useAnswer("/api/review", ask<ReviewSummary[]>);
+
+/** One receipt of the review queue. "missing" is the API's 404. */
+export const useReview = (receiptId: string): Loaded<ReviewReceipt> =>
+  useAnswer(reviewUrl(receiptId), ask<ReviewReceipt>);
+
+const reviewUrl = (receiptId: string) => `/api/review/${encodeURIComponent(receiptId)}`;
+
+/** Why the API did not save, in words for the visitor. `isStale`: the receipt was decided or undone somewhere else. */
+export type Refusal = { reason: string; isStale: boolean };
+
+/** Approve or reject with the visitor's fields. Null when it is saved. */
+export const decide = (receiptId: string, decision: Decision, fields: ReceiptFields) =>
+  save(`${reviewUrl(receiptId)}/decision`, { decision, fields });
+
+/** Put a decided receipt back in the visitor's queue. Null when it is saved. */
+export const undo = (receiptId: string) => save(`${reviewUrl(receiptId)}/undo`);
+
+async function save(path: string, body?: object): Promise<Refusal | null> {
+  const notSaved = { reason: "That was not saved. Nothing is lost: try again.", isStale: false };
+  try {
+    const response = await post(path, body);
+    if (response.ok) return null;
+    const { detail }: { detail: unknown } = await response.json();
+    return typeof detail === "string" ? { reason: detail, isStale: response.status === 409 } : notSaved;
+  } catch {
+    return notSaved; // no network, or an answer that is not JSON
+  }
+}
+
+const post = (path: string, body?: object, signal?: AbortSignal) =>
+  fetch(path, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: body && JSON.stringify(body),
+    signal,
+  });
+
+const TYPING_PAUSE_MS = 250;
+
+export type SumCheck = {
+  /** What the last answer said. It stays while the next one is on its way. */
+  doubts: Doubts;
+  state: "checking" | "failed" | "done";
+  retry: () => void;
+};
+
+/**
+ * The validation rules on a draft, run by the API once the visitor stops typing. `fields` is null while the draft cannot be
+ * sent; `known` is what the rules say about the first one, when that is known already. An answer to an older draft is dropped.
+ */
+export function useSumCheck(fields: ReceiptFields | null, known: Doubts | null): SumCheck {
+  const draft = fields && JSON.stringify(fields);
+  const [answer, setAnswer] = useState({ draft: known && draft, doubts: known ?? {} });
+  const [failed, setFailed] = useState<string | null>(null);
+  const isAnswered = draft === answer.draft;
+
+  useEffect(() => {
+    if (draft === null || isAnswered || failed === draft) return;
+    const abort = new AbortController();
+    const timer = setTimeout(async () => {
+      try {
+        const response = await post("/api/review/check", JSON.parse(draft), abort.signal);
+        if (!response.ok) throw new Error(`The check answered ${response.status}`);
+        setAnswer({ draft, doubts: await response.json() });
+      } catch {
+        if (!abort.signal.aborted) setFailed(draft);
+      }
+    }, TYPING_PAUSE_MS);
+    return () => {
+      clearTimeout(timer);
+      abort.abort();
+    };
+  }, [draft, isAnswered, failed]);
+
+  const state = isAnswered ? "done" : failed === draft && draft !== null ? "failed" : "checking";
+  return { doubts: answer.doubts, state, retry: () => setFailed(null) };
+}
+
 /** Load `path`; `retry` asks again after an error. */
 function useAnswer<T>(path: string, load: (path: string, signal: AbortSignal) => Promise<Answer<T>>): Loaded<T> {
   const [answer, setAnswer] = useState<Answer<T>>({ state: "loading" });

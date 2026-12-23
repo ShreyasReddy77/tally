@@ -1,8 +1,19 @@
-import type { AmountField, Doubts, FieldBox, LineItem, ReceiptFields, ReviewReceipt, ReviewSummary } from "./api.ts";
+import type {
+  AmountField,
+  Decision,
+  Doubts,
+  FieldBox,
+  LineItem,
+  ReceiptFields,
+  ReviewReceipt,
+  ReviewSummary,
+} from "./api.ts";
 import { REASON_WORDS } from "./reading.ts";
 
 /** The amounts in the order the paper prints them. */
 export const AMOUNTS = ["subtotal", "service_charge", "tax", "discount", "total"] as const;
+
+export const DECISION_LABELS: Record<Decision, string> = { approve: "Approved", reject: "Rejected" };
 
 /** What stands in the form: text, as typed. `place` is the item's place in Tally's reading, null for one that is not in it. */
 export type DraftItem = { key: number; place: number | null; quantity: string; name: string; price: string };

@@ -8,6 +8,8 @@ const PATHS = {
   pause: "M7 4.5v11M13 4.5v11",
   play: "M6.5 4l9 6-9 6z",
   close: "M5 5l10 10M15 5L5 15",
+  check: "M4 10.5l4 4 8-9",
+  add: "M10 4v12M4 10h12",
 };
 
 export function Icon({ name }: { name: keyof typeof PATHS }) {

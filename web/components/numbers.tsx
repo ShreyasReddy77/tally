@@ -87,7 +87,7 @@ function Baseline({ name, correct, receipts }: { name: string; correct: number; 
 }
 
 /** Tally marks in groups of five. The words beside them say the same counts. */
-function TallyMarks({ className = "", ...counts }: Record<Mark, number> & { className?: string }) {
+export function TallyMarks({ className = "", ...counts }: Record<Mark, number> & { className?: string }) {
   return (
     <div className={`tally-marks ${className}`}>
       {tallyGroups(counts).map((marks, group) => (
