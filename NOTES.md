@@ -288,3 +288,10 @@ for n in (77, 29, 0, 86, 30, 56): print(runs[n]['receipt_id'], json.loads(labels
   entries at once ("not near", then "near") and the code read the first. It now reads the last one, also where the animations start and stop
   (`whileVisible`). After the fix: 30 of 30 visits painted, and also with an old entry forced in front of every first answer.
 - Seen in a browser at 1280 and 360 px, light and dark, by a separate reviewer: `/` and `/method`, with failing and slow requests; axe finds nothing.
+
+## 23 Dec 2026 - Slice 05 (#6): live
+
+- Saved with `uv run --env-file .env python -m tally.score dev runs/dev-100.jsonl --save`. https://tally-eight-flame.vercel.app/api/reports gives the same
+  counts as the command prints. `/`, `/method` and the API answer the second request from Vercel's edge (`X-Vercel-Cache: HIT`); a receipt page is made
+  for each visit, its data and photo come from the edge.
+- Seen live in a browser at 1280 and 360 px, light and dark: `/`, the result, the samples, `/method` and one receipt. No sideways scroll, no page errors.
