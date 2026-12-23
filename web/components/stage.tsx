@@ -116,7 +116,7 @@ export function StageProvider({ children }: { children: ReactNode }) {
   return (
     <StageContext value={stage}>
       {children}
-      <div ref={host} aria-hidden="true" hidden className="horizon-canvas pointer-events-none fixed z-50" />
+      <div ref={host} aria-hidden="true" hidden className="horizon-canvas pointer-events-none fixed z-50 h-[130svh]" />
     </StageContext>
   );
 }

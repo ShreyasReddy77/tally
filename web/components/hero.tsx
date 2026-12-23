@@ -2,25 +2,29 @@
 
 import Link from "next/link";
 import { type CSSProperties, useEffect, useRef, useState } from "react";
-import type { SampleReceipt } from "@/lib/api";
+import type { SampleReceipt, SavedReport } from "@/lib/api";
 import { focusPart } from "@/lib/focus";
 import { onTheme, prefersStill, type Quad, runQuad, whileVisible } from "@/lib/gl";
 import { CANVAS_SCALE, curveUniforms, followPointer, HORIZON_SHADER, horizonColors, restingCurve } from "@/lib/horizon";
 import { doubtCount } from "@/lib/reading";
+import { share } from "@/lib/report";
 import { ReceiptLink } from "./receipt-link";
 
 let entered = false; // the entrance is for the first visit, not for each way back from a receipt
 
-/** The first screen. `samples` is null until they are loaded, and stays null when they do not load. */
-export function Hero({ samples }: { samples: SampleReceipt[] | null }) {
+type Props = { samples: SampleReceipt[] | null; report: SavedReport | undefined };
+
+/** The first screen. `samples` and `report` are missing until they are loaded, and stay so when they do not load. */
+export function Hero({ samples, report }: Props) {
   // The receipt with the most to show: the one with the most fields in doubt.
   const first = samples?.toSorted((a, b) => doubtCount(b) - doubtCount(a))[0];
-  const approved = samples?.filter((sample) => sample.outcome === "auto-approve").length ?? 0;
-  const figures = samples && [
-    { value: samples.length, label: "picked by hand" },
-    { value: approved, label: "auto-approved" },
-    { value: samples.length - approved, label: "sent to a person" },
-  ];
+  // A run that approved nothing has no shares to show: the result below says so in words.
+  const figures = report &&
+    report.auto_approved > 0 && [
+      { value: share(report.auto_approved, report.receipts), label: "approved with no human" },
+      { value: share(report.auto_approved_fully_correct, report.auto_approved), label: "of those fully correct" },
+      { value: share(report.auto_approved_strictly_correct, report.auto_approved), label: "by the strict rule" },
+    ];
 
   const [enter] = useState(entered ? "" : "enter");
   useEffect(() => {
@@ -53,8 +57,8 @@ export function Hero({ samples }: { samples: SampleReceipt[] | null }) {
             See the samples
           </Link>
         </div>
-        <dl className="mt-auto mb-[17svh] grid min-h-16 grid-cols-3 divide-x divide-[var(--hairline)]">
-          {figures?.map(({ value, label }, index) => (
+        <dl className="mt-auto grid min-h-16 grid-cols-3 divide-x divide-[var(--hairline)]">
+          {(figures || []).map(({ value, label }, index) => (
             <div
               key={label}
               className={`${enter} flex flex-col-reverse justify-end px-3 sm:px-12`}
@@ -65,6 +69,9 @@ export function Hero({ samples }: { samples: SampleReceipt[] | null }) {
             </div>
           ))}
         </dl>
+        <p className="mt-3 mb-[17svh] min-h-5 text-figure-soft text-label">
+          {figures && report.split === "dev" && "Dev split: receipts used for tuning"}
+        </p>
       </div>
     </section>
   );
@@ -76,7 +83,8 @@ function focusSamples() {
   if (samples) focusPart(samples);
 }
 
-function Horizon() {
+/** The living horizon along the bottom of the part of the page it stands in. */
+export function Horizon() {
   const host = useRef<HTMLDivElement>(null);
   useEffect(() => (host.current ? runQuad(host.current, "hero", HORIZON_SHADER, breathe) : undefined), []);
   return <div ref={host} aria-hidden="true" className="horizon-canvas horizon absolute" />;

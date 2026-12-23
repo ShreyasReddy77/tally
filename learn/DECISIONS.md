@@ -126,7 +126,7 @@ Short versions of portfolio decisions D65-D67 (`C:\My-Portfolio\DECISIONS.md` ha
 
 ## T12 - One letter off the label is not a misread (#4, 22 Dec 2026)
 - **Chosen:** scored against the label, an item name one letter off (added, dropped or changed, never a digit) is the same
-  item if the price matches, and a blank quantity counts as 1. Decided **after** the full dev run, before the test run,
+  item if the price and the quantity match, and a blank quantity counts as 1. Decided **after** the full dev run, before the test run,
   because no threshold reached 97%. Of the 4 approved but wrong receipts, 3 were the label's print damage or style
   ("BRE/D", "<FC Winger", a quantity left inside the name). Threshold 1.00: 62/63 (98.4%), by the strict rule
   59/63 (93.7%); the report always prints both. The rule sits in `scoring.py`, outside the setup hash: no reading, vote or

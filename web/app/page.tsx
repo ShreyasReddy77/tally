@@ -12,7 +12,7 @@ export default function HomePage() {
   const samples = answer.state === "ready" && answer.data.length > 0 ? answer.data : null;
   return (
     <>
-      <Hero samples={samples} />
+      <Hero samples={samples} report={reports.state === "ready" ? reports.data[0] : undefined} />
       <Result answer={reports} />
       <section id="samples" aria-label="Sample receipts" className="relative bg-page">
         <div className="relative z-10 flex min-h-svh flex-col justify-center pt-24 pb-10">

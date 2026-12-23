@@ -241,3 +241,13 @@ Running log: what was tried, what worked, what did not.
 - Seen in a browser at 1280 and 360 px, light and dark: `/` and `/method`, no sideways scroll. Slow, failed and normal report:
   the samples did not move in any frame (0 px), and Back from a receipt came to the exact place, also after "See the samples".
 - With the browser's letters at 24 px, the comparison and the curve's table fit 360 px. At 32 px they still do not.
+
+## 23 Dec 2026 - Slice 05 (#6): the result in the hero, and light on the method page
+
+- The hero's three figures were counts of the samples (8 picked, 4 approved, 4 to a person). Beside a 63% result, "4 of 8" read like a second,
+  worse rate. They are now the result from `/api/reports`, with "Dev split: receipts used for tuning" under them.
+- `/method` looked plain next to the other pages. It now opens under the same living horizon, a thread of its light runs down beside the
+  words and lights a mark at each chapter, and the words rise as they come into view. The scroll part is CSS only
+  (`animation-timeline: view()`): a browser without it, or with reduced motion, shows everything at once, lit.
+- No count-up on the numbers: on the way it would show numbers that nobody measured.
+- Seen in a browser at 1280 and 360 px, light and dark, also with reduced motion, the report failing, 24 px letters and a 780x360 screen: no sideways scroll.

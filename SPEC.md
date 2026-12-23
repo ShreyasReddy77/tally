@@ -178,7 +178,7 @@ everything else is on free tiers.
   audit log, so one visitor's edits never show for another.
 - **Storage.** Neon Postgres in production, through one storage module; tests use SQLite in a temp folder
   (`shortcut:` a Postgres-only bug can slip past tests; add a Postgres CI job if one appears). Tables: receipts,
-  verdicts, review edits, audit events.
+  verdicts, reports (one per split, what `/api/reports` serves), review edits, audit events.
 - **Front end (Next.js on Vercel).** Pages: home (headline, curve, baselines, samples), receipt (the image being
   "read", fields lit by confidence), review queue and review screen, audit log, method page. A sample receipt's page
   also shows how the reading compares with CORD's label (decided 22 Dec 2026). Design references are chosen in the
@@ -192,10 +192,11 @@ everything else is on free tiers.
 - Scored fields: each line item (name, quantity, price), subtotal, tax, service charge, discount and total.
   Numbers match by value; on tax, service charge and discount a printed 0 and a blank are the same. Text matches
   after normalising (case, spaces, punctuation); line items match as a multiset. Against the label only, an item name
-  one letter off (added, dropped or changed, never a digit) counts as the same when the price matches, and a blank
-  quantity counts as 1; two readers are still compared strictly. This was changed after the full dev run and before the
-  test run (T12), so the strict count is always reported beside the result. A receipt is fully correct when
-  every scored field matches. Merchant and date are not read: CORD blurs them. The exact rules go in the README.
+  one letter off (added, dropped or changed, never a digit) counts as the same when the price and the quantity
+  match, and a blank quantity counts as 1; two readers are still compared strictly. This was changed after the full
+  dev run and before the test run (T12), so the strict count is always reported beside the result. A receipt is fully
+  correct when every scored field matches. Merchant and date are not read: CORD blurs them. The exact rules go in the
+  README.
 - Field confidence comes from reader agreement, the validation rules and well-formedness. The receipt's score is
   its least confident field. The threshold is the lowest score at which the auto-approved dev receipts are
   >= 97% fully correct. The exact way they combine is settled from the pilot's failures and then frozen.

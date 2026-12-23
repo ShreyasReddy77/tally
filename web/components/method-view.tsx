@@ -3,6 +3,7 @@
 import type { ReactNode } from "react";
 import { type SavedReport, useReports } from "@/lib/api";
 import { outOf, share } from "@/lib/report";
+import { Horizon } from "./hero";
 import { ReportNotice } from "./notice";
 
 const SPLIT_NAMES: Record<SavedReport["split"], string> = { dev: "Dev split", test: "Test split" };
@@ -13,105 +14,117 @@ export function MethodView() {
   const reports = answer.state === "ready" ? answer.data : [];
   const onlyDev = reports.length > 0 && !reports.some((report) => report.split === "test");
   return (
-    <article className="mx-auto w-full max-w-[68ch] px-5 pt-28 text-pretty sm:pt-32">
-      <h1 className="font-display text-method">How this was measured</h1>
-      <Chapter title="The numbers">
-        <div className="numbers-box">
-          {reports.length > 0 ? <Numbers reports={reports} /> : <ReportNotice answer={answer} />}
+    <article className="text-pretty">
+      <header className="relative h-[73svh] min-h-[500px] px-5 pt-[19svh]">
+        {/* The horizon's canvas is 1.3 times as high as this box, so it ends where the header ends. */}
+        <div className="absolute inset-x-0 top-0 h-[calc(100%/1.3)]">
+          <Horizon />
         </div>
-      </Chapter>
-      <Chapter title="Two splits">
-        <p>
-          The dev split is for tuning. The threshold was picked on it. The test split is for the final number: it is
-          read once, after the freeze.
-          {onlyDev &&
-            " No test result is published yet, so every number here is from the dev split and may flatter Tally."}
-        </p>
-      </Chapter>
-      <Chapter title="How a receipt is read">
-        <p>
-          Two readers, models from different companies, read every receipt. Where they disagree, a third model votes.
-          Then the receipt's own sums are checked. That gives each field a confidence. A receipt is approved only if its
-          least sure field reaches the threshold.
-        </p>
-      </Chapter>
-      <Chapter title="What fully correct means">
-        <p>A receipt is fully correct when every field matches CORD v2's label:</p>
-        <ul className="mt-5 divide-y divide-[var(--hairline)] border-[var(--hairline)] border-y">
-          <Rule name="Amounts">
-            Subtotal, tax, service charge, discount and total match by value, in whole Rupiah. Cents in a label round to
-            the nearest Rupiah, and a discount counts as positive however it is printed.
-          </Rule>
-          <Rule name="A printed 0 and a blank">
-            The same on tax, service charge and discount. Not on subtotal and total.
-          </Rule>
-          <Rule name="Line items">
-            Match on name, quantity and price together. Their order does not matter, how often each appears does.
-          </Rule>
-          <Rule name="Names">
-            Match on letters and digits only: <span className="whitespace-nowrap">"S-Ovaltine 50%"</span> and "s
-            ovaltine 50" are the same.
-          </Rule>
-          <Rule name="A name one letter off" late>
-            The same item if the price and the quantity match. One letter may be added, dropped or changed, never a
-            digit.
-          </Rule>
-          <Rule name="A blank quantity" late>
-            Counts as 1.
-          </Rule>
-          <Rule name="Shop name and date">Not read: CORD v2 blurs them.</Rule>
-        </ul>
-        <p className="mt-5">
-          The two marked rules were added after the dev run and before any test receipt was read. Some labels copy a
-          damaged print: BRE/D where the readers say BREAD. The strict rule is the scoring without them, and its count
-          is always shown beside the result.
-        </p>
-      </Chapter>
-      <Chapter title="The threshold">
-        <p>The lowest score at which the approved dev receipts reach the target.</p>
-      </Chapter>
-      <Chapter title="The freeze">
-        <p>
-          The prompt, the models and the checks were fixed before the full dev run. Every record of this run carries
-          their setup hash, a kind of fingerprint, and the test split opens only for that same hash.
-        </p>
-      </Chapter>
-      <Chapter title="Two baselines">
-        <p>
-          <strong>Accept all:</strong> approve every receipt with the fields Tally read, so with both readers and the
-          vote. <strong>One reader, no checks:</strong> approve every receipt with the first reader's fields.
-        </p>
-        <p className="mt-4">
-          The numbers above also count the second reader alone. Where it is level with accept all, the first reader and
-          the vote got no more receipts fully correct than it did by itself. Tally uses the same fields as accept all,
-          and sends the doubtful receipts to a person.
-        </p>
-      </Chapter>
-      <Chapter title="The weak spot">
-        <p>
-          The shop name and the date are blurred in CORD v2, so Tally does not read them. It cannot say how well it
-          would.
-        </p>
-      </Chapter>
-      <Chapter title="The receipts">
-        <p>
-          <a className="link" href="https://huggingface.co/datasets/naver-clova-ix/cord-v2">
-            CORD v2
-          </a>{" "}
-          by NAVER Clova: real Indonesian receipts,{" "}
-          <a className="link" href="https://creativecommons.org/licenses/by/4.0/">
-            CC BY 4.0
-          </a>
-          . Photos are converted to JPEG.
-        </p>
-      </Chapter>
+        <h1 className="enter horizon-lit relative text-balance text-center font-display text-display">
+          How this was measured
+        </h1>
+      </header>
+      <div className="relative bg-linear-to-b from-deep to-[70svh] to-page">
+        <div className="light-path relative mx-auto max-w-[68ch] px-5 pt-2">
+          <Chapter title="The numbers">
+            <div className="numbers-box">
+              {reports.length > 0 ? <Numbers reports={reports} /> : <ReportNotice answer={answer} />}
+            </div>
+          </Chapter>
+          <Chapter title="Two splits">
+            <p>
+              The dev split is for tuning. The threshold was picked on it. The test split is for the final number: it is
+              read once, after the freeze.
+              {onlyDev &&
+                " No test result is published yet, so every number here is from the dev split and may flatter Tally."}
+            </p>
+          </Chapter>
+          <Chapter title="How a receipt is read">
+            <p>
+              Two readers, models from different companies, read every receipt. Where they disagree, a third model
+              votes. Then the receipt's own sums are checked. That gives each field a confidence. A receipt is approved
+              only if its least sure field reaches the threshold.
+            </p>
+          </Chapter>
+          <Chapter title="What fully correct means">
+            <p>A receipt is fully correct when every field matches CORD v2's label:</p>
+            <ul className="mt-5 divide-y divide-[var(--hairline)] border-[var(--hairline)] border-y">
+              <Rule name="Amounts">
+                Subtotal, tax, service charge, discount and total match by value, in whole Rupiah. Cents in a label
+                round to the nearest Rupiah, and a discount counts as positive however it is printed.
+              </Rule>
+              <Rule name="A printed 0 and a blank">
+                The same on tax, service charge and discount. Not on subtotal and total.
+              </Rule>
+              <Rule name="Line items">
+                Match on name, quantity and price together. Their order does not matter, how often each appears does.
+              </Rule>
+              <Rule name="Names">
+                Match on letters and digits only: <span className="whitespace-nowrap">"S-Ovaltine 50%"</span> and "s
+                ovaltine 50" are the same.
+              </Rule>
+              <Rule name="A name one letter off" late>
+                The same item if the price and the quantity match. One letter may be added, dropped or changed, never a
+                digit.
+              </Rule>
+              <Rule name="A blank quantity" late>
+                Counts as 1.
+              </Rule>
+              <Rule name="Shop name and date">Not read: CORD v2 blurs them.</Rule>
+            </ul>
+            <p className="mt-5">
+              The two marked rules were added after the dev run and before any test receipt was read. Some labels copy a
+              damaged print: BRE/D where the readers say BREAD. The strict rule is the scoring without them, and its
+              count is always shown beside the result.
+            </p>
+          </Chapter>
+          <Chapter title="The threshold">
+            <p>The lowest score at which the approved dev receipts reach the target.</p>
+          </Chapter>
+          <Chapter title="The freeze">
+            <p>
+              The prompt, the models and the checks were fixed before the full dev run. Every record of this run carries
+              their setup hash, a kind of fingerprint, and the test split opens only for that same hash.
+            </p>
+          </Chapter>
+          <Chapter title="Two baselines">
+            <p>
+              <strong>Accept all:</strong> approve every receipt with the fields Tally read, so with both readers and
+              the vote. <strong>One reader, no checks:</strong> approve every receipt with the first reader's fields.
+            </p>
+            <p className="mt-4">
+              The numbers above also count the second reader alone. Where it is level with accept all, the first reader
+              and the vote got no more receipts fully correct than it did by itself. Tally uses the same fields as
+              accept all, and sends the doubtful receipts to a person.
+            </p>
+          </Chapter>
+          <Chapter title="The weak spot">
+            <p>
+              The shop name and the date are blurred in CORD v2, so Tally does not read them. It cannot say how well it
+              would.
+            </p>
+          </Chapter>
+          <Chapter title="The receipts">
+            <p>
+              <a className="link" href="https://huggingface.co/datasets/naver-clova-ix/cord-v2">
+                CORD v2
+              </a>{" "}
+              by NAVER Clova: real Indonesian receipts,{" "}
+              <a className="link" href="https://creativecommons.org/licenses/by/4.0/">
+                CC BY 4.0
+              </a>
+              . Photos are converted to JPEG.
+            </p>
+          </Chapter>
+        </div>
+      </div>
     </article>
   );
 }
 
 function Chapter({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section className="mt-14 [&_strong]:font-medium">
+    <section className="chapter relative mt-14 [&_strong]:font-medium">
       <h2 className="mb-4 font-display text-title">{title}</h2>
       {children}
     </section>

@@ -37,10 +37,6 @@
   --text-result--line-height: 1;
   --text-result--letter-spacing: -0.055em;
   --text-result--font-weight: 250;
-  --text-method: clamp(2rem, 4.4vw, 3rem);
-  --text-method--line-height: 1.06;
-  --text-method--letter-spacing: -0.035em;
-  --text-method--font-weight: 300;
   --text-title: clamp(1.5rem, 2.3vw, 2rem);
   --text-title--line-height: 1.12;
   --text-title--letter-spacing: -0.03em;
@@ -133,7 +129,6 @@
   top: 0;
   left: 0;
   width: 100%;
-  height: 130svh;
 
   & > canvas {
     display: block;
@@ -394,6 +389,104 @@
 
   @media (width >= 40rem) {
     min-height: 45rem;
+  }
+}
+
+/*
+ * The method: a thread of the horizon's light runs down beside the words. As the page scrolls it reaches each chapter, whose
+ * mark lights up, and the words rise into place. Without scroll-driven animations everything is simply there, and lit.
+ */
+@utility light-path {
+  --thread: 7px; /* from the edge of the column to the middle of the thread */
+  --mark: 8px;
+
+  @media (width >= 56rem) {
+    --thread: -36px;
+    --mark: 12px;
+  }
+  &::before,
+  &::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: calc(var(--thread) - 20px);
+    width: 40px;
+    padding-inline: 19px;
+    background:
+      linear-gradient(transparent, var(--lilac) 12%, var(--periwinkle) 45%, var(--azure) 80%, transparent) 0 0 / 100%
+      90vh content-box;
+    mask: linear-gradient(transparent, black 70px calc(100% - 70px), transparent) no-repeat;
+    pointer-events: none;
+    animation: run-down 9s linear infinite;
+  }
+  &::after {
+    padding-inline: 16px;
+    filter: blur(6px);
+  }
+}
+@utility chapter {
+  &::before {
+    content: "";
+    position: absolute;
+    top: calc(var(--text-title) * var(--text-title--line-height) / 2 - var(--mark) / 2);
+    left: calc(var(--thread) - 20px - var(--mark) / 2); /* 20px: the column's own padding */
+    width: var(--mark);
+    height: var(--mark);
+    border-radius: 99px;
+    background: var(--color-accent);
+    box-shadow:
+      0 0 0 calc(var(--mark) / 3) var(--color-page),
+      0 0 calc(var(--mark) * 1.5) calc(var(--mark) / 2) var(--periwinkle);
+  }
+}
+@supports (animation-timeline: view()) {
+  /* A line across the screen, 78% down: the light has come as far as the page has passed it. */
+  .light-path::before,
+  .light-path::after {
+    animation:
+      thread linear both,
+      run-down 9s linear infinite;
+    animation-timeline: view(78% 22%), auto;
+  }
+  .chapter::before {
+    animation: mark linear both;
+    animation-timeline: view(78% 22%);
+    animation-range: cover 0px cover 40px;
+  }
+  .chapter > :is(h2, p),
+  .chapter :is(tr, li),
+  .numbers-box :is(p, code) {
+    animation: rise linear both;
+    animation-timeline: view();
+    animation-range: entry 0px entry 130px;
+  }
+}
+@keyframes thread {
+  from {
+    mask-size: 100% 0;
+  }
+  to {
+    mask-size: 100% 100%;
+  }
+}
+@keyframes run-down {
+  to {
+    background-position-y: 90vh;
+  }
+}
+@keyframes mark {
+  from {
+    background: var(--color-chip);
+    box-shadow:
+      0 0 0 calc(var(--mark) / 3) var(--color-page),
+      0 0 transparent;
+  }
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(26px);
   }
 }
 
