@@ -178,7 +178,7 @@ everything else is on free tiers.
   audit log, so one visitor's edits never show for another.
 - **Storage.** Neon Postgres in production, through one storage module; tests use SQLite in a temp folder
   (`shortcut:` a Postgres-only bug can slip past tests; add a Postgres CI job if one appears). Tables: receipts,
-  verdicts, reports (one per split, what `/api/reports` serves), review edits, audit events.
+  verdicts, reports (one per split, what `/api/reports` serves), boxes (where a doubtful field is printed), review edits, audit events.
 - **Front end (Next.js on Vercel).** Pages: home (headline, curve, baselines, samples), receipt (the image being
   "read", fields lit by confidence), review queue and review screen, audit log, method page. A sample receipt's page
   also shows how the reading compares with CORD's label (decided 22 Dec 2026). Design references are chosen in the

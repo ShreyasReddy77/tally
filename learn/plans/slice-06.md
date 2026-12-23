@@ -16,7 +16,7 @@ flowchart LR
 
 ## For him to decide
 
-Each has a recommendation. Only 2 stops something: going live.
+Answered 23 Dec 2026: "yes for all", so every recommendation below is decided. For 5 he still has to see the pages before they go live.
 
 1. **May a receipt be approved while its sums fail?** Recommended: yes, with a plain line beside the button ("The sums still do not add up"). Sample
    dev-095 needs it: the shop printed 27,272 + 2,700 = 30,000, so the correct reading never adds up. Not without a total above 0: that is no claim.
