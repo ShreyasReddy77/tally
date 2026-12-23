@@ -19,8 +19,8 @@ type RevealSteps = { half: () => void; done: () => void; failed: () => void };
 type Stage = {
   /** Open a receipt behind the rising wave. False when there is no wave to show: navigate as usual. */
   open: (receiptId: string) => boolean;
-  /** Leave the receipt under the falling wave. False as above. */
-  back: () => boolean;
+  /** Leave the receipt for `home` under the falling wave. False as above. */
+  back: (home: string) => boolean;
   /** Turn the photo's outlines into the photo, where `photo` stands. */
   reveal: (photo: HTMLImageElement, steps: RevealSteps) => void;
   /** There is no photo to reveal after all: show the page. */
@@ -66,9 +66,9 @@ export function StageProvider({ children }: { children: ReactNode }) {
         wave?.rise(imageUrl(receiptId)).then(() => router.push(`/receipt/${receiptId}`));
         return wave !== null;
       },
-      back() {
+      back(home) {
         const wave = playing();
-        wave?.dissolve().then(() => router.push("/", { scroll: false }));
+        wave?.dissolve().then(() => router.push(home, { scroll: false }));
         return wave !== null;
       },
       async reveal(photo, steps) {
@@ -315,6 +315,7 @@ function createScene(host: HTMLElement, quad: Quad) {
       // Not our own link: the page has already changed, so the wave starts from a covered screen.
       const mine = begin({ lift: 1, cover: 1, fill: 0 });
       if (returnTo !== null) scrollTo({ top: returnTo, behavior: "instant" });
+      else document.getElementById(location.hash.slice(1))?.scrollIntoView({ behavior: "instant" });
       returnTo = null;
       place = null;
       takeHorizon();
