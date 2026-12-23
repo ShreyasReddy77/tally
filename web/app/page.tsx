@@ -2,16 +2,19 @@
 
 import { Hero } from "@/components/hero";
 import { Notice } from "@/components/notice";
+import { Result } from "@/components/result";
 import { SampleRow } from "@/components/sample-row";
-import { useSamples } from "@/lib/api";
+import { useReports, useSamples } from "@/lib/api";
 
 export default function HomePage() {
   const answer = useSamples();
+  const reports = useReports();
   const samples = answer.state === "ready" && answer.data.length > 0 ? answer.data : null;
   return (
     <>
       <Hero samples={samples} />
-      <section id="samples" className="relative bg-linear-to-b from-deep to-page">
+      <Result answer={reports} />
+      <section id="samples" className="relative bg-page">
         <div className="relative z-10 flex min-h-svh flex-col justify-center pt-24 pb-10">
           <div className="px-5 text-center">
             <h2 className="font-display text-title">Sample receipts</h2>
@@ -21,13 +24,16 @@ export default function HomePage() {
           </div>
           {samples && <SampleRow samples={samples} />}
           {answer.state === "loading" && (
-            <div role="status" className="glass-row" data-look="painting">
+            // As high as the row and its buttons, so that a place kept for Back is still there when they come.
+            <div role="status" className="pb-[72px]">
               <span className="sr-only">Loading the samples</span>
-              <ul aria-hidden="true">
-                {[1, 2, 3].map((card) => (
-                  <li key={card} className="sample-card" />
-                ))}
-              </ul>
+              <div className="glass-row" data-look="painting" aria-hidden="true">
+                <ul>
+                  {[1, 2, 3].map((card) => (
+                    <li key={card} className="sample-card" />
+                  ))}
+                </ul>
+              </div>
             </div>
           )}
           {!samples && answer.state !== "loading" && (
