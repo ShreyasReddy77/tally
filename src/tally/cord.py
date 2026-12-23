@@ -3,16 +3,14 @@
 import json
 import re
 from pathlib import Path
-from typing import Any, Literal
+from typing import Any
 
 import httpx
 import pyarrow.parquet as pq
 
 from tally import DATA_DIR
 from tally.freeze import refuse_unless_frozen
-from tally.receipt import LineItem, Receipt, ReceiptFields
-
-type Split = Literal["dev", "test"]
+from tally.receipt import LineItem, Receipt, ReceiptFields, Split
 
 CORD_DIR = DATA_DIR / "cord"
 REVISION = "7f0115a4b758a71d6473b8d085751692da2fef98"

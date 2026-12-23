@@ -1,4 +1,4 @@
-"""The shapes every part shares: the fields a reader reads and a label holds, a receipt, and the verdict on it."""
+"""The shapes every part shares: a receipt and its fields, the verdict on it, and the counts over a saved run."""
 
 from typing import Literal
 
@@ -7,6 +7,7 @@ from pydantic import BaseModel
 type FieldName = Literal["line_items", "subtotal", "tax", "service_charge", "discount", "total"]
 type DoubtReason = Literal["disagreement", "failed sum", "malformed"]
 type Outcome = Literal["auto-approve", "review queue"]
+type Split = Literal["dev", "test"]
 
 AMOUNT_FIELDS: tuple[FieldName, ...] = ("subtotal", "tax", "service_charge", "discount", "total")
 # shortcut: the item list is one field (compared as a multiset), split it per item when the review screen lands (#7).
@@ -57,3 +58,24 @@ class EvalRecord(BaseModel):
     receipt_id: str
     verdict: Verdict
     setup_hash: str | None = None  # the frozen setup it ran with (freeze.py); None only in the pilot's saved run
+
+
+class CurvePoint(BaseModel):
+    """At one threshold: how many receipts are auto-approved, and how many of those are fully correct."""
+
+    threshold: float
+    auto_approved: int
+    fully_correct: int
+
+
+class RunCounts(BaseModel):
+    """What a saved run scored against the labels comes to. Counts are receipts; shares are worked out when shown."""
+
+    receipts: int
+    auto_approved: int  # by the verdicts' outcome
+    auto_approved_different: int  # a receipt that is in the split twice counts once
+    auto_approved_fully_correct: int
+    auto_approved_strictly_correct: int  # the same by the frozen comparison, published beside it (T12)
+    accept_all: int  # baseline: Tally's fields, every receipt approved
+    one_reader_no_checks: int  # baseline: reader 1's fields, every receipt approved
+    curve: list[CurvePoint]  # one point per receipt score that occurs, strictest first

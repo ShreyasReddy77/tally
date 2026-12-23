@@ -7,8 +7,8 @@ from conftest import write_cord_parquet
 from tally import cord, freeze, score
 from tally.matching import mismatches
 from tally.reader import FLASH_LITE_READER, GEMINI_VOTER, HAIKU_READER
-from tally.receipt import FIELD_NAMES, EvalRecord, LineItem, ReceiptFields, Verdict
-from tally.scoring import CurvePoint, Report, pick_threshold, score_run
+from tally.receipt import FIELD_NAMES, CurvePoint, EvalRecord, LineItem, ReceiptFields, Verdict
+from tally.scoring import Report, pick_threshold, score_run
 
 
 def fields(line_items: list[LineItem], total: int | None = 45_500, tax: int | None = None) -> ReceiptFields:
@@ -166,6 +166,20 @@ def test_score_run_gives_rate_curve_and_baselines() -> None:
         CurvePoint(threshold=0.75, auto_approved=2, fully_correct=2),
         CurvePoint(threshold=0.5, auto_approved=3, fully_correct=2),
     ]
+
+
+def test_approved_receipts_with_the_same_label_count_once_as_different() -> None:
+    records = [
+        record("dev-000", tally=RIGHT, flash_lite=RIGHT, haiku=RIGHT, score=1.0),
+        record("dev-001", tally=WRONG_TOTAL, flash_lite=RIGHT, haiku=RIGHT, score=1.0),  # read differently, same label
+        record("dev-002", tally=RIGHT, flash_lite=RIGHT, haiku=RIGHT, score=1.0),
+        record("dev-003", tally=RIGHT, flash_lite=RIGHT, haiku=RIGHT, score=0.5),  # in review, so not counted
+    ]
+    labels = {"dev-000": RIGHT, "dev-001": RIGHT, "dev-002": fields([TOAST]), "dev-003": fields([TART, TOAST])}
+
+    report = score_run(records, labels)
+
+    assert (report.auto_approved, report.auto_approved_different) == (3, 2)
 
 
 def test_failures_counted_by_type() -> None:
