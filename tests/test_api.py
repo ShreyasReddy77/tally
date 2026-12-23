@@ -8,6 +8,7 @@ from conftest import FakeProvider
 from fastapi.testclient import TestClient
 from PIL import Image
 
+from tally import score, storage
 from tally.api import app
 from tally.seed import seed
 
@@ -17,6 +18,12 @@ client = TestClient(app)
 @pytest.fixture(autouse=True)
 def samples(saved_run: Path) -> None:
     seed(["dev-000", "dev-001"], saved_run)
+
+
+@pytest.fixture(autouse=True)
+def report(saved_run: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(sys, "argv", ["tally.score", "dev", str(saved_run), "--save"])
+    score.main()
 
 
 def test_sample_list_gives_each_sample_with_its_outcome_and_total() -> None:
@@ -77,7 +84,7 @@ def test_unknown_sample_is_a_404_with_a_message(path: str) -> None:
     assert "cache-control" not in answer.headers
 
 
-@pytest.mark.parametrize("path", ["/api/samples", "/api/samples/dev-000", "/api/samples/dev-000/image"])
+@pytest.mark.parametrize("path", ["/api/samples", "/api/samples/dev-000", "/api/samples/dev-000/image", "/api/reports"])
 def test_good_answers_are_cached_so_most_visitors_never_wake_the_database(path: str) -> None:
     assert client.get(path).headers["cache-control"] == "public, max-age=300, s-maxage=86400"
 
@@ -93,8 +100,49 @@ def test_unseeded_database_gives_an_empty_list_that_is_not_cached(
     assert "cache-control" not in answer.headers  # else the site stays empty for a day after the seed
 
 
+def test_reports_give_the_numbers_of_the_saved_run(saved_run: Path) -> None:
+    answer = client.get("/api/reports")
+
+    assert answer.status_code == 200
+    assert answer.json() == [
+        {
+            "split": "dev",
+            "command": f"uv run python -m tally.score dev {saved_run.as_posix()}",
+            "target": 0.97,
+            "threshold": 1.0,
+            "receipts": 3,
+            "auto_approved": 2,
+            "auto_approved_different": 1,
+            "auto_approved_fully_correct": 2,
+            "auto_approved_strictly_correct": 2,
+            "accept_all": 2,
+            "one_reader_no_checks": 2,
+            "curve": [
+                {"threshold": 1.0, "auto_approved": 2, "fully_correct": 2},
+                {"threshold": 0.25, "auto_approved": 3, "fully_correct": 2},
+            ],
+        }
+    ]
+
+
+def test_the_test_report_comes_first_once_it_is_saved() -> None:
+    [dev] = storage.list_reports()
+    storage.save_report(dev.model_copy(update={"split": "test"}))
+
+    assert [report["split"] for report in client.get("/api/reports").json()] == ["test", "dev"]
+
+
+def test_no_saved_report_is_an_empty_list_that_is_not_cached(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    monkeypatch.setenv("DATABASE_URL", f"sqlite:///{(tmp_path / 'unsaved.db').as_posix()}")
+
+    answer = client.get("/api/reports")
+
+    assert (answer.status_code, answer.json()) == (200, [])
+    assert "cache-control" not in answer.headers  # else the site says "No result yet" for a day after the save
+
+
 def test_samples_are_served_with_no_model_call(provider: FakeProvider) -> None:
-    for path in ("/api/samples", "/api/samples/dev-001", "/api/samples/dev-001/image"):
+    for path in ("/api/samples", "/api/samples/dev-001", "/api/samples/dev-001/image", "/api/reports"):
         assert client.get(path).status_code == 200
 
     assert provider.calls == []

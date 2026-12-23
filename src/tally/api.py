@@ -1,4 +1,4 @@
-"""The site's API: the saved sample receipts, read-only.
+"""The site's API: the saved sample receipts and reports, read-only.
 
 Never imports the model gateway or the CORD loader: opening a sample costs nothing, and pyarrow is not deployed.
 Usage: uv run uvicorn tally.api:app --port 8000 (with DATABASE_URL set)
@@ -11,11 +11,11 @@ from fastapi import FastAPI, HTTPException, Response
 from pydantic import BaseModel
 
 from tally.receipt import DoubtReason, FieldName, Outcome, ReceiptFields
-from tally.storage import database_url, list_samples, load_image, load_sample
+from tally.storage import SavedReport, database_url, list_reports, list_samples, load_image, load_sample
 from tally.threshold import THRESHOLD
 
-# Samples change only when they are seeded again: 5 minutes in the browser, a day at Vercel's edge, so most visitors
-# never wake the database.
+# Samples and reports change only when they are saved again: 5 minutes in the browser, a day at Vercel's edge, so most
+# visitors never wake the database.
 CACHED = {"Cache-Control": "public, max-age=300, s-maxage=86400"}
 
 
@@ -91,6 +91,14 @@ def get_sample_image(receipt_id: str) -> Response:
     if image is None:
         raise _unknown(receipt_id)
     return Response(image, media_type="image/jpeg", headers=CACHED)
+
+
+@app.get("/api/reports")
+def get_reports(response: Response) -> list[SavedReport]:
+    reports = list_reports()
+    if reports:  # an empty list kept for a day would hide the first save
+        response.headers.update(CACHED)
+    return reports
 
 
 def _unknown(receipt_id: str) -> HTTPException:
