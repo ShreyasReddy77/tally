@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import type { Loaded, SavedReport } from "@/lib/api";
 import { outOf, reachesTarget, share } from "@/lib/report";
-import { Curve } from "./curve";
+import { Curve, DOTS } from "./curve";
 import { ReportNotice } from "./notice";
 import { keepPlace } from "./stage";
 
@@ -122,11 +122,11 @@ function CurveNotes({ report: { curve, receipts } }: { report: SavedReport }) {
 function Comparison({ report }: { report: SavedReport }) {
   const { receipts, auto_approved, auto_approved_fully_correct, accept_all, one_reader_no_checks } = report;
   const rows = [
-    { name: "Tally", dot: "curve-chosen", approved: auto_approved, correct: auto_approved_fully_correct },
-    { name: "Accept all", dot: "size-2.5 bg-accent", approved: receipts, correct: accept_all },
+    { name: "Tally", dot: DOTS.tally, approved: auto_approved, correct: auto_approved_fully_correct },
+    { name: "Accept all", dot: DOTS.acceptAll, approved: receipts, correct: accept_all },
     {
       name: "One reader, no checks",
-      dot: "size-2.5 border-2 border-accent",
+      dot: DOTS.oneReader,
       approved: receipts,
       correct: one_reader_no_checks,
     },

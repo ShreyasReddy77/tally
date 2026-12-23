@@ -2,6 +2,13 @@ import type { ReactNode } from "react";
 import type { SavedReport } from "@/lib/api";
 import { chartOf, outOf, share } from "@/lib/report";
 
+/** Each kind of dot. The comparison table is the chart's legend, so it draws them too. */
+export const DOTS = {
+  tally: "curve-chosen",
+  acceptAll: "size-2.5 bg-accent",
+  oneReader: "size-2.5 border-2 border-accent",
+};
+
 /**
  * How many receipts are approved against how many of those are fully correct, one dot per threshold. The stretched SVGs
  * hold only lines: dots and words are HTML placed in percent, so they keep their size at every width.
@@ -83,7 +90,7 @@ export function Curve({ report }: { report: SavedReport }) {
           <Dot
             key={dot.threshold}
             {...dot}
-            className={dot.chosen ? "curve-chosen" : "size-2.5 bg-accent"}
+            className={dot.chosen ? DOTS.tally : DOTS.acceptAll}
             title={`Threshold ${dot.threshold.toFixed(2)}: ${outOf(dot.auto_approved, receipts)} approved, ${outOf(dot.fully_correct, dot.auto_approved)} of those fully correct`}
           >
             {!dot.chosen && (
@@ -96,7 +103,7 @@ export function Curve({ report }: { report: SavedReport }) {
         </span>
         <Dot
           {...oneReader}
-          className="size-2.5 border-2 border-accent"
+          className={DOTS.oneReader}
           title={`One reader, no checks: ${outOf(one_reader_no_checks, receipts)} fully correct`}
         >
           <span className="absolute top-1/2 right-full -translate-y-1/2 whitespace-nowrap">

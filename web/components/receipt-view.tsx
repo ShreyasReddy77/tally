@@ -1,10 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { type SampleReceipt, useSample } from "@/lib/api";
 import { OUTCOME_LABELS, whyChecked } from "@/lib/reading";
-import { Notice, NoticeCard } from "./notice";
+import { Notice, NoticeCard, TryAgain } from "./notice";
 import { Orb } from "./orb";
 import { Photo } from "./photo";
 import { Printer } from "./printer";
@@ -16,7 +16,6 @@ export function ReceiptView({ receiptId }: { receiptId: string }) {
   const stage = useStage();
   // Only "coming" holds the printer back: the reading prints with or without its photo.
   const [photo, setPhoto] = useState<"coming" | "half" | "shown" | "failed" | "retrying">("coming");
-  const photoPlace = useRef<HTMLDivElement>(null);
   const [printed, setPrinted] = useState(false);
   const onHalf = useCallback(() => setPhoto("half"), []);
   const onShown = useCallback(() => setPhoto("shown"), []);
@@ -40,31 +39,22 @@ export function ReceiptView({ receiptId }: { receiptId: string }) {
   if (answer.state === "error")
     return (
       <Notice title="This receipt did not load">
-        <p>The server did not send it. It may only need a moment.</p>
-        <button type="button" className="pill pill-ink" onClick={answer.retry}>
-          Try again
-        </button>
+        <TryAgain onPress={answer.retry}>The server did not send it. It may only need a moment.</TryAgain>
         <Link className="link" href="/#samples">
           All samples
         </Link>
       </Notice>
     );
 
-  function retryPhoto() {
-    photoPlace.current?.focus({ preventScroll: true }); // the button pressed goes away
-    setPhoto("retrying");
-  }
-
   return (
     <div className="mx-auto grid w-full max-w-[1240px] flex-1 max-[352px]:grid-cols-1 items-center gap-x-10 gap-y-6 px-3 pt-[72px] pb-10 sm:px-8 md:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_380px_minmax(0,1fr)]">
-      <div ref={photoPlace} tabIndex={-1} className="outline-none">
+      <div>
         {photo === "failed" && sample ? (
           <div className="grid justify-items-center">
             <NoticeCard title="The photo did not load">
-              <p>It may only need a moment. The reading prints without it.</p>
-              <button type="button" className="pill pill-ink" onClick={retryPhoto}>
-                Try again
-              </button>
+              <TryAgain onPress={() => setPhoto("retrying")}>
+                It may only need a moment. The reading prints without it.
+              </TryAgain>
             </NoticeCard>
           </div>
         ) : (

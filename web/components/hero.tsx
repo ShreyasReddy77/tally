@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { type CSSProperties, useEffect, useRef, useState } from "react";
 import type { SampleReceipt } from "@/lib/api";
+import { focusPart } from "@/lib/focus";
 import { onTheme, prefersStill, type Quad, runQuad, whileVisible } from "@/lib/gl";
 import { CANVAS_SCALE, curveUniforms, followPointer, HORIZON_SHADER, horizonColors, restingCurve } from "@/lib/horizon";
 import { doubtCount } from "@/lib/reading";
@@ -48,7 +49,7 @@ export function Hero({ samples }: { samples: SampleReceipt[] | null }) {
               Read a receipt
             </a>
           )}
-          <Link href="#samples" className="pill pill-rim">
+          <Link href="#samples" onNavigate={focusSamples} className="pill pill-rim">
             See the samples
           </Link>
         </div>
@@ -67,6 +68,12 @@ export function Hero({ samples }: { samples: SampleReceipt[] | null }) {
       </div>
     </section>
   );
+}
+
+/** The router scrolls to the samples, but leaves the focus up here. */
+function focusSamples() {
+  const samples = document.getElementById("samples");
+  if (samples) focusPart(samples);
 }
 
 function Horizon() {

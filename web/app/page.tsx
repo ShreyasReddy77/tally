@@ -1,7 +1,7 @@
 "use client";
 
 import { Hero } from "@/components/hero";
-import { Notice } from "@/components/notice";
+import { Notice, TryAgain } from "@/components/notice";
 import { Result } from "@/components/result";
 import { SampleRow } from "@/components/sample-row";
 import { useReports, useSamples } from "@/lib/api";
@@ -14,7 +14,7 @@ export default function HomePage() {
     <>
       <Hero samples={samples} />
       <Result answer={reports} />
-      <section id="samples" className="relative bg-page">
+      <section id="samples" aria-label="Sample receipts" className="relative bg-page">
         <div className="relative z-10 flex min-h-svh flex-col justify-center pt-24 pb-10">
           <div className="px-5 text-center">
             <h2 className="font-display text-title">Sample receipts</h2>
@@ -38,14 +38,11 @@ export default function HomePage() {
           )}
           {!samples && answer.state !== "loading" && (
             <Notice title={answer.state === "ready" ? "No samples yet" : "The samples did not load"}>
-              <p>
+              <TryAgain onPress={answer.retry}>
                 {answer.state === "ready"
                   ? "The database holds no receipts. The README says how to add them."
                   : "The server did not send them. It may only need a moment."}
-              </p>
-              <button type="button" className="pill pill-ink" onClick={answer.retry}>
-                Try again
-              </button>
+              </TryAgain>
             </Notice>
           )}
         </div>

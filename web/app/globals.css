@@ -123,6 +123,10 @@
     outline: 2px solid var(--color-accent);
     outline-offset: 3px;
   }
+  /* A part of the page that takes the focus so that the next Tab goes on from there. Only controls show the focus. */
+  :is(main, section):focus-visible {
+    outline: none;
+  }
 }
 
 @utility horizon-canvas {

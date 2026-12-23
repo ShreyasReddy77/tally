@@ -20,7 +20,7 @@ export const reachesTarget = ({ auto_approved, auto_approved_fully_correct, targ
 
 /** A place in the plot, in percent of its width and height from the top left corner. */
 type Place = { left: number; top: number };
-export type CurveDot = CurvePoint & Place & { chosen: boolean };
+type CurveDot = CurvePoint & Place & { chosen: boolean };
 
 /** Where everything stands in the chart: across, the share approved; up, the share of those that is fully correct. */
 export function chartOf(report: SavedReport) {
