@@ -1,16 +1,11 @@
-import sys
 from pathlib import Path
 
 import pytest
+from conftest import save_the_report
 
 from tally import score, storage
-from tally.receipt import CurvePoint
+from tally.receipt import CurvePoint, EvalRecord
 from tally.storage import SavedReport
-
-
-def save_the_report(run: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(sys, "argv", ["tally.score", "dev", str(run), "--save"])
-    score.main()
 
 
 def test_saving_the_report_puts_its_numbers_in_the_database(
@@ -62,6 +57,43 @@ def test_a_run_of_part_of_the_split_is_not_saved(
         save_the_report(saved_run, monkeypatch)
 
     assert storage.list_reports() == before
+
+
+@pytest.mark.parametrize("hashes", [[None] * 3, ["another"] * 3, ["today", "today", None]])
+def test_a_run_of_another_setup_is_not_saved(
+    hashes: list[str | None], saved_run: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    records = [EvalRecord.model_validate_json(line) for line in saved_run.read_text(encoding="utf-8").splitlines()]
+    for record, setup in zip(records, hashes, strict=True):
+        if setup != "today":
+            record.setup_hash = setup
+    saved_run.write_text("\n".join(record.model_dump_json() for record in records), encoding="utf-8")
+
+    with pytest.raises(SystemExit, match="Not saved: .* today's setup"):
+        save_the_report(saved_run, monkeypatch)
+
+    assert storage.list_reports() == []
+
+
+def test_a_run_approved_at_another_threshold_is_not_saved(saved_run: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    lines = saved_run.read_text(encoding="utf-8")
+    saved_run.write_text(lines.replace("review queue", "auto-approve"), encoding="utf-8")
+
+    with pytest.raises(SystemExit, match="Not saved: .* threshold 1.00"):
+        save_the_report(saved_run, monkeypatch)
+
+    assert storage.list_reports() == []
+
+
+def test_the_saved_command_names_a_run_inside_the_project_from_its_folder(
+    saved_run: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(score, "PROJECT_DIR", saved_run.parents[1])
+
+    save_the_report(saved_run, monkeypatch)
+
+    [report] = storage.list_reports()
+    assert report.command == f"uv run python -m tally.score dev {saved_run.parent.name}/{saved_run.name}"
 
 
 def test_saving_a_report_again_replaces_only_that_split(saved_run: Path, monkeypatch: pytest.MonkeyPatch) -> None:

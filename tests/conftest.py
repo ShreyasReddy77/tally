@@ -1,5 +1,6 @@
 import base64
 import json
+import sys
 from dataclasses import dataclass, field
 from io import BytesIO
 from pathlib import Path
@@ -11,7 +12,8 @@ import pyarrow.parquet as pq
 import pytest
 from PIL import Image
 
-from tally import cord, llm, tracing
+from tally import cord, llm, score, tracing
+from tally.freeze import setup_hash
 from tally.reader import FLASH_LITE_READER, GEMINI_VOTER, HAIKU_READER
 from tally.receipt import FIELD_NAMES, EvalRecord, LineItem, ReceiptFields, Verdict
 
@@ -157,8 +159,16 @@ def saved_run(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Path:
     run = tmp_path / "dev-3.jsonl"
     records = zip(("dev-000", "dev-001", "dev-002"), (approved, in_review, approved), strict=True)
     run.write_text(
-        "".join(EvalRecord(receipt_id=id_, verdict=verdict).model_dump_json() + "\n" for id_, verdict in records),
+        "".join(
+            EvalRecord(receipt_id=id_, verdict=verdict, setup_hash=setup_hash()).model_dump_json() + "\n"
+            for id_, verdict in records
+        ),
         encoding="utf-8",
     )
     monkeypatch.setenv("DATABASE_URL", f"sqlite:///{(tmp_path / 'tally.db').as_posix()}")
     return run
+
+
+def save_the_report(run: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(sys, "argv", ["tally.score", "dev", str(run), "--save"])
+    score.main()

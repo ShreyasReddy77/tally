@@ -4,7 +4,8 @@ The report: its own command, the threshold the written rule picks (dev only), re
 every failure with its Langfuse trace id (a receipt answered from the cache has no trace).
 
 Usage: uv run python -m tally.score dev runs/dev-30.jsonl
-With --save it also puts the report in the database for the site (DATABASE_URL set, a run of the whole split):
+With --save it also puts the report in the database for the site (DATABASE_URL set, a run of the whole split with
+today's setup and threshold):
 uv run python -m tally.score dev runs/dev-100.jsonl --save
 """
 
@@ -12,7 +13,9 @@ import argparse
 import sys
 from pathlib import Path
 
+from tally import PROJECT_DIR
 from tally.cord import load_split
+from tally.freeze import setup_hash
 from tally.receipt import EvalRecord, RunCounts
 from tally.scoring import TARGET_FULLY_CORRECT, pick_threshold, score_run
 from tally.storage import SavedReport, save_report
@@ -38,7 +41,10 @@ def main() -> None:
 
     total = report.receipts
     setups = {record.setup_hash or "none (saved before the freeze)" for record in records}
-    command = f"uv run python -m tally.score {args.split} {args.records.as_posix()}"
+    run = args.records.resolve()
+    if run.is_relative_to(PROJECT_DIR):  # else the site would show the folders of this laptop
+        run = run.relative_to(PROJECT_DIR)
+    command = f"uv run python -m tally.score {args.split} {run.as_posix()}"
     out = [
         f"command: {command}",
         f"setup hash: {', '.join(sorted(setups))}",
@@ -87,6 +93,12 @@ def main() -> None:
             sys.exit(
                 f"Not saved: {args.records.as_posix()} has {len(records)} records and holds {len(read)} of the "
                 f"{len(receipts)} receipts of the {args.split} split. The site shows whole splits only."
+            )
+        if {record.setup_hash for record in records} != {setup_hash()}:
+            sys.exit(f"Not saved: {args.records.as_posix()} holds records that did not run with today's setup.")
+        if any((record.verdict.score >= THRESHOLD) != (record.verdict.outcome == "auto-approve") for record in records):
+            sys.exit(
+                f"Not saved: {args.records.as_posix()} was not auto-approved at today's threshold {THRESHOLD:.2f}."
             )
         counts = report.model_dump(include=set(RunCounts.model_fields))
         save_report(

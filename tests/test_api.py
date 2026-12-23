@@ -4,11 +4,11 @@ from io import BytesIO
 from pathlib import Path
 
 import pytest
-from conftest import FakeProvider
+from conftest import FakeProvider, save_the_report
 from fastapi.testclient import TestClient
 from PIL import Image
 
-from tally import score, storage
+from tally import storage
 from tally.api import app
 from tally.seed import seed
 
@@ -22,8 +22,7 @@ def samples(saved_run: Path) -> None:
 
 @pytest.fixture(autouse=True)
 def report(saved_run: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(sys, "argv", ["tally.score", "dev", str(saved_run), "--save"])
-    score.main()
+    save_the_report(saved_run, monkeypatch)
 
 
 def test_sample_list_gives_each_sample_with_its_outcome_and_total() -> None:

@@ -103,6 +103,7 @@ def save_report(report: SavedReport) -> None:
 def list_reports() -> list[SavedReport]:
     """The saved reports, test before dev: the first one is the headline. Empty before the first save."""
     with _engine().connect() as connection:
+        # Going down the alphabet, "test" comes before "dev".
         rows = connection.execute(select(_reports.c.report).order_by(_reports.c.split.desc())).scalars()
         return [SavedReport(**report) for report in rows]
 
