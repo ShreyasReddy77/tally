@@ -152,3 +152,14 @@ Short versions of portfolio decisions D65-D67 (`C:\My-Portfolio\DECISIONS.md` ha
   Postgres has can pass the SQLite tests.
 - **Interview:** "The samples are saved results, not live calls, and a test proves that opening one never reaches a model.
   So a public page can't spend my credit."
+
+## T14 - The command that prints the result also publishes it (#6, 23 Dec 2026)
+- **Chosen:** `tally.score --save` prints the report and puts its counts in a `reports` table, one row per split; the API gives
+  test first, then dev, so the test run becomes the headline with no code change. A run of part of a split is not saved. The
+  curve is a line with one dot per threshold and straight pieces between them: confidence has five values, so
+  five points were measured and nothing between them.
+- **Given up:** letting `tally.seed` write it too (rewrites the samples each time, and needs a split option for #11); a JSON file
+  in the repo (a second copy of the result that can go stale); a smooth curve (draws values nobody measured). Cost: one more
+  step by hand, and a report saved without a deploy can take a day to show.
+- **Interview:** "The same command that prints my result saves it for the site, so the page can't show a number the eval
+  didn't give."

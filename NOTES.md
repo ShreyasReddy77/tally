@@ -202,3 +202,15 @@ Running log: what was tried, what worked, what did not.
 - Seen in a browser at 1280 and 360 px, light and dark, and with reduced motion: no sideways scroll, no page error. With the
   API failing, both pages said so with "Try again". The 12 script and style files hold no database address.
 - `/receipt/%E0%A4%A` is a bare "400 Bad Request" on Vercel, not our 404 page as with `next start`. No link on the site makes one.
+
+## 23 Dec 2026 - Slice 05 (#6): the report saved for the site, and two photos that are in the dev split twice
+
+- `uv run python -m tally.score dev runs/dev-100.jsonl --save` (with `DATABASE_URL` set) prints the report and puts its counts in
+  the database; `/api/reports` serves them. No model call, Rs 0, same setup hash, same numbers as on 22 Dec.
+- New line in the report: "different receipts among them: 62". The 63 approved receipts are 62 different ones.
+- Two photos are in the dev split twice, seen side by side: dev-027 and dev-044 (both approved), dev-016 and dev-038 (both in
+  review). So the 100 dev receipts are 98 different ones. They stay in: the split is CORD's. The count goes by equal
+  labels, and no other dev receipts have equal labels (scratch script). In the test split equal labels could be two real
+  receipts, so #11 looks at each pair before publishing.
+- Saved twice on a throwaway Postgres 16 in Docker: one row, and byte for byte the same `/api/reports` answer as SQLite.
+- A run of 5 of the 100 receipts with `--save` prints its report, then stops with "Not saved" and exit code 1.

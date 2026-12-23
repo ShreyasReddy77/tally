@@ -4,7 +4,7 @@ Planned shape (21 Dec 2026). Updated every slice.
 
 Built in slices 02 (#3) and 03 (#4): the receipt check, saved runs, the report, the freeze, traces and the eval workflow.
 Slice 04 (#5) adds the sample receipts: seeded by hand from a saved run, served by an API that never calls a model,
-and shown by a Next.js site.
+and shown by a Next.js site. Slice 05 (#6) adds the saved report: the command that prints it also puts it in the database.
 
 ```mermaid
 flowchart LR
@@ -23,10 +23,11 @@ flowchart LR
     M --> S
     L -->|label| S
     S --> OUT["uv run python -m tally.score dev runs/dev-100.jsonl"]
+    S -->|"--save: the counts, one row per split"| DB
     REC --> SEED["uv run python -m tally.seed<br/>8 sample receipts, on the laptop"]
     L -->|"photo as JPEG, label"| SEED
     SEED --> DB[("storage.py<br/>Neon, or a SQLite file")]
-    DB --> API["api.py<br/>GET /api/samples, /{id}, /{id}/image"]
+    DB --> API["api.py<br/>GET /api/samples, /{id}, /{id}/image<br/>GET /api/reports, test first"]
     API --> WEB["web/ (Next.js)<br/>/ the samples, /receipt/{id} the saved reading, played back"]
 ```
 

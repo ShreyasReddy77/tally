@@ -40,12 +40,14 @@ and it will be reported by both rules.
 
 ## Run the sample receipts
 
-8 dev receipts with their saved verdicts, served from a database. No model is called and no key is needed. The seed
-downloads CORD v2's dev file the first time. In PowerShell, from the project folder:
+8 dev receipts with their saved verdicts, and the dev result above, served from a database. No model is called and no key
+is needed. The seed downloads CORD v2's dev file the first time; `--save` puts the report it prints in the
+database. In PowerShell, from the project folder:
 
 ```powershell
 $env:DATABASE_URL = "sqlite:///data/tally.db"
 uv run python -m tally.seed
+uv run python -m tally.score dev runs/dev-100.jsonl --save
 uv run uvicorn tally.api:app --port 8000
 ```
 
@@ -57,6 +59,7 @@ npm --prefix web run dev
 ```
 
 Then open http://localhost:3000 and pick a receipt. Its saved reading prints line by line beside the photo, and the fields
-Tally doubts are lit. The API's own answers are at http://127.0.0.1:8000/api/samples and `/api/samples/dev-021`.
+Tally doubts are lit. The API's own answers are at http://127.0.0.1:8000/api/samples, `/api/samples/dev-021` and
+`/api/reports`.
 Receipt photos: [CORD v2](https://huggingface.co/datasets/naver-clova-ix/cord-v2),
 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), converted to JPEG.
