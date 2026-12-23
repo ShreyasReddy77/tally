@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { SavedReport } from "./api.ts";
-import { chartOf, outOf, reachesTarget, share } from "./report.ts";
+import { chartOf, outOf, reachesTarget, share, tallyGroups } from "./report.ts";
 
 // A made-up run, so no number here can be mistaken for the measured one.
 const madeUp: SavedReport = {
@@ -74,4 +74,11 @@ test("the dot at the saved threshold is the chosen one", () => {
     chosen.map((dot) => dot.auto_approved),
     [20],
   );
+});
+
+test("the tally has one mark per receipt, in fives, the right ones first", () => {
+  assert.deepEqual(tallyGroups({ right: 4, wrong: 2, person: 1 }), [
+    ["right", "right", "right", "right", "wrong"],
+    ["wrong", "person"],
+  ]);
 });

@@ -83,8 +83,8 @@ function focusSamples() {
   if (samples) focusPart(samples);
 }
 
-/** The living horizon along the bottom of the part of the page it stands in. */
-export function Horizon() {
+/** The living horizon along the bottom of the first screen. */
+function Horizon() {
   const host = useRef<HTMLDivElement>(null);
   useEffect(() => (host.current ? runQuad(host.current, "hero", HORIZON_SHADER, breathe) : undefined), []);
   return <div ref={host} aria-hidden="true" className="horizon-canvas horizon absolute" />;

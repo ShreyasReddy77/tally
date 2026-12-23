@@ -18,6 +18,14 @@ export const outOf = (count: number, of: number) =>
 export const reachesTarget = ({ auto_approved, auto_approved_fully_correct, target }: SavedReport) =>
   auto_approved > 0 && auto_approved_fully_correct / auto_approved >= target;
 
+export type Mark = "right" | "wrong" | "person";
+
+/** One mark per receipt, in groups of five: the right ones, then the wrong ones, then those sent to a person. */
+export function tallyGroups(counts: Record<Mark, number>): Mark[][] {
+  const marks = (["right", "wrong", "person"] as const).flatMap((mark) => Array<Mark>(counts[mark]).fill(mark));
+  return Array.from({ length: Math.ceil(marks.length / 5) }, (_, group) => marks.slice(group * 5, group * 5 + 5));
+}
+
 /** A place in the plot, in percent of its width and height from the top left corner. */
 type Place = { left: number; top: number };
 type CurveDot = CurvePoint & Place & { chosen: boolean };

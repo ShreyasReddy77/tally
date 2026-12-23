@@ -24,11 +24,20 @@
   --font-display: var(--font-face-display), sans-serif;
   --font-sans: var(--font-face-text), sans-serif;
   --font-mono: var(--font-face-mono), monospace;
+  --font-lead: var(--font-face-lead), serif; /* the method's own voice: its leading sentences */
   --text-*: initial;
   --text-display: clamp(2rem, 6.1vw, 5.5rem);
   --text-display--line-height: 1.02;
   --text-display--letter-spacing: -0.035em;
   --text-display--font-weight: 300;
+  --text-heading: clamp(2.125rem, 5.2vw, 4.25rem);
+  --text-heading--line-height: 1.05;
+  --text-heading--letter-spacing: -0.035em;
+  --text-heading--font-weight: 300;
+  --text-lead: clamp(1.375rem, 2.1vw, 1.6875rem);
+  --text-lead--line-height: 1.27;
+  --text-lead--letter-spacing: -0.012em;
+  --text-lead--font-weight: 350;
   --text-figure: 3rem;
   --text-figure--line-height: 1;
   --text-figure--letter-spacing: -0.045em;
@@ -92,6 +101,7 @@
   --orb-frost: light-dark(#d9dcff, #5561dd);
   --orb-dot: #ffffff;
   --photo-shadow: rgb(10 8 60 / 0.45);
+  --miss: light-dark(#c2502a, #ffb690);
   --veil: 0.4;
   --wire: light-dark(#2a3170, #f2f4ff);
 }
@@ -384,11 +394,125 @@
     border-top: 1px solid var(--hairline);
   }
 }
+/* As high while the report loads as with one report, so the words below stand still. */
 @utility numbers-box {
-  min-height: 58rem;
+  min-height: 87rem;
 
   @media (width >= 40rem) {
-    min-height: 45rem;
+    min-height: 47.5rem;
+  }
+}
+
+/* A mark for every receipt, struck one after the other. */
+@utility tally-marks {
+  display: grid;
+  grid-template-columns: repeat(10, 1fr);
+  gap: 10px 8px;
+
+  &.tally-large {
+    grid-template-columns: repeat(5, 1fr);
+    gap: 18px 16px;
+
+    @media (width >= 40rem) {
+      grid-template-columns: repeat(10, 1fr);
+      gap: 26px 28px;
+    }
+  }
+}
+@utility tally-group {
+  overflow: visible;
+  fill: none;
+  stroke-width: 3.4;
+  stroke-linecap: round;
+
+  & > [data-mark="right"] {
+    stroke: var(--color-accent);
+  }
+  & > [data-mark="wrong"] {
+    stroke: var(--miss);
+  }
+  & > [data-mark="person"] {
+    stroke: var(--color-ink-soft);
+    stroke-width: 1.4;
+  }
+  .tally-large > & {
+    filter: drop-shadow(0 2px 9px color-mix(in srgb, var(--periwinkle) 60%, transparent));
+
+    & > path {
+      transform-origin: 50% 0;
+      animation: strike 260ms calc(200ms + var(--nth) * 14ms) var(--ease-out) backwards;
+    }
+  }
+}
+@keyframes strike {
+  from {
+    opacity: 0;
+    transform: scaleY(0);
+  }
+}
+
+/* The way of one receipt, drawn beside the steps: two readings, one answer, two ends. */
+@utility lane {
+  overflow: visible;
+  fill: none;
+  stroke: var(--periwinkle);
+  stroke-width: 2;
+  stroke-linecap: round;
+  filter: drop-shadow(0 1px 6px var(--periwinkle));
+
+  & > circle {
+    fill: var(--color-accent);
+    stroke: var(--color-page);
+  }
+  & > .second {
+    stroke: var(--orb-orchid);
+  }
+  & > circle.second {
+    fill: var(--orb-orchid);
+    stroke: var(--color-page);
+  }
+  & > .to-person {
+    stroke: var(--color-ink-soft);
+    stroke-dasharray: 1 6;
+  }
+}
+
+/* Two slips of paper that count as the same. */
+@utility match {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 34px;
+
+  /* The equals sign between them. */
+  &::before {
+    content: "";
+    position: absolute;
+    top: calc(50% - 4px);
+    left: calc(50% - 8px);
+    width: 16px;
+    height: 8px;
+    border-block: 2px solid var(--color-accent);
+  }
+  & > .paper {
+    min-width: 0;
+    padding: 10px 14px 12px;
+    overflow-wrap: anywhere;
+    filter: drop-shadow(0 8px 12px light-dark(#0f11171f, #00000080));
+  }
+  & dt {
+    color: var(--color-paper-soft);
+    font-family: var(--font-sans);
+  }
+  & dd {
+    font-weight: 500;
+  }
+  & mark {
+    padding-inline: 1px;
+    border-radius: 3px;
+    background: linear-gradient(100deg, var(--flame-1), var(--flame-2) 60%, var(--flame-3));
+    color: inherit;
+    white-space: pre;
   }
 }
 
@@ -397,18 +521,20 @@
  * mark lights up, and the words rise into place. Without scroll-driven animations everything is simply there, and lit.
  */
 @utility light-path {
-  --thread: 7px; /* from the edge of the column to the middle of the thread */
+  --thread: 14px; /* from the edge of the column to the middle of the thread */
   --mark: 8px;
 
-  @media (width >= 56rem) {
-    --thread: -36px;
+  font-size: 1.0625rem;
+
+  @media (width >= 76rem) {
+    --thread: -8px;
     --mark: 12px;
   }
   &::before,
   &::after {
     content: "";
     position: absolute;
-    top: 0;
+    top: 88px; /* under the site's header */
     bottom: 0;
     left: calc(var(--thread) - 20px);
     width: 40px;
@@ -426,11 +552,20 @@
   }
 }
 @utility chapter {
+  position: relative;
+  color: var(--color-ink-soft);
+
+  & :is(h2, em, strong) {
+    color: var(--color-ink);
+  }
+  & strong {
+    font-weight: 500;
+  }
   &::before {
     content: "";
     position: absolute;
     top: calc(var(--text-title) * var(--text-title--line-height) / 2 - var(--mark) / 2);
-    left: calc(var(--thread) - 20px - var(--mark) / 2); /* 20px: the column's own padding */
+    left: calc(var(--thread) - 36px - var(--mark) / 2); /* 36px: the column's own padding */
     width: var(--mark);
     height: var(--mark);
     border-radius: 99px;
@@ -455,8 +590,8 @@
     animation-range: cover 0px cover 40px;
   }
   .chapter > :is(h2, p),
-  .chapter :is(tr, li),
-  .numbers-box :is(p, code) {
+  .chapter > div > p,
+  .chapter li {
     animation: rise linear both;
     animation-timeline: view();
     animation-range: entry 0px entry 130px;

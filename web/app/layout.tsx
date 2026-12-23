@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Red_Hat_Mono, Zalando_Sans, Zalando_Sans_Expanded } from "next/font/google";
+import { Newsreader, Red_Hat_Mono, Zalando_Sans, Zalando_Sans_Expanded } from "next/font/google";
 import type { ReactNode } from "react";
 import { SiteHeader } from "@/components/site-header";
 import { StageProvider } from "@/components/stage";
@@ -8,6 +8,14 @@ import "./globals.css";
 const display = Zalando_Sans_Expanded({ subsets: ["latin"], variable: "--font-face-display" });
 const text = Zalando_Sans({ subsets: ["latin"], variable: "--font-face-text" });
 const mono = Red_Hat_Mono({ subsets: ["latin"], variable: "--font-face-mono" });
+// Not preloaded: only the method page is set in it.
+const lead = Newsreader({
+  subsets: ["latin"],
+  style: ["normal", "italic"],
+  axes: ["opsz"],
+  variable: "--font-face-lead",
+  preload: false,
+});
 
 export const metadata: Metadata = {
   title: { default: "Tally", template: "%s · Tally" },
@@ -16,7 +24,11 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" data-scroll-behavior="smooth" className={`${display.variable} ${text.variable} ${mono.variable}`}>
+    <html
+      lang="en"
+      data-scroll-behavior="smooth"
+      className={`${display.variable} ${text.variable} ${mono.variable} ${lead.variable}`}
+    >
       <body className="antialiased">
         <StageProvider>
           {/* Clips the paper that falls off a printer, here and not on body, where it would stop the page scrolling. */}

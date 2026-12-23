@@ -251,3 +251,26 @@ Running log: what was tried, what worked, what did not.
   (`animation-timeline: view()`): a browser without it, or with reduced motion, shows everything at once, lit.
 - No count-up on the numbers: on the way it would show numbers that nobody measured.
 - Seen in a browser at 1280 and 360 px, light and dark, also with reduced motion, the report failing, 24 px letters and a 780x360 screen: no sideways scroll.
+
+## 23 Dec 2026 - Slice 05 (#6): the method page, crafted
+
+- The big header read like a second home page, and the numbers and rules like tables. The horizon left the page: the title now stands
+  right above the result, and the page starts with it.
+- The numbers are a tally, as in the logo: one mark per receipt, from the counts in `/api/reports`. A mark that is not fully correct is broken
+  as well as peach, so it does not differ by colour alone. Both baselines and the second reader alone are drawn the same way.
+- How a receipt is read is a line: two readings join, are checked, and part again. Leading sentences are set in Newsreader (this page only).
+- Each scoring rule stands under a real pair, CORD's label beside Tally's reading, with the difference marked. The old example for names ("s ovaltine 50")
+  came from a test and not from a receipt, so it went. The row "Shop name and date" went too: "The weak spot" says the same.
+  The six pairs come from:
+
+```
+uv run python -c "
+import json, pyarrow.parquet as pq
+from tally.cord import CORD_DIR
+labels = pq.read_table(CORD_DIR / 'dev.parquet', columns=['ground_truth']).column(0).to_pylist()
+runs = [json.loads(line) for line in open('runs/dev-100.jsonl', encoding='utf-8')]
+for n in (77, 29, 0, 86, 30, 56): print(runs[n]['receipt_id'], json.loads(labels[n])['gt_parse'], runs[n]['verdict']['fields'], sep='\n  ')
+"
+```
+- Seen in a browser at 1280 and 360 px, dark, and 1280 px light; 320 to 1600 px and 24 px letters: no sideways scroll. The failing report, "Try again" and
+  reduced motion work.

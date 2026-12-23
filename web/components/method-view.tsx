@@ -1,12 +1,9 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { type SavedReport, useReports } from "@/lib/api";
-import { outOf, share } from "@/lib/report";
-import { Horizon } from "./hero";
+import { useReports } from "@/lib/api";
 import { ReportNotice } from "./notice";
-
-const SPLIT_NAMES: Record<SavedReport["split"], string> = { dev: "Dev split", test: "Test split" };
+import { Numbers } from "./numbers";
 
 /** The method page. Every measured number stands in its first block, so the words below can be read without the API. */
 export function MethodView() {
@@ -14,109 +11,85 @@ export function MethodView() {
   const reports = answer.state === "ready" ? answer.data : [];
   const onlyDev = reports.length > 0 && !reports.some((report) => report.split === "test");
   return (
-    <article className="text-pretty">
-      <header className="relative h-[73svh] min-h-[500px] px-5 pt-[19svh]">
-        {/* The horizon's canvas is 1.3 times as high as this box, so it ends where the header ends. */}
-        <div className="absolute inset-x-0 top-0 h-[calc(100%/1.3)]">
-          <Horizon />
-        </div>
-        <h1 className="enter horizon-lit relative text-balance text-center font-display text-display">
-          How this was measured
+    <article className="relative text-pretty bg-linear-to-b from-deep to-[70svh] to-page">
+      <div aria-hidden="true" className="afterglow absolute inset-x-0 top-0 h-72 rotate-180" />
+      <div className="light-path relative mx-auto max-w-[1080px] pr-5 pl-9 pt-24 lg:pt-28">
+        <h1 className="enter horizon-lit text-balance font-display text-heading">
+          How this was <em className="font-lead">measured</em>
         </h1>
-      </header>
-      <div className="relative bg-linear-to-b from-deep to-[70svh] to-page">
-        <div className="light-path relative mx-auto max-w-[68ch] px-5 pt-2">
-          <Chapter title="The numbers">
-            <div className="numbers-box">
-              {reports.length > 0 ? <Numbers reports={reports} /> : <ReportNotice answer={answer} />}
-            </div>
-          </Chapter>
-          <Chapter title="Two splits">
-            <p>
-              The dev split is for tuning. The threshold was picked on it. The test split is for the final number: it is
-              read once, after the freeze.
-              {onlyDev &&
-                " No test result is published yet, so every number here is from the dev split and may flatter Tally."}
-            </p>
-          </Chapter>
-          <Chapter title="How a receipt is read">
-            <p>
-              Two readers, models from different companies, read every receipt. Where they disagree, a third model
-              votes. Then the receipt's own sums are checked. That gives each field a confidence. A receipt is approved
-              only if its least sure field reaches the threshold.
-            </p>
-          </Chapter>
-          <Chapter title="What fully correct means">
-            <p>A receipt is fully correct when every field matches CORD v2's label:</p>
-            <ul className="mt-5 divide-y divide-[var(--hairline)] border-[var(--hairline)] border-y">
-              <Rule name="Amounts">
-                Subtotal, tax, service charge, discount and total match by value, in whole Rupiah. Cents in a label
-                round to the nearest Rupiah, and a discount counts as positive however it is printed.
-              </Rule>
-              <Rule name="A printed 0 and a blank">
-                The same on tax, service charge and discount. Not on subtotal and total.
-              </Rule>
-              <Rule name="Line items">
-                Match on name, quantity and price together. Their order does not matter, how often each appears does.
-              </Rule>
-              <Rule name="Names">
-                Match on letters and digits only: <span className="whitespace-nowrap">"S-Ovaltine 50%"</span> and "s
-                ovaltine 50" are the same.
-              </Rule>
-              <Rule name="A name one letter off" late>
-                The same item if the price and the quantity match. One letter may be added, dropped or changed, never a
-                digit.
-              </Rule>
-              <Rule name="A blank quantity" late>
-                Counts as 1.
-              </Rule>
-              <Rule name="Shop name and date">Not read: CORD v2 blurs them.</Rule>
-            </ul>
-            <p className="mt-5">
-              The two marked rules were added after the dev run and before any test receipt was read. Some labels copy a
-              damaged print: BRE/D where the readers say BREAD. The strict rule is the scoring without them, and its
-              count is always shown beside the result.
-            </p>
-          </Chapter>
-          <Chapter title="The threshold">
-            <p>The lowest score at which the approved dev receipts reach the target.</p>
-          </Chapter>
-          <Chapter title="The freeze">
-            <p>
-              The prompt, the models and the checks were fixed before the full dev run. Every record of this run carries
-              their setup hash, a kind of fingerprint, and the test split opens only for that same hash.
-            </p>
-          </Chapter>
-          <Chapter title="Two baselines">
-            <p>
-              <strong>Accept all:</strong> approve every receipt with the fields Tally read, so with both readers and
-              the vote. <strong>One reader, no checks:</strong> approve every receipt with the first reader's fields.
-            </p>
-            <p className="mt-4">
-              The numbers above also count the second reader alone. Where it is level with accept all, the first reader
-              and the vote got no more receipts fully correct than it did by itself. Tally uses the same fields as
-              accept all, and sends the doubtful receipts to a person.
-            </p>
-          </Chapter>
-          <Chapter title="The weak spot">
-            <p>
-              The shop name and the date are blurred in CORD v2, so Tally does not read them. It cannot say how well it
-              would.
-            </p>
-          </Chapter>
-          <Chapter title="The receipts">
-            <p>
-              <a className="link" href="https://huggingface.co/datasets/naver-clova-ix/cord-v2">
-                CORD v2
-              </a>{" "}
-              by NAVER Clova: real Indonesian receipts,{" "}
-              <a className="link" href="https://creativecommons.org/licenses/by/4.0/">
-                CC BY 4.0
-              </a>
-              . Photos are converted to JPEG.
-            </p>
-          </Chapter>
-        </div>
+        <section aria-label="The numbers" className="chapter mt-8">
+          <div className="numbers-box grid content-start gap-20">
+            {reports.length > 0 ? (
+              reports.map((report) => <Numbers key={report.split} report={report} />)
+            ) : (
+              <ReportNotice answer={answer} />
+            )}
+          </div>
+        </section>
+        <Chapter title="Two splits">
+          <Lead>The dev split is for tuning. The threshold was picked on it.</Lead>
+          <p>
+            The test split is for the final number: it is read once, after the freeze.
+            {onlyDev &&
+              " No test result is published yet, so every number here is from the dev split and may flatter Tally."}
+          </p>
+        </Chapter>
+        <Chapter title="How a receipt is read">
+          <ReadingPath />
+        </Chapter>
+        <section className="chapter mt-14 md:mt-18">
+          <h2 className="font-display text-title">What fully correct means</h2>
+          <p className="mt-4 max-w-[52ch] text-balance font-lead text-lead text-ink">
+            A receipt is fully correct when every field matches <em>CORD v2's label.</em>
+          </p>
+          <p className="mt-3">These pairs are from the dev run. Each one counts as a match.</p>
+          <Rules />
+          <p className="mt-10 max-w-[68ch]">
+            The two marked rules were added after the dev run and before any test receipt was read. Some labels copy a
+            damaged print: BRE/D where the readers say BREAD. The strict rule is the scoring without them, and its count
+            is always shown beside the result.
+          </p>
+        </section>
+        <Chapter title="The threshold">
+          <Lead>The lowest score at which the approved dev receipts reach the target.</Lead>
+        </Chapter>
+        <Chapter title="The freeze">
+          <Lead>The prompt, the models and the checks were fixed before the full dev run.</Lead>
+          <p>
+            Every record of this run carries their setup hash, a kind of fingerprint, and the test split opens only for
+            that same hash.
+          </p>
+        </Chapter>
+        <Chapter title="Two baselines">
+          <Lead>
+            <em>Accept all:</em> approve every receipt with the fields Tally read, so with both readers and the vote.
+          </Lead>
+          <Lead>
+            <em>One reader, no checks:</em> approve every receipt with the first reader's fields.
+          </Lead>
+          <p>
+            The numbers above also count the second reader alone. Where it is level with accept all, the first reader
+            and the vote got no more receipts fully correct than it did by itself. Tally uses the same fields as accept
+            all, and sends the doubtful receipts to a person.
+          </p>
+        </Chapter>
+        <Chapter title="The weak spot">
+          <Lead>The shop name and the date are blurred in CORD v2, so Tally does not read them.</Lead>
+          <p>It cannot say how well it would.</p>
+        </Chapter>
+        <Chapter title="The receipts">
+          <Lead>
+            <a className="link" href="https://huggingface.co/datasets/naver-clova-ix/cord-v2">
+              CORD v2
+            </a>{" "}
+            by NAVER Clova: real Indonesian receipts,{" "}
+            <a className="link whitespace-nowrap" href="https://creativecommons.org/licenses/by/4.0/">
+              CC BY 4.0
+            </a>
+            .
+          </Lead>
+          <p>Photos are converted to JPEG.</p>
+        </Chapter>
       </div>
     </article>
   );
@@ -124,79 +97,193 @@ export function MethodView() {
 
 function Chapter({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section className="chapter relative mt-14 [&_strong]:font-medium">
-      <h2 className="mb-4 font-display text-title">{title}</h2>
-      {children}
+    <section className="chapter mt-14 md:mt-18 grid gap-x-12 gap-y-4 md:grid-cols-[17rem_1fr]">
+      <h2 className="text-balance font-display text-title">{title}</h2>
+      <div className="max-w-[62ch] space-y-3">{children}</div>
     </section>
   );
 }
 
-function Rule({ name, late = false, children }: { name: string; late?: boolean; children: ReactNode }) {
+function Lead({ children }: { children: ReactNode }) {
+  return <p className="font-lead text-ink text-lead">{children}</p>;
+}
+
+/** Two readings become one, are checked, and part again: approved, or to a person. */
+function ReadingPath() {
   return (
-    <li className="py-3.5">
-      <p className="flex flex-wrap items-center gap-x-3 gap-y-1 font-medium">
-        {name}
-        {late && (
-          <span className="rounded-full bg-chip px-2.5 py-0.5 font-normal text-label">added after the dev run</span>
-        )}
-      </p>
-      <p className="text-ink-soft">{children}</p>
+    <ol className="font-lead text-ink text-lead">
+      <Step
+        lane={
+          <>
+            <line x1="14" y1="17" x2="14" y2="100%" />
+            <line x1="42" y1="17" x2="42" y2="100%" className="second" />
+            <circle cx="14" cy="17" r="5" />
+            <circle cx="42" cy="17" r="5" className="second" />
+          </>
+        }
+      >
+        <em>Two readers,</em> models from different companies, read every receipt.
+      </Step>
+      <Step
+        lane={
+          <>
+            <path d="M42 0C42 12 28 4 28 17" className="second" />
+            <path d="M14 0C14 12 28 4 28 17" />
+            <line x1="28" y1="17" x2="28" y2="100%" />
+            <circle cx="28" cy="17" r="5" />
+          </>
+        }
+      >
+        Where they disagree, <em>a third model votes.</em>
+      </Step>
+      <Step
+        lane={
+          <>
+            <line x1="28" y1="0" x2="28" y2="100%" />
+            <circle cx="28" cy="17" r="5" />
+          </>
+        }
+      >
+        Then the receipt's own <em>sums are checked.</em> That gives each field a confidence.
+      </Step>
+      <Step
+        lane={
+          <>
+            <path d="M28 17C28 40 42 34 42 58V74" className="to-person" />
+            <path d="M28 0V17C28 40 14 34 14 58V74" />
+            <circle cx="28" cy="17" r="5" />
+          </>
+        }
+      >
+        A receipt is approved only if its <em>least sure field</em> reaches the threshold.
+        <span className="mt-1 block font-sans text-body text-ink-soft">If not, it goes to a person.</span>
+      </Step>
+    </ol>
+  );
+}
+
+function Step({ lane, children }: { lane: ReactNode; children: ReactNode }) {
+  return (
+    <li className="relative min-h-[76px] pb-8 pl-20 last:pb-0">
+      <svg className="lane absolute inset-y-0 left-0 h-full w-14" aria-hidden="true">
+        {lane}
+      </svg>
+      {children}
     </li>
   );
 }
 
-function Numbers({ reports }: { reports: SavedReport[] }) {
-  const rows: [string, (report: SavedReport) => ReactNode][] = [
-    ["Receipts", (report) => report.receipts],
-    ["Target, fully correct", (report) => `at least ${share(report.target, 1)}`],
-    ["Threshold", (report) => report.threshold.toFixed(2)],
-    ["Auto-approved", (report) => outOf(report.auto_approved, report.receipts)],
-    ["Different receipts among them", (report) => report.auto_approved_different],
-    ["Fully correct", (report) => outOf(report.auto_approved_fully_correct, report.auto_approved)],
-    ["By the strict rule", (report) => outOf(report.auto_approved_strictly_correct, report.auto_approved)],
-    ["Accept all, fully correct", (report) => outOf(report.accept_all, report.receipts)],
-    ["One reader, no checks, fully correct", (report) => outOf(report.one_reader_no_checks, report.receipts)],
-    ["The second reader alone, fully correct", (report) => outOf(report.second_reader_no_checks, report.receipts)],
-    ["Sent to a person", (report) => report.receipts - report.auto_approved],
-  ];
+/** Each rule with a real pair it lets through: CORD's label as it is written, and what Tally read. `mark` is where they differ. */
+function Rules() {
   return (
-    <div>
-      <table className="figures">
-        <thead>
-          <tr>
-            <td />
-            {reports.map(({ split }) => (
-              <th key={split} scope="col">
-                {SPLIT_NAMES[split]}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map(([name, value]) => (
-            <tr key={name}>
-              <th scope="row">{name}</th>
-              {reports.map((report) => (
-                <td key={report.split}>{value(report)}</td>
-              ))}
-            </tr>
-          ))}
-        </tbody>
-      </table>
-      {reports.map(({ split, command, auto_approved, auto_approved_different }) => (
-        <div key={split} className="mt-6">
-          {auto_approved_different < auto_approved && (
-            <p className="mb-4">
-              Some receipts are in the {split} split more than once, so these {auto_approved} approved are{" "}
-              {auto_approved_different} different ones.
-            </p>
-          )}
-          <p className="text-ink-soft text-label">The command that gives the {split} numbers</p>
-          <code className="wrap-anywhere mt-2 block rounded-[14px] bg-shell px-4 py-3 font-mono text-mono">
-            {command}
-          </code>
+    <ul className="mt-10 grid gap-x-12 gap-y-12 md:grid-cols-2">
+      <Rule
+        name="Amounts"
+        receipt="dev-077"
+        label={
+          <>
+            Tax Rp 5272<mark>.73</mark>
+          </>
+        }
+        read={
+          <>
+            Tax 527<mark>3</mark>
+          </>
+        }
+      >
+        Subtotal, tax, service charge, discount and total match by value, in whole Rupiah. Cents in a label round to the
+        nearest Rupiah, and a discount counts as positive however it is printed.
+      </Rule>
+      <Rule
+        name="A printed 0 and a blank"
+        receipt="dev-029"
+        label={<mark>Discount(0%)</mark>}
+        read={<mark>blank</mark>}
+      >
+        The same on tax, service charge and discount. Not on subtotal and total.
+      </Rule>
+      <Rule name="Line items" receipt="dev-000" label="1 EGG TART 13,000" read="1 EGG TART 13,000">
+        Match on name, quantity and price together. Their order does not matter, how often each appears does.
+      </Rule>
+      <Rule
+        name="Names"
+        receipt="dev-086"
+        label="LEMONADE22OZ"
+        read={
+          <>
+            LEMONADE<mark> </mark>22OZ
+          </>
+        }
+      >
+        Match on letters and digits only.
+      </Rule>
+      <Rule
+        name="A name one letter off"
+        late
+        receipt="dev-030"
+        label={
+          <>
+            REDBEAN BRE<mark>/</mark>D
+          </>
+        }
+        read={
+          <>
+            REDBEAN BRE<mark>A</mark>D
+          </>
+        }
+      >
+        The same item if the price and the quantity match. One letter may be added, dropped or changed, never a digit.
+      </Rule>
+      <Rule
+        name="A blank quantity"
+        late
+        receipt="dev-056"
+        label={
+          <>
+            <mark>blank</mark> Thai Iced T. .x1
+          </>
+        }
+        read={
+          <>
+            <mark>1</mark> Thai Iced T..x1
+          </>
+        }
+      >
+        Counts as 1.
+      </Rule>
+    </ul>
+  );
+}
+
+type RuleProps = {
+  name: string;
+  receipt: string;
+  label: ReactNode;
+  read: ReactNode;
+  late?: boolean;
+  children: ReactNode;
+};
+
+function Rule({ name, receipt, label, read, late = false, children }: RuleProps) {
+  return (
+    <li>
+      <dl className="match font-mono text-mono">
+        <div className="paper" data-cut="true">
+          <dt>CORD's label, {receipt}</dt>
+          <dd>{label}</dd>
         </div>
-      ))}
-    </div>
+        <div className="paper" data-cut="true">
+          <dt>Tally's reading</dt>
+          <dd>{read}</dd>
+        </div>
+      </dl>
+      <h3 className="mt-5 flex flex-wrap items-center gap-x-3 gap-y-1 font-medium text-ink">
+        {name}
+        {late && (
+          <span className="rounded-full bg-chip px-2.5 py-0.5 font-normal text-label">added after the dev run</span>
+        )}
+      </h3>
+      <p className="mt-1">{children}</p>
+    </li>
   );
 }
