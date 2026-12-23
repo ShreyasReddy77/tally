@@ -15,7 +15,7 @@ export function Numbers({ report }: { report: SavedReport }) {
         </em>{" "}
         with no human.
       </p>
-      <Tally right={correct} wrong={auto_approved - correct} person={toPerson} className="tally-large mt-8" />
+      <TallyMarks right={correct} wrong={auto_approved - correct} person={toPerson} className="tally-large mt-8" />
       <ul className="mt-7 flex flex-wrap gap-x-10 gap-y-3">
         <Count mark="right" count={correct}>
           fully correct
@@ -29,18 +29,29 @@ export function Numbers({ report }: { report: SavedReport }) {
       </ul>
       <div className="mt-9 grid gap-x-12 gap-y-4 text-ink-soft md:grid-cols-2 [&_strong]:text-ink">
         <p>
-          The target is at least {share(report.target, 1)} of the approved receipts fully correct. Tally has{" "}
-          <strong>{outOf(correct, auto_approved)}</strong>: {reachesTarget(report) ? "reached" : "missed"}. The
-          threshold is <strong>{report.threshold.toFixed(2)}</strong>.
+          The target is at least {share(report.target, 1)} of the approved receipts fully correct.{" "}
+          {auto_approved === 0 ? (
+            "None is approved, so there is no share to hold against it."
+          ) : (
+            <>
+              Tally has <strong>{outOf(correct, auto_approved)}</strong>: {reachesTarget(report) ? "reached" : "missed"}
+              .
+            </>
+          )}{" "}
+          The threshold is <strong>{report.threshold.toFixed(2)}</strong>.
         </p>
         <p>
-          By the strict rule it is <strong>{outOf(report.auto_approved_strictly_correct, auto_approved)}</strong>.
+          {auto_approved > 0 && (
+            <>
+              By the strict rule it is <strong>{outOf(report.auto_approved_strictly_correct, auto_approved)}</strong>.
+            </>
+          )}
           {auto_approved_different < auto_approved &&
             ` Some receipts are in the ${split} split more than once, so these ${auto_approved} approved are ${auto_approved_different} different ones.`}
         </p>
       </div>
 
-      <h3 className="mt-12 font-lead text-ink text-lead">The same receipts, all approved</h3>
+      <h2 className="mt-12 font-lead text-lead">The same receipts, all approved</h2>
       <ul className="mt-6 grid gap-x-12 gap-y-9 sm:grid-cols-3">
         <Baseline name="Accept all" correct={report.accept_all} receipts={receipts} />
         <Baseline name="One reader, no checks" correct={report.one_reader_no_checks} receipts={receipts} />
@@ -68,7 +79,7 @@ function Count({ mark, count, children }: { mark: Mark; count: number; children:
 function Baseline({ name, correct, receipts }: { name: string; correct: number; receipts: number }) {
   return (
     <li>
-      <Tally right={correct} wrong={receipts - correct} person={0} />
+      <TallyMarks right={correct} wrong={receipts - correct} person={0} />
       <p className="mt-4 font-medium text-ink">{name}</p>
       <p className="text-ink-soft">{outOf(correct, receipts)} fully correct</p>
     </li>
@@ -76,7 +87,7 @@ function Baseline({ name, correct, receipts }: { name: string; correct: number; 
 }
 
 /** Tally marks in groups of five. The words beside them say the same counts. */
-function Tally({ className = "", ...counts }: Record<Mark, number> & { className?: string }) {
+function TallyMarks({ className = "", ...counts }: Record<Mark, number> & { className?: string }) {
   return (
     <div className={`tally-marks ${className}`}>
       {tallyGroups(counts).map((marks, group) => (

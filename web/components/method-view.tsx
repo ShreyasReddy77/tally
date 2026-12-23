@@ -173,7 +173,8 @@ function Step({ lane, children }: { lane: ReactNode; children: ReactNode }) {
   );
 }
 
-/** Each rule with a real pair it lets through: CORD's label as it is written, and what Tally read. `mark` is where they differ. */
+/** Each rule with a real pair it lets through: the values of CORD's label, and what Tally read. `mark` is where they differ.
+ * They are from runs/dev-100.jsonl: NOTES.md (23 Dec, "the method page, crafted") has the command. */
 function Rules() {
   return (
     <ul className="mt-10 grid gap-x-12 gap-y-12 md:grid-cols-2">
@@ -187,7 +188,7 @@ function Rules() {
         }
         read={
           <>
-            Tax 527<mark>3</mark>
+            Tax 5,27<mark>3</mark>
           </>
         }
       >
@@ -215,7 +216,7 @@ function Rules() {
           </>
         }
       >
-        Match on letters and digits only.
+        Match on letters and digits only, in any case.
       </Rule>
       <Rule
         name="A name one letter off"
@@ -240,7 +241,7 @@ function Rules() {
         receipt="dev-056"
         label={
           <>
-            <mark>blank</mark> Thai Iced T. .x1
+            <mark>blank</mark> Thai Iced T.<mark> </mark>.x1
           </>
         }
         read={
