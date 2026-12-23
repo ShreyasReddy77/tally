@@ -17,6 +17,10 @@ real numbers come only from runs.
 | **Strict rule** | The frozen comparison: names equal after normalising, quantities equal. Readers are compared by it, and the report prints the auto-approved count by it beside the result. | "BREAD" against the label "BRE/D": wrong by the strict rule, right by the scoring rules. |
 | **Straight-through rate** | Share of receipts approved with no human, at the chosen threshold. | 60 of 100 test receipts auto-approved. |
 | **Review queue** | Receipts not auto-approved, waiting for a person to check the lit-up fields. | The readers disagree on the tax, so it waits for a person. |
+| **Review** | One visitor's own copy of a receipt in the review queue: the fields as they last saved them, and their decision (approve, reject, or none after an undo). Made on the first save. | dev-021 with the discount cleared, approved. |
+| **Sandbox** | Everything one visitor saved, named by a random value in the cookie `tally_visitor`. Nobody else sees it. | Two visitors open dev-021; one rejects it, for the other it still waits. |
+| **Audit event** | One line of the audit log: the receipt, what the reviewer did (approve, reject, undo), every value they changed against what Tally read, and when. Only ever added. | approve dev-021: discount 34,363 to blank. |
+| **Image box** | Where a doubtful field is printed on the photo, as shares of its width and height. Found by a separate small model call; a hint for the reviewer that never changes a field or the outcome. | The line "TAX Rp20,446" on dev-021. |
 | **Freeze** | The point where prompts and validation rules are fixed; the test split stays sealed (never loaded) until then. | After the freeze, changing the reader prompt needs his ok and a full re-run. |
 | **Dev split / test split** | Receipts for tuning (CORD validation) vs receipts read once for the headline (CORD test). | The threshold is picked on dev, then reported on test. |
 | **Receipt check** | `check_receipt`, the one way in for the eval and the API: image in, verdict out. | Both readers read the tart at 13,000, the sums add up: auto-approve. |

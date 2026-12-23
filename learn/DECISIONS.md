@@ -163,3 +163,17 @@ Short versions of portfolio decisions D65-D67 (`C:\My-Portfolio\DECISIONS.md` ha
   step by hand, and a report saved without a deploy can take a day to show.
 - **Interview:** "The same command that prints my result saves it for the site, so the page can't show a number the eval
   didn't give."
+
+## T15 - The review: a copy per visitor on the first save, one set of rules, boxes from a square photo (#7, 23 Dec 2026)
+- **Chosen:** the queue is the shared samples with the visitor's own `reviews` rows laid over them, named by a random `HttpOnly` cookie;
+  looking writes nothing. A decision and its audit event are saved in one transaction, so there is never one without the other, and a
+  second click is refused. While editing, the API runs the frozen `rules.py`. A receipt may be approved while its sums fail
+  (dev-095: the shop's own print does not add up), never without a total. The doubtful line items come from the saved readings, with no
+  model. The image boxes come from one Flash-Lite call per receipt, run by hand and saved: the photo goes on a square canvas and the
+  model writes the line's text before its box. The trial is in `learn/plans/slice-06.md`.
+- **Given up:** the rules a second time in TypeScript (faster, but the two can drift apart); copying the queue for every visitor and
+  bot that only looks; finding boxes when a visitor opens a receipt (a public page would spend my credit); the box alone on the photo as
+  it is (simpler, but sometimes one line off on tall photos). Cost: every check while editing is a request, a box is only a hint, and
+  nothing deletes old rows until #9.
+- **Interview:** "The model that finds the boxes was sometimes one line off on tall photos. I did not buy a bigger model: I put the photo on a square
+  canvas, and on my four samples every box then stood on its line."

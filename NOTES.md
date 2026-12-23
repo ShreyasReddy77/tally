@@ -295,3 +295,17 @@ for n in (77, 29, 0, 86, 30, 56): print(runs[n]['receipt_id'], json.loads(labels
   counts as the command prints. `/`, `/method` and the API answer the second request from Vercel's edge (`X-Vercel-Cache: HIT`); a receipt page is made
   for each visit, its data and photo come from the edge.
 - Seen live in a browser at 1280 and 360 px, light and dark: `/`, the result, the samples, `/method` and one receipt. No sideways scroll, no page errors.
+
+## 23 Dec 2026 - Slice 06 (#7): the review, its API and the image boxes
+
+- `/api/review` gives the 4 samples in the review queue, each with the visitor's own edits and decision; approve, reject and undo write an audit event.
+  No model call when a visitor opens or edits one. Same setup hash (`570a4017...5efb96c`).
+- `uv run --env-file .env python -m tally.boxes`, on a SQLite file with the 8 samples: dev-008 2 boxes, dev-021 5, dev-028 1, dev-095 3. 4 calls, Rs 0.375
+  (sum of `cost` in the last 4 lines of `data/cache/calls.jsonl`). The second run printed the same and called nothing.
+- Drawn on the photos and looked at: all 11 stand on the right line. They are tight: on dev-095 the top or bottom of some letters is cut off. The
+  doubtful blanks (the discount on dev-008, service charge and discount on dev-095) get none, since they have no value to look for.
+- Did not work in the trial before it: the photo as it is. On a tall photo the model's up-and-down scale drifts, and some boxes sat about one line
+  off. On a square canvas far fewer do (`learn/plans/slice-06.md`).
+- On a throwaway Postgres 16 in Docker: the tests of the review, the samples and the seed pass there too. Eight decisions at the same moment: one saved, seven
+  refused, one audit event; the same for eight undos. SQLite gives the same.
+- FastAPI repeats the whole body in a 422, and answers 500 when it holds a NaN or half an emoji, which it cannot write back. Our 422 now only says what is wrong.

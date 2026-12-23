@@ -52,6 +52,14 @@ uv run python -m tally.score dev runs/dev-100.jsonl --save
 uv run uvicorn tally.api:app --port 8000
 ```
 
+Optional, and the one step that calls a model: find where the doubtful fields are printed on the photos of the 4 receipts in the
+review queue. It needs `AICREDITS_API_KEY` in `.env` and costs about Rs 0.4 the first time; a second run is answered from the
+cache. Without it everything works, with no boxes on the photos. Run it in the same window, before the last command:
+
+```powershell
+uv run --env-file .env python -m tally.boxes
+```
+
 Leave that window open: it is the API. The site needs Node 24. In a second window, from the project folder:
 
 ```powershell

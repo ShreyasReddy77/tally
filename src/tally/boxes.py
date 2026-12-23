@@ -37,7 +37,7 @@ entry is not printed.
 
 class FoundBox(BaseModel):
     number: int
-    printed: str | None  # never read: with the line's text written first, the box landed on the right line more often
+    printed: str | None  # never read: the model writes the line's text before its box, as in the trial
     box_2d: list[int] | None
 
 
@@ -99,7 +99,7 @@ def _asked_for(verdict: Verdict) -> list[tuple[FieldName, int | None, str]]:
 def _on_a_square(photo: bytes) -> tuple[bytes, float, float]:
     """The photo on a black square, and the share of its width and height the photo takes up.
 
-    On a tall photo the model's boxes sat about one line off; on a square they do not (trial in learn/plans/slice-06.md).
+    On tall photos some boxes sat about one line off; on a square far fewer do (trial in learn/plans/slice-06.md).
     """
     with Image.open(BytesIO(photo)) as image:
         side = max(image.size)
