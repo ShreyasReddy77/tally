@@ -65,7 +65,7 @@ export function StageProvider({ children }: { children: ReactNode }) {
     return {
       open(receiptId) {
         // With #samples in the address, the browser's Back would scroll there instead of to where the visitor was.
-        history.replaceState(history.state, "", location.pathname);
+        history.replaceState(history.state, "", location.pathname + location.search);
         const wave = playing();
         wave?.rise(imageUrl(receiptId)).then(() => router.push(`/receipt/${receiptId}`));
         return wave !== null;

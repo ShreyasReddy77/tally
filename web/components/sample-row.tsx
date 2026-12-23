@@ -230,12 +230,12 @@ function createRow(root: HTMLElement, list: HTMLUListElement, quad: Quad | null,
       speed = 0;
     });
     on("pointermove", (event) => {
-      if (hand?.id !== event.pointerId || size.width === 0) return; // before the first paint there is no row to move
+      if (hand?.id !== event.pointerId) return;
       const moved = event.clientX - hand.x;
       hand.far += Math.abs(moved);
       if (hand.far < DRAG_STARTS) return;
       if (!root.hasPointerCapture(event.pointerId)) root.setPointerCapture(event.pointerId);
-      offset -= moved;
+      if (size.width > 0) offset -= moved; // before the first paint there is no row to move
       const seconds = Math.max(event.timeStamp - hand.at, 1) / 1000;
       speed += (-moved / seconds - speed) * 0.35;
       hand.x = event.clientX;
