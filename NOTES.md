@@ -191,3 +191,14 @@ Running log: what was tried, what worked, what did not.
   - `agentRules: false` alone does not stop `next dev` from writing `web/AGENTS.md`; `experimental.agentUpgrade: false` is needed too.
 - A broken web address such as `/receipt/%E0%A4%A` is a bare 500 from Next.js itself; a `proxy.ts` does not see it either. A
   rewrite in `next.config.ts` catches it first and gives our 404 page. Tried with `next start`, not yet on Vercel.
+
+## 23 Dec 2026 - Slice 04 (#5): live on Vercel and Neon
+
+- https://tally-eight-flame.vercel.app shows the 8 saved readings, no sign-in. No model call, Rs 0.
+- First deploy: pages fine, every `/api/samples` request a 500. Most likely `DATABASE_URL` was pasted into Vercel with the quote
+  marks it has in `.env`: a quoted address does the same on the laptop. Vercel's own log was not read. `SETUP.md` now warns about it.
+- Measured from the laptop with `curl -w "%{http_code} %{time_total}"`: a sample comes from Vercel's cache
+  (`X-Vercel-Cache: HIT`) in 0.13 to 0.19 s. One request that must ask the database, after 6.5 idle minutes: 0.99 s, and 0.26 s right after.
+- Seen in a browser at 1280 and 360 px, light and dark, and with reduced motion: no sideways scroll, no page error. With the
+  API failing, both pages said so with "Try again". The 12 script and style files hold no database address.
+- `/receipt/%E0%A4%A` is a bare "400 Bad Request" on Vercel, not our 404 page as with `next start`. No link on the site makes one.

@@ -1,6 +1,8 @@
 # Tally
 Reads expense receipts for a fictional company's claims desk and measures how many it can approve with no human. Work in progress.
 
+Live: https://tally-eight-flame.vercel.app (8 sample receipts, no sign-in)
+
 ## How a receipt is scored
 
 A receipt is **fully correct** when every field matches CORD v2's label. Two of these rules, marked *, were added

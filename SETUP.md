@@ -64,7 +64,7 @@ if either one asks for a card, stop and tell Claude.
 1. Go to https://vercel.com and sign up with GitHub on the free **Hobby** plan.
 2. Press **Add New**, then **Project**. When GitHub asks which repositories Vercel may see, choose only `tally`, then import it.
 3. Framework: choose **Services**. The rest is read from `vercel.json`, so change nothing else.
-4. Add one environment variable: name `DATABASE_URL`, value the same Neon address, marked as a **Secret**, for
-   **Production** only.
+4. Add one environment variable: name `DATABASE_URL`, value the same Neon address **without the quote marks it has in
+   `.env`**, marked as a **Secret**, for **Production** only. Changed it later? It counts only after **Redeploy**.
 5. Press **Deploy** and wait for it to finish.
 6. Send Claude the site's address (it ends in `.vercel.app`). Never send the database address.
