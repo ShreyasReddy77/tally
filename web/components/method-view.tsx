@@ -14,6 +14,7 @@ export function MethodView() {
     <article className="relative text-pretty bg-linear-to-b from-deep to-[70svh] to-page">
       <div aria-hidden="true" className="afterglow absolute inset-x-0 top-0 h-72 rotate-180" />
       <div className="light-path relative mx-auto max-w-[1080px] pr-5 pl-9 pt-24 lg:pt-28">
+        <div aria-hidden="true" className="light-thread" />
         <h1 className="enter horizon-lit text-balance font-display text-heading">
           How this was <em className="font-lead">measured</em>
         </h1>

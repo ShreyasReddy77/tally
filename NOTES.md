@@ -274,3 +274,13 @@ for n in (77, 29, 0, 86, 30, 56): print(runs[n]['receipt_id'], json.loads(labels
 ```
 - Seen in a browser at 1280 and 360 px, dark, and 1280 px light; 320 to 1600 px and 24 px letters: no sideways scroll. The failing report, "Try again" and
   reduced motion work.
+
+## 23 Dec 2026 - Slice 05 (#6): less work for the browser, the same look
+
+- `/method` repainted all the time: the light on the thread moved by `background-position`. It now moves by `transform` inside a mask that stands
+  still. In a one-second profile of the still page (1280x800, headless, on the laptop): 1,572 paints before, 0 after.
+- The glow was a blur filter; it is now a gradient with the same shape. Frozen pictures before and after differ by a few levels of 255 in the
+  glow. The one visible change: the dark ring around each chapter's mark is clean, because the glow now lies under it.
+- `/` loaded all 8 sample photos for a visitor who never scrolled. They now load when the row is less than 1.25 screens away: 766 KB instead of
+  1,875 KB at the top. Scrolling down, the row was painted while still 2.1 screens from the top, at 1280 and 360 px.
+- The photo behind "Read a receipt" is still fetched early, else the wave would rise without it.

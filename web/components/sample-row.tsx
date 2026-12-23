@@ -13,6 +13,7 @@ const DRIFT = 58; // px a second
 const DRAG_STARTS = 6; // px: less is a click
 const TOUCH_REST_MS = 2600; // the row waits this long after a finger leaves it
 const ATLAS_COLUMNS = 4;
+const PHOTOS_AHEAD = "125%"; // of the screen's height: far enough to be painted when the row comes into view
 
 /**
  * The samples as cards behind thick glass. The links are real and lie where the glass shows their cards. With reduced
@@ -32,7 +33,10 @@ export function SampleRow({ samples }: { samples: SampleReceipt[] }) {
     const leaving = new AbortController();
     const { signal } = leaving;
     (async () => {
-      const quad = prefersStill() ? null : await getQuad("glass", GLASS_SHADER);
+      const [quad] = await Promise.all([
+        prefersStill() ? null : getQuad("glass", GLASS_SHADER),
+        comesNear(place, signal),
+      ]);
       if (signal.aborted) return;
       if (quad) glass.append(quad.canvas);
       quad?.canvas.addEventListener("webglcontextlost", () => setLook("still"), { signal });
@@ -104,6 +108,21 @@ export function SampleRow({ samples }: { samples: SampleReceipt[] }) {
       </div>
     </div>
   );
+}
+
+/** Wait until `element` is less than `PHOTOS_AHEAD` below the screen: a visitor who stays at the top loads no photos. */
+function comesNear(element: Element, signal: AbortSignal) {
+  return new Promise<void>((resolve) => {
+    const observer = new IntersectionObserver(([entry]) => entry?.isIntersecting && done(), {
+      rootMargin: `0px 0px ${PHOTOS_AHEAD}`,
+    });
+    const done = () => {
+      observer.disconnect();
+      resolve();
+    };
+    signal.addEventListener("abort", done);
+    observer.observe(element);
+  });
 }
 
 /** Everything that moves in the row: its drift, the hand that drags it, the links that follow their cards. */

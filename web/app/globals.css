@@ -530,25 +530,55 @@
     --thread: -8px;
     --mark: 12px;
   }
-  &::before,
-  &::after {
+}
+/* The light moves by `transform` inside a mask that stands still, so the page does not repaint while nobody scrolls. */
+@utility light-thread {
+  position: absolute;
+  top: 88px; /* under the site's header */
+  bottom: 0;
+  left: calc(var(--thread) - 20px);
+  width: 40px;
+  overflow: clip;
+  mask:
+    linear-gradient(transparent, black 70px calc(100% - 70px), transparent) no-repeat,
+    var(--thread-glow);
+  mask-composite: intersect;
+  pointer-events: none;
+
+  /* Across: a bright line of 2px in the glow of an 8px one, blurred by 6px. */
+  --thread-glow: linear-gradient(
+    90deg,
+    rgb(0 0 0 / 0%) 0px,
+    rgb(0 0 0 / 1%) 2px,
+    rgb(0 0 0 / 3%) 5px,
+    rgb(0 0 0 / 6.5%) 7px,
+    rgb(0 0 0 / 11.5%) 9px,
+    rgb(0 0 0 / 19%) 11px,
+    rgb(0 0 0 / 27.5%) 13px,
+    rgb(0 0 0 / 37%) 15px,
+    rgb(0 0 0 / 44.5%) 17px,
+    rgb(0 0 0 / 49%) 19px,
+    black 19px 21px,
+    rgb(0 0 0 / 49%) 21px,
+    rgb(0 0 0 / 44.5%) 23px,
+    rgb(0 0 0 / 37%) 25px,
+    rgb(0 0 0 / 27.5%) 27px,
+    rgb(0 0 0 / 19%) 29px,
+    rgb(0 0 0 / 11.5%) 31px,
+    rgb(0 0 0 / 6.5%) 33px,
+    rgb(0 0 0 / 3%) 35px,
+    rgb(0 0 0 / 1%) 38px,
+    rgb(0 0 0 / 0%) 40px
+  );
+
+  &::before {
     content: "";
     position: absolute;
-    top: 88px; /* under the site's header */
-    bottom: 0;
-    left: calc(var(--thread) - 20px);
-    width: 40px;
-    padding-inline: 19px;
+    inset: -90vh 0 0;
     background:
       linear-gradient(transparent, var(--lilac) 12%, var(--periwinkle) 45%, var(--azure) 80%, transparent) 0 0 / 100%
-      90vh content-box;
-    mask: linear-gradient(transparent, black 70px calc(100% - 70px), transparent) no-repeat;
-    pointer-events: none;
+      90vh;
     animation: run-down 9s linear infinite;
-  }
-  &::after {
-    padding-inline: 16px;
-    filter: blur(6px);
   }
 }
 @utility chapter {
@@ -577,12 +607,9 @@
 }
 @supports (animation-timeline: view()) {
   /* A line across the screen, 78% down: the light has come as far as the page has passed it. */
-  .light-path::before,
-  .light-path::after {
-    animation:
-      thread linear both,
-      run-down 9s linear infinite;
-    animation-timeline: view(78% 22%), auto;
+  .light-thread {
+    animation: thread linear both;
+    animation-timeline: view(78% 22%);
   }
   .chapter::before {
     animation: mark linear both;
@@ -599,15 +626,19 @@
 }
 @keyframes thread {
   from {
-    mask-size: 100% 0;
+    mask-size:
+      100% 0,
+      auto;
   }
   to {
-    mask-size: 100% 100%;
+    mask-size:
+      100% 100%,
+      auto;
   }
 }
 @keyframes run-down {
   to {
-    background-position-y: 90vh;
+    transform: translateY(90vh);
   }
 }
 @keyframes mark {

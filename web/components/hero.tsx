@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { type CSSProperties, useEffect, useRef, useState } from "react";
-import type { SampleReceipt, SavedReport } from "@/lib/api";
+import { imageUrl, type SampleReceipt, type SavedReport } from "@/lib/api";
 import { focusPart } from "@/lib/focus";
 import { onTheme, prefersStill, type Quad, runQuad, whileVisible } from "@/lib/gl";
 import { CANVAS_SCALE, curveUniforms, followPointer, HORIZON_SHADER, horizonColors, restingCurve } from "@/lib/horizon";
@@ -45,9 +45,13 @@ export function Hero({ samples, report }: Props) {
         </p>
         <div className={`${enter} mt-8 flex flex-wrap justify-center gap-3 max-sm:[&>.pill]:px-5 [--order:3]`}>
           {first ? (
-            <ReceiptLink receiptId={first.receipt_id} className="pill pill-solid">
-              Read a receipt
-            </ReceiptLink>
+            <>
+              {/* The wave carries this photo up as soon as the button is pressed. */}
+              <link rel="prefetch" href={imageUrl(first.receipt_id)} />
+              <ReceiptLink receiptId={first.receipt_id} className="pill pill-solid">
+                Read a receipt
+              </ReceiptLink>
+            </>
           ) : (
             <a href="#samples" className="pill pill-solid">
               Read a receipt
