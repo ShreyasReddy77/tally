@@ -116,6 +116,7 @@ def test_reports_give_the_numbers_of_the_saved_run(saved_run: Path) -> None:
             "auto_approved_strictly_correct": 2,
             "accept_all": 2,
             "one_reader_no_checks": 2,
+            "second_reader_no_checks": 3,
             "curve": [
                 {"threshold": 1.0, "auto_approved": 2, "fully_correct": 2},
                 {"threshold": 0.25, "auto_approved": 3, "fully_correct": 2},

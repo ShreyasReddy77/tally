@@ -28,7 +28,7 @@ real numbers come only from runs.
 | **Receipt score** | A receipt's least confident field. | Five fields at 1.0 and the total at 0.75: score 0.75. |
 | **Threshold** | The lowest receipt score that is auto-approved (1.0, picked on the full dev run). | A 0.75 receipt goes to the review queue. |
 | **Curve** | Per threshold, how many receipts are auto-approved and how many of those are fully correct. | At 1.0: 8 approved, 8 fully correct; at 0.75: 15 approved, 14 fully correct. |
-| **Baseline** | A setup the result is compared with: "accept all" (Tally's fields, all approved) and "one reader, no checks" (Gemini's fields, all approved). | Accept all: 22 of 30 fully correct. |
+| **Baseline** | A setup the result is compared with: "accept all" (Tally's fields, all approved) and "one reader, no checks" (Gemini's fields, all approved). The second reader alone is counted beside them. | Accept all: 22 of 30 fully correct. |
 | **Eval record** | One receipt's saved line in a run (`runs/*.jsonl`): its id and verdict. Every metric is computed from these. | `runs/dev-30.jsonl` holds 30 eval records. |
 | **Sample receipt** | One of 8 dev receipts picked by eye that a visitor can open: its photo, its saved verdict, and the fields that verdict got wrong against the label. Seeded from a saved run, so showing it calls no model. | dev-021: a review-queue receipt with 5 doubtful fields. |
 | **Saved report** | One split's counts, target, threshold and command, put in the database by `tally.score --save` and served by the API. One per split, whole splits only. | dev: 100 receipts, 63 auto-approved, 62 of those fully correct. |

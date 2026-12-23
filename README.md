@@ -33,6 +33,7 @@ only the comparison with the label, so they change no reading and no approval.
 | The same 63 by the strict rule, without the two * rules | 59/63 (93.7%), under the 97% target |
 | Baseline: accept all | 83/100 |
 | Baseline: one reader, no checks | 73/100 |
+| The second reader alone, no checks | 83/100, level with accept all |
 
 The two * rules were chosen after seeing these receipts, and without them no threshold reaches 97%. The margin is thin
 too: one more wrong receipt among the 63 (61/63, 96.8%) would miss the target. The sealed test split is the real check,

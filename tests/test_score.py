@@ -27,6 +27,7 @@ def test_saving_the_report_puts_its_numbers_in_the_database(
             auto_approved_strictly_correct=2,
             accept_all=2,
             one_reader_no_checks=2,
+            second_reader_no_checks=3,
             curve=[
                 CurvePoint(threshold=1.0, auto_approved=2, fully_correct=2),
                 CurvePoint(threshold=0.25, auto_approved=3, fully_correct=2),

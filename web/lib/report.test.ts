@@ -16,6 +16,7 @@ const madeUp: SavedReport = {
   auto_approved_strictly_correct: 18,
   accept_all: 26,
   one_reader_no_checks: 12,
+  second_reader_no_checks: 25,
   curve: [
     { threshold: 1, auto_approved: 5, fully_correct: 5 },
     { threshold: 0.75, auto_approved: 20, fully_correct: 19 },

@@ -76,12 +76,13 @@ export function MethodView() {
       </Chapter>
       <Chapter title="Two baselines">
         <p>
-          <strong>Accept all:</strong> approve every receipt with the fields Tally read.{" "}
-          <strong>One reader, no checks:</strong> approve every receipt with the first reader's fields.
+          <strong>Accept all:</strong> approve every receipt with the fields Tally read, so with both readers and the
+          vote. <strong>One reader, no checks:</strong> approve every receipt with the first reader's fields.
         </p>
         <p className="mt-4">
-          From one reader to accept all is what the second reader and the vote add. From accept all to Tally is what
-          sending doubtful receipts to a person adds.
+          The numbers above also count the second reader alone. Where it is level with accept all, the first reader and
+          the vote got no more receipts fully correct than it did by itself. Tally uses the same fields as accept all,
+          and sends the doubtful receipts to a person.
         </p>
       </Chapter>
       <Chapter title="The weak spot">
@@ -140,6 +141,7 @@ function Numbers({ reports }: { reports: SavedReport[] }) {
     ["By the strict rule", (report) => outOf(report.auto_approved_strictly_correct, report.auto_approved)],
     ["Accept all, fully correct", (report) => outOf(report.accept_all, report.receipts)],
     ["One reader, no checks, fully correct", (report) => outOf(report.one_reader_no_checks, report.receipts)],
+    ["The second reader alone, fully correct", (report) => outOf(report.second_reader_no_checks, report.receipts)],
     ["Sent to a person", (report) => report.receipts - report.auto_approved],
   ];
   return (

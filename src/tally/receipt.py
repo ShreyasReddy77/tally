@@ -78,4 +78,5 @@ class RunCounts(BaseModel):
     auto_approved_strictly_correct: int  # the same by the frozen comparison, published beside it (T12)
     accept_all: int  # baseline: Tally's fields, every receipt approved
     one_reader_no_checks: int  # baseline: reader 1's fields, every receipt approved
+    second_reader_no_checks: int  # the same with reader 2's, to hold accept all against
     curve: list[CurvePoint]  # one point per receipt score that occurs, strictest first

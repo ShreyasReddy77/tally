@@ -10,7 +10,7 @@ from operator import eq
 from os.path import commonprefix
 
 from tally.matching import Mismatch, mismatches, normalise_text
-from tally.reader import FLASH_LITE_READER, READERS
+from tally.reader import FLASH_LITE_READER, HAIKU_READER, READERS
 from tally.receipt import CurvePoint, EvalRecord, LineItem, ReceiptFields, RunCounts
 
 TARGET_FULLY_CORRECT = 0.97  # of the auto-approved receipts, the written rule's target (T1)
@@ -91,6 +91,7 @@ def score_run(records: list[EvalRecord], labels: dict[str, ReceiptFields]) -> Re
         auto_approved_strictly_correct=len(auto_approved & strictly_correct),
         accept_all=len(correct),
         one_reader_no_checks=reader_correct(FLASH_LITE_READER),
+        second_reader_no_checks=reader_correct(HAIKU_READER),
         curve=[approved_point(score) for score in sorted({record.verdict.score for record in records}, reverse=True)],
         failures=dict(Counter(mismatch.failure_type for wrong in found.values() for mismatch in wrong).most_common()),
         mismatches={receipt_id: wrong for receipt_id, wrong in found.items() if wrong},

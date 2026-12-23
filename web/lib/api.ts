@@ -43,6 +43,7 @@ export type SavedReport = {
   auto_approved_strictly_correct: number;
   accept_all: number;
   one_reader_no_checks: number;
+  second_reader_no_checks: number;
   curve: CurvePoint[];
 };
 

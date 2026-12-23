@@ -377,10 +377,10 @@
   }
 }
 @utility numbers-box {
-  min-height: 54rem;
+  min-height: 58rem;
 
   @media (width >= 40rem) {
-    min-height: 42rem;
+    min-height: 45rem;
   }
 }
 
