@@ -29,18 +29,19 @@ export function SampleRow({ samples }: { samples: SampleReceipt[] }) {
   useEffect(() => {
     if (!root.current || !pane.current || !list.current) return;
     const [place, links, glass] = [root.current, list.current, pane.current];
-    let left = false;
+    const leaving = new AbortController();
+    const { signal } = leaving;
     (async () => {
       const quad = prefersStill() ? null : await getQuad("glass", GLASS_SHADER);
-      if (left) return;
+      if (signal.aborted) return;
       if (quad) glass.append(quad.canvas);
-      quad?.canvas.addEventListener("webglcontextlost", () => setLook("still"), { once: true });
+      quad?.canvas.addEventListener("webglcontextlost", () => setLook("still"), { signal });
       const created = createRow(place, links, quad, samples);
       row.current = created;
       if (await created.painted) setLook(quad ? "glass" : "still");
     })();
     return () => {
-      left = true;
+      leaving.abort();
       row.current?.destroy();
       row.current = null;
     };
@@ -129,7 +130,11 @@ function createRow(root: HTMLElement, list: HTMLUListElement, quad: Quad | null,
     const { clientWidth: width, clientHeight: height } = first;
     const half = root.clientWidth / 2;
     const gap = Math.min(Math.max((half * 2 - width) * 0.07, 24), 90);
-    size = { width, height, pitch: width + gap, lens: { half, flat: Math.max(width * 0.54, half * 0.42) } };
+    const pitch = width + gap;
+    // The card in the middle stays there when the cards change size.
+    offset *= pitch / size.pitch;
+    if (target !== null) target *= pitch / size.pitch;
+    size = { width, height, pitch, lens: { half, flat: Math.max(width * 0.54, half * 0.42) } };
     for (const [index, canvas] of pictures.entries()) {
       const sample = samples[index];
       const photo = photos[index];
@@ -160,7 +165,8 @@ function createRow(root: HTMLElement, list: HTMLUListElement, quad: Quad | null,
   })();
 
   const resized = new ResizeObserver(() => {
-    if (root.clientWidth / 2 !== size.lens.half) paint();
+    // A lower window makes the cards smaller in a row that stays as wide.
+    if (root.clientWidth / 2 !== size.lens.half || pictures[0]?.clientWidth !== size.width) paint();
   });
   resized.observe(root);
 
@@ -215,6 +221,7 @@ function createRow(root: HTMLElement, list: HTMLUListElement, quad: Quad | null,
     });
     on("pointerleave", () => {
       hovered = false;
+      hand = null; // a drag holds the pointer, so this is a press that was carried off: its release is not heard here
     });
     on("pointerdown", (event) => {
       if (event.button !== 0) return;

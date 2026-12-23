@@ -175,7 +175,7 @@ function createScene(host: HTMLElement, quad: Quad) {
       if (box.width) rest = [box.x + box.width / 2, box.y + box.height / 2, box.width / 2, box.height / 2];
     }
     const tall = Math.min(height * 0.47, (width * 0.44) / ratio);
-    const risen: Frame = [width / 2, height * 0.53, tall * ratio, tall];
+    const raised: Frame = [width / 2, height * 0.53, tall * ratio, tall];
     quad.draw({
       ...colors,
       u_size: [quad.canvas.width, quad.canvas.height],
@@ -186,7 +186,7 @@ function createScene(host: HTMLElement, quad: Quad) {
       u_lines: now.lines,
       u_fill: now.fill,
       u_warp: now.warp,
-      u_frame: risen.map((value, index) => mix(value, rest[index] ?? value, now.settle) * scale),
+      u_frame: raised.map((value, index) => mix(value, rest[index] ?? value, now.settle) * scale),
     });
   }
 
@@ -229,13 +229,15 @@ function createScene(host: HTMLElement, quad: Quad) {
   const takeHorizon = () => document.body.classList.toggle("wave-from-hero", scrollY < innerHeight * HERO_SHARE);
 
   /** Put `photo` on the canvas, unless another journey began while it loaded. Throws when it does not load. */
-  async function usePhoto(photo: HTMLImageElement, mine: number) {
+  async function loadPhoto(photo: HTMLImageElement, mine: number) {
     await photo.decode();
     const height = Math.min(photo.naturalHeight, 1600);
     const picture = await createImageBitmap(photo, { resizeHeight: height, resizeQuality: "high" });
-    if (mine !== run) return;
-    ratio = photo.naturalWidth / photo.naturalHeight;
-    quad.setTexture(picture);
+    if (mine === run) {
+      ratio = photo.naturalWidth / photo.naturalHeight;
+      quad.setTexture(picture);
+    }
+    picture.close();
   }
 
   /** Fade out whatever the canvas shows, and drop the journey it was on. */
@@ -261,7 +263,7 @@ function createScene(host: HTMLElement, quad: Quad) {
       takeHorizon();
       const photo = new Image();
       photo.src = photoUrl;
-      usePhoto(photo, mine).then(
+      loadPhoto(photo, mine).then(
         () => {
           if (mine === run) tween(420, (at) => (now.lines = at));
         },
@@ -279,7 +281,7 @@ function createScene(host: HTMLElement, quad: Quad) {
       await arrived;
       if (mine !== run) return;
       if (now.lines === 0) {
-        await usePhoto(photo, mine);
+        await loadPhoto(photo, mine);
         if (mine !== run) return;
         await tween(520, (at) => (now.lines = at));
       }

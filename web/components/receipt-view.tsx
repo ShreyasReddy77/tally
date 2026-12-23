@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { type SampleReceipt, useSample } from "@/lib/api";
 import { OUTCOME_LABELS, whyChecked } from "@/lib/reading";
 import { Notice, NoticeCard } from "./notice";
@@ -16,16 +16,17 @@ export function ReceiptView({ receiptId }: { receiptId: string }) {
   const stage = useStage();
   // Only "coming" holds the printer back: the reading prints with or without its photo.
   const [photo, setPhoto] = useState<"coming" | "half" | "shown" | "failed" | "retrying">("coming");
+  const photoPlace = useRef<HTMLDivElement>(null);
   const [printed, setPrinted] = useState(false);
   const onHalf = useCallback(() => setPhoto("half"), []);
   const onShown = useCallback(() => setPhoto("shown"), []);
   const onFailed = useCallback(() => setPhoto("failed"), []);
   const sample = answer.state === "ready" ? answer.data : null;
 
-  const failed = answer.state === "missing" || answer.state === "error";
+  const noReading = answer.state === "missing" || answer.state === "error";
   useEffect(() => {
-    if (failed) stage.clear(); // the wave may be waiting for a photo that is not coming
-  }, [failed, stage]);
+    if (noReading) stage.clear(); // the wave may be waiting for a photo that is not coming
+  }, [noReading, stage]);
 
   if (answer.state === "missing")
     return (
@@ -49,20 +50,33 @@ export function ReceiptView({ receiptId }: { receiptId: string }) {
       </Notice>
     );
 
+  function retryPhoto() {
+    photoPlace.current?.focus({ preventScroll: true }); // the button pressed goes away
+    setPhoto("retrying");
+  }
+
   return (
     <div className="mx-auto grid w-full max-w-[1240px] flex-1 max-[352px]:grid-cols-1 items-center gap-x-10 gap-y-6 px-3 pt-[72px] pb-10 sm:px-8 md:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_380px_minmax(0,1fr)]">
-      {photo === "failed" && sample ? (
-        <div className="grid justify-items-center">
-          <NoticeCard title="The photo did not load">
-            <p>It may only need a moment. The reading prints without it.</p>
-            <button type="button" className="pill pill-ink" onClick={() => setPhoto("retrying")}>
-              Try again
-            </button>
-          </NoticeCard>
-        </div>
-      ) : (
-        <Photo receiptId={receiptId} shown={photo === "shown"} onHalf={onHalf} onShown={onShown} onFailed={onFailed} />
-      )}
+      <div ref={photoPlace} tabIndex={-1} className="outline-none">
+        {photo === "failed" && sample ? (
+          <div className="grid justify-items-center">
+            <NoticeCard title="The photo did not load">
+              <p>It may only need a moment. The reading prints without it.</p>
+              <button type="button" className="pill pill-ink" onClick={retryPhoto}>
+                Try again
+              </button>
+            </NoticeCard>
+          </div>
+        ) : (
+          <Photo
+            receiptId={receiptId}
+            shown={photo === "shown"}
+            onHalf={onHalf}
+            onShown={onShown}
+            onFailed={onFailed}
+          />
+        )}
+      </div>
       <div className="relative z-10 grid justify-items-center">
         <Printer receiptId={receiptId} sample={sample} start={photo !== "coming"} onPrinted={setPrinted} />
       </div>
