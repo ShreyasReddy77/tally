@@ -210,8 +210,9 @@ Running log: what was tried, what worked, what did not.
 - New line in the report: "different receipts among them: 62". The 63 approved receipts are 62 different ones.
 - Two photos are in the dev split twice, seen side by side: dev-027 and dev-044 (both approved), dev-016 and dev-038 (both in
   review). So the 100 dev receipts are 98 different ones. They stay in: the split is CORD's. The count goes by equal
-  labels, and no other dev receipts have equal labels (scratch script). In the test split equal labels could be two real
-  receipts, so #11 looks at each pair before publishing.
+  labels, and no other dev receipts have equal labels; this prints 98:
+  `uv run python -c "from tally.cord import load_split; print(len({r.label.model_dump_json() for r in load_split('dev')}))"`.
+  In the test split equal labels could be two real receipts, so #11 looks at each pair before publishing.
 - Saved twice on a throwaway Postgres 16 in Docker: one row, and byte for byte the same `/api/reports` answer as SQLite.
 - A run of 5 of the 100 receipts with `--save` prints its report, then stops with "Not saved" and exit code 1.
 
@@ -227,3 +228,16 @@ Running log: what was tried, what worked, what did not.
   stood that much off. Its loading state now keeps the room for them.
 - The wave now plays only between home and a receipt. Before, it would have come down on every way back to `/`, also from the
   method page, with the last receipt's photo in it.
+
+## 23 Dec 2026 - Slice 05 (#6): after the first review
+
+- The second reader alone gets 83 of 100 receipts fully correct, the same count as accept all (the `anthropic/claude-haiku-5.5`
+  line of `uv run python -m tally.score dev runs/dev-100.jsonl`). So on dev the first reader and the vote made no more receipts
+  right than that one reader. The count is now saved with the report and stands in the numbers on `/method`.
+- `--save` also refuses a run with another setup hash or none, and one whose outcomes do not fit today's threshold.
+- "See the samples" scrolled, but the next Tab went back up to the result: the router moves the page and not the focus. Now the
+  focus goes along. "Try again" does the same, since the pressed button goes away. A part of the page can take the focus only
+  while it has it: with a fixed `tabindex="-1"`, a click on its words sent the next Tab back to its top.
+- Seen in a browser at 1280 and 360 px, light and dark: `/` and `/method`, no sideways scroll. Slow, failed and normal report:
+  the samples did not move in any frame (0 px), and Back from a receipt came to the exact place, also after "See the samples".
+- With the browser's letters at 24 px, the comparison and the curve's table fit 360 px. At 32 px they still do not.
