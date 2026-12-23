@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { type ReactNode, type Ref, useRef, useState } from "react";
+import { type MouseEvent, type ReactNode, type Ref, useRef, useState } from "react";
 import { flushSync, preload } from "react-dom";
 import {
   type Decision,
@@ -24,6 +24,8 @@ import { Icon } from "./icon";
 import { Notice, TryAgain } from "./notice";
 import { ReviewForm } from "./review-form";
 import { ReviewPhoto } from "./review-photo";
+
+const DOUBLE_TAP_MS = 500; // the longest a second tap comes after the first
 
 /** One receipt of the review queue: its photo, the visitor's own copy of its fields, and their decision. */
 export function ReviewView({ receiptId }: { receiptId: string }) {
@@ -78,13 +80,14 @@ function Desk({ review, reload }: { review: ReviewReceipt; reload: () => void })
   const [refusal, setRefusal] = useState<Refusal | null>(null);
   const queue = useReviewQueue();
   const desk = useRef<HTMLElement>(null);
+  const savedAt = useRef(Number.NEGATIVE_INFINITY);
 
   const fields = fieldsOf(draft);
   const sums = useSumCheck(fields, known);
   const notes = notesOf(review, draft, sums.doubts);
   const isLit = ({ field, item }: FieldBox) =>
     field === "line_items"
-      ? draft.items.some(({ place }, index) => place === item && notes.items[index]?.length)
+      ? draft.items.some(({ place }, index) => place === item && (notes.items[index]?.length || notes.list.length))
       : notes.amounts[field].length > 0;
 
   const focusOn = (selector: string) => {
@@ -98,6 +101,7 @@ function Desk({ review, reload }: { review: ReviewReceipt; reload: () => void })
     if (isSaving) return;
     setIsSaving(true);
     const refused = await request();
+    if (!refused) savedAt.current = performance.now();
     flushSync(() => {
       setIsSaving(false);
       setIsAsking(false);
@@ -105,7 +109,16 @@ function Desk({ review, reload }: { review: ReviewReceipt; reload: () => void })
       if (!refused) setDecision(saved);
     });
     if (desk.current?.contains(document.activeElement)) return;
-    focusOn("[data-next]") ?? (refused ? focusOn("[data-approve]") : (focusOn("[data-lit=true]") ?? focusOn("input")));
+    if (refused ? decision : saved) focusOn("[data-next]");
+    else if (refused) focusOn("[data-approve]");
+    else if (!focusOn("[data-lit=true]")) focusOn("input");
+  }
+
+  /** The second tap of a double tap: other buttons have taken the place of the one that was pressed. */
+  function dropSecondTap(event: MouseEvent) {
+    if (event.timeStamp - savedAt.current > DOUBLE_TAP_MS) return;
+    event.preventDefault();
+    event.stopPropagation();
   }
 
   function decideAs(choice: Decision) {
@@ -138,7 +151,7 @@ function Desk({ review, reload }: { review: ReviewReceipt; reload: () => void })
     return (
       <>
         <ReviewPhoto receiptId={receiptId} boxes={[]} active={null} />
-        <Shell ref={desk} receiptId={receiptId}>
+        <Shell ref={desk} receiptId={receiptId} onClickCapture={dropSecondTap}>
           <Decided decision={decision} total={fields?.total ?? null} />
           {/* The key keeps these buttons apart from the form's: a reused Approve would hold on to the focus as Undo. */}
           <div key="decided" className="review-tray justify-center">
@@ -159,10 +172,11 @@ function Desk({ review, reload }: { review: ReviewReceipt; reload: () => void })
   return (
     <>
       <ReviewPhoto receiptId={receiptId} boxes={boxes.filter(isLit)} active={active} />
-      <Shell ref={desk} receiptId={receiptId}>
+      <Shell ref={desk} receiptId={receiptId} onClickCapture={dropSecondTap}>
         <ReviewForm
           draft={draft}
           notes={notes}
+          isLocked={isSaving}
           onChange={(next) => {
             setDraft(next);
             setRefusal(null);
@@ -196,13 +210,21 @@ function Desk({ review, reload }: { review: ReviewReceipt; reload: () => void })
   );
 }
 
+type ShellProps = {
+  ref?: Ref<HTMLElement>;
+  receiptId: string;
+  onClickCapture?: (event: MouseEvent) => void;
+  children: ReactNode;
+};
+
 /** The printer that holds the visitor's copy. */
-function Shell({ ref, receiptId, children }: { ref?: Ref<HTMLElement>; receiptId: string; children: ReactNode }) {
+function Shell({ ref, receiptId, onClickCapture, children }: ShellProps) {
   return (
     <section
       ref={ref}
       aria-label="Review"
       className="printer w-full self-start pb-3 has-[.decision-sign]:self-center"
+      onClickCapture={onClickCapture}
       // A key held down moves the focus on once: it must not press the button it lands on, and the next one, and the next.
       onKeyDown={(event) => event.key === "Enter" && event.repeat && event.preventDefault()}
     >

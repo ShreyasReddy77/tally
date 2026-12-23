@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { type CSSProperties, useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 
 const HOLD_MS = 1200;
@@ -57,8 +57,10 @@ export function HoldToReject({ onReject, onAsk, isAsking }: Props) {
       type="button"
       className="pill pill-line pill-hold"
       data-held={isHeld}
+      style={{ "--hold": `${HOLD_MS}ms` } as CSSProperties}
       onPointerDown={(event) => {
         if (event.button !== 0) return;
+        clearTimeout(timer.current); // a second finger: one timer runs, and letting go of either stops it
         isFull.current = false;
         setIsHeld(true);
         timer.current = setTimeout(() => {
@@ -71,7 +73,9 @@ export function HoldToReject({ onReject, onAsk, isAsking }: Props) {
       onPointerLeave={letGo}
       onPointerCancel={letGo}
       onContextMenu={(event) => event.preventDefault()} // a long press on a phone
-      onClick={(event) => (event.detail > 0 && isFull.current) || ask(true)}
+      onClick={(event) => {
+        if (event.detail === 0 || !isFull.current) ask(true);
+      }}
     >
       Hold to reject
       <span aria-hidden="true">Hold to reject</span>

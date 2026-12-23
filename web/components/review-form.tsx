@@ -13,6 +13,8 @@ const MAX_NAME_LENGTH = 200;
 type Props = {
   draft: Draft;
   notes: Notes;
+  /** While a decision is saved: what is shown stays what was sent. */
+  isLocked: boolean;
   onChange: (draft: Draft) => void;
   /** The focus came to a field, or to the item at this place in Tally's reading. */
   onEnter: (field: FieldName, item: number | null) => void;
@@ -22,7 +24,7 @@ type Props = {
 };
 
 /** The visitor's copy of a receipt, on the same paper as Tally's reading, with every line open for a correction. */
-export function ReviewForm({ draft, notes, onChange, onEnter, onLeave, onDone }: Props) {
+export function ReviewForm({ draft, notes, isLocked, onChange, onEnter, onLeave, onDone }: Props) {
   const form = useRef<HTMLFormElement>(null);
 
   const changeItem = (key: number, change: Partial<DraftItem>) =>
@@ -54,6 +56,7 @@ export function ReviewForm({ draft, notes, onChange, onEnter, onLeave, onDone }:
     <form
       ref={form}
       autoComplete="off"
+      inert={isLocked}
       className="paper review-paper font-[450] font-mono text-mono"
       data-cut="true"
       onKeyDown={goOn}
@@ -170,7 +173,7 @@ type LineProps = { notes: string[]; phase: number; id: string; className: string
 
 /** One line of the paper. It is lit while it has notes, and they say why. */
 function Line({ notes, phase, id, className, children }: LineProps) {
-  // As strong as the reading's own light: one reason leaves half of the confidence, two leave a quarter.
+  // Two strengths, one for each number of reasons: the API sends the review no confidence to burn by.
   const doubt = notes.length > 1 ? 0.75 : 0.5;
   return (
     <span

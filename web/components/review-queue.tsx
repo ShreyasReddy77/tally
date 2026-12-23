@@ -10,6 +10,9 @@ import { Icon } from "./icon";
 import { NoticeCard, TryAgain } from "./notice";
 import { TallyMarks } from "./numbers";
 
+/** A total of twelve digits is wider than a phone's row: it may break after a comma, at a space of no width. */
+const breakable = (total: number | null) => money(total).replaceAll(",", ",\u200b");
+
 const USUAL_ROWS = 4; // the room kept while the queue loads
 
 /** The visitor's review queue: what waits for them, and what they decided, which they can still undo. */
@@ -61,10 +64,12 @@ function Rows({ queue }: { queue: ReviewSummary[] }) {
     const refusal = await undo(receiptId);
     // Undone in another tab already: it waits, as the visitor asked.
     if (refusal && !refusal.isStale) return setProblem({ receiptId, reason: refusal.reason });
+    // From the state as it is now: another Undo may have come back while this one was on its way.
     flushSync(() => {
-      setProblem(null);
-      setUndone([...undone, receiptId]);
+      setProblem((last) => (last?.receiptId === receiptId ? null : last));
+      setUndone((already) => [...already, receiptId]);
     });
+    if (document.activeElement !== document.body) return; // the visitor has gone on to another button
     waitingList.current?.querySelector<HTMLElement>(`[href="/review/${receiptId}"]`)?.focus(); // the button is gone
   }
 
@@ -79,10 +84,10 @@ function Rows({ queue }: { queue: ReviewSummary[] }) {
                 <Link href={`/review/${row.receipt_id}`} className="queue-row queue-link">
                   <span className="font-mono text-body">{row.receipt_id}</span>
                   <span className="flex items-center gap-3 text-ink-soft max-sm:order-last max-sm:col-span-3">
-                    <TallyMarks right={row.doubtful_fields} wrong={0} person={0} className="tally-lit" />
+                    <TallyMarks right={0} wrong={0} person={row.doubtful_fields} className="tally-lit" />
                     {row.doubtful_fields} doubtful {row.doubtful_fields === 1 ? "field" : "fields"}
                   </span>
-                  <span className="text-right font-display text-title">{money(row.total)}</span>
+                  <span className="text-right font-display text-title">{breakable(row.total)}</span>
                   <Icon name="forward" />
                 </Link>
               </li>
@@ -111,7 +116,7 @@ function Rows({ queue }: { queue: ReviewSummary[] }) {
                   {decision && DECISION_LABELS[decision]}
                 </span>
                 <span className="text-right font-display text-ink-soft text-title max-sm:col-span-2">
-                  {money(total)}
+                  {breakable(total)}
                 </span>
                 <button
                   type="button"
@@ -150,7 +155,7 @@ function LoadingRows() {
     <div role="status">
       <h2 className="pb-3 font-medium">Loading the queue</h2>
       {Array.from({ length: USUAL_ROWS }, (_, row) => (
-        <div key={row} className="queue-row" aria-hidden="true">
+        <div key={row} className="queue-row max-sm:min-h-[5.5rem]" aria-hidden="true">
           <span className="queue-blank w-20" />
           <span className="queue-blank w-36 max-sm:order-last max-sm:col-span-3" />
           <span className="queue-blank w-28 justify-self-end" />
