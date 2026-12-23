@@ -137,7 +137,14 @@ def test_no_saved_report_is_an_empty_list_that_is_not_cached(monkeypatch: pytest
 
 
 def test_samples_are_served_with_no_model_call(provider: FakeProvider) -> None:
-    for path in ("/api/samples", "/api/samples/dev-001", "/api/samples/dev-001/image", "/api/reports"):
+    for path in (
+        "/api/samples",
+        "/api/samples/dev-001",
+        "/api/samples/dev-001/image",
+        "/api/reports",
+        "/api/review",
+        "/api/review/dev-001",
+    ):
         assert client.get(path).status_code == 200
 
     assert provider.calls == []
