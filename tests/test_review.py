@@ -1,4 +1,5 @@
 import json
+from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -70,6 +71,15 @@ def test_every_item_is_doubtful_when_none_stands_out() -> None:
     assert doubtful_items(failed_sum) == [0, 1]
 
 
+def test_an_item_without_a_price_is_doubtful() -> None:
+    verdict = real_verdict("dev-028")
+    bread, donut = verdict.fields.line_items
+    unpriced = verdict.fields.model_copy(update={"line_items": [bread, donut.model_copy(update={"price": None})]})
+    same = dict.fromkeys(verdict.readings, unpriced)
+
+    assert doubtful_items(verdict.model_copy(update={"readings": same, "fields": unpriced})) == [1]
+
+
 def test_seeding_again_drops_the_old_boxes_and_keeps_reviews(saved_run: Path) -> None:
     sample = storage.load_sample("dev-001")
     assert sample is not None
@@ -97,6 +107,7 @@ def test_review_queue_lists_only_receipts_not_auto_approved(client: TestClient) 
     assert client.get("/api/review/dev-999").status_code == 404
     unlisted = {"decision": "reject", "fields": fields_of(client)}
     assert client.post("/api/review/dev-000/decision", json=unlisted).status_code == 404
+    assert client.post("/api/review/dev-000/undo").status_code == 404
 
 
 def test_review_receipt_gives_reasons_and_the_items_the_readers_differ_on(client: TestClient) -> None:
@@ -202,6 +213,23 @@ def test_approve_saves_the_edits_and_writes_an_audit_event(client: TestClient) -
     ]
 
 
+def test_an_edited_item_is_paired_with_the_item_of_the_same_name(client: TestClient) -> None:
+    sample = storage.Sample(receipt_id="dev-001", verdict=real_verdict("dev-008"), mismatched_fields=[])
+    storage.save_sample(sample, png(8, 8))
+    fields = fields_of(client)
+    talam, _, mika = fields["line_items"]  # the one between them, "AMOUNT", is removed
+    fields["line_items"] = [{**talam, "name": "Talam"}, {**mika, "price": 500}]
+
+    assert decide(client, "approve", fields) == 204
+
+    [event] = storage.list_audit_events(visitor_of(client))
+    assert [(change.old, change.new) for change in event.changes] == [
+        (LineItem(name="MIKA KECIL", quantity=1, price=0), LineItem(name="MIKA KECIL", quantity=1, price=500)),
+        (LineItem(name="TALAM UNGU", quantity=3, price=19_500), LineItem(name="Talam", quantity=3, price=19_500)),
+        (LineItem(name="AMOUNT", quantity=None, price=-7_800), None),
+    ]
+
+
 def test_reject_saves_the_edits_and_writes_an_audit_event(client: TestClient) -> None:
     edited: dict[str, Any] = {**fields_of(client), "line_items": [], "total": None}  # a reject needs no total
 
@@ -227,6 +255,20 @@ def test_a_decided_receipt_is_not_decided_again(client: TestClient) -> None:
     receipt = client.get("/api/review/dev-001").json()
     assert (receipt["decision"], receipt["fields"]) == ("approve", fields)
     assert len(storage.list_audit_events(visitor_of(client))) == 1
+
+
+def test_of_many_decisions_or_undos_at_the_same_moment_one_is_saved(client: TestClient) -> None:
+    body = {"decision": "approve", "fields": fields_of(client)}
+
+    def press(button: str) -> int:
+        cookie = {"Cookie": f"tally_visitor={VISITOR}"}
+        return int(client.post(f"/api/review/dev-001/{button}", json=body, headers=cookie).status_code)
+
+    with ThreadPoolExecutor(8) as visitors_tabs:
+        for button in ("decision", "undo", "decision"):  # the last one updates a row, the first makes it
+            assert sorted(visitors_tabs.map(press, [button] * 8)) == [204] + [409] * 7
+
+    assert [event.action for event in storage.list_audit_events(VISITOR)] == ["approve", "undo", "approve"]
 
 
 def test_undo_puts_the_receipt_back_with_its_edits(client: TestClient) -> None:
@@ -286,6 +328,30 @@ def test_oversized_edits_are_refused(client: TestClient, edit: dict[str, Any]) -
     assert client.post("/api/review/check", json=fields).status_code == 422
 
     assert "tally_visitor" not in client.cookies
+
+
+@pytest.mark.parametrize(
+    ("body", "said"),
+    [
+        ({"total": 10**12}, "12-digit amounts"),
+        ({"total": "secret"}, "total"),
+        ({"line_items": [{"name": "secret \ud83d", "quantity": 1, "price": 1}]}, "name"),
+        ({"total": None}, "above 0"),
+    ],
+)
+def test_a_422_says_what_is_wrong_in_one_sentence(client: TestClient, body: dict[str, Any], said: str) -> None:
+    fields = {**fields_of(client), **body}
+    answer = client.post(
+        "/api/review/dev-001/decision",
+        content=json.dumps({"decision": "approve", "fields": fields}),  # not `json=`: httpx refuses half an emoji
+        headers={"Content-Type": "application/json"},
+    )
+
+    assert answer.status_code == 422
+    detail = answer.json()["detail"]
+    assert isinstance(detail, str)
+    assert said in detail
+    assert "secret" not in detail and "ud83d" not in detail  # the body is not repeated
 
 
 @pytest.mark.parametrize(

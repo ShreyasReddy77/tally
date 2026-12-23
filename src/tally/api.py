@@ -63,9 +63,13 @@ async def _keep_reviews_private(request: Request, call_next: Callable[[Request],
 
 @app.exception_handler(RequestValidationError)
 async def _refuse_the_body(_: Request, error: RequestValidationError) -> Response:
-    """A 422 without the body sent: FastAPI repeats it, and crashes on a NaN or on half an emoji in it."""
-    problems = [{"loc": problem["loc"], "msg": problem["msg"]} for problem in error.errors()]
-    return JSONResponse({"detail": problems}, 422)
+    """A 422 that says the first thing wrong in one string, like every other refusal.
+
+    Without the body sent: FastAPI repeats it, and crashes on a NaN or on half an emoji in it.
+    """
+    problem = error.errors()[0]
+    place = ".".join(str(part) for part in problem["loc"])
+    return JSONResponse({"detail": f"{place}: {problem['msg'].removeprefix('Value error, ')}"}, 422)
 
 
 def _known_visitor(tally_visitor: Annotated[str | None, Cookie()] = None) -> str | None:
@@ -124,8 +128,8 @@ class EditedFields(ReceiptFields):
 
     @model_validator(mode="after")
     def _is_the_size_of_a_receipt(self) -> Self:
-        for item in self.line_items:
-            item.name.encode("utf-8")  # half an emoji is a ValueError here: once saved, it could not be sent back
+        if any(re.search("[\ud800-\udfff]", item.name) for item in self.line_items):
+            raise ValueError("An item's name holds half a character.")  # once saved, it could not be sent back
         numbers = [getattr(self, amount) for amount in AMOUNT_FIELDS]
         numbers += [number for item in self.line_items for number in (item.quantity, item.price)]
         if (
