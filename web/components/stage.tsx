@@ -64,13 +64,14 @@ export function StageProvider({ children }: { children: ReactNode }) {
     const playing = () => (scene.current?.quad.canvas.isConnected && !prefersStill() ? scene.current : null);
     return {
       open(receiptId) {
+        // With #samples in the address, the browser's Back would scroll there instead of to where the visitor was.
+        history.replaceState(history.state, "", location.pathname);
         const wave = playing();
         wave?.rise(imageUrl(receiptId)).then(() => router.push(`/receipt/${receiptId}`));
         return wave !== null;
       },
       back(landing) {
         const wave = playing();
-        // No #samples in the address: the browser's Back would scroll there, over the place the wave went back to.
         wave?.dissolve(landing).then(() => router.push("/", { scroll: false }));
         return wave !== null;
       },
@@ -148,7 +149,7 @@ function createScene(host: HTMLElement, quad: Quad) {
   let place: Element | null = null;
   let rest: Frame = [0, 0, 1, 1];
   let returnTo: number | null = null;
-  let landing: Landing = "top"; // where home opens when there is no place to return to
+  let landing: Landing | null = null; // set by our own link: where home opens when there is no place to return to
   let risen: Promise<void> | null = null; // set while a wave is carrying a photo to a receipt page
 
   const tween = (ms: number, step: (at: number) => void) =>
@@ -321,8 +322,9 @@ function createScene(host: HTMLElement, quad: Quad) {
       const mine = begin({ lift: 1, cover: 1, fill: 0 });
       if (returnTo !== null) scrollTo({ top: returnTo, behavior: "instant" });
       else if (landing === "samples") document.getElementById("samples")?.scrollIntoView({ behavior: "instant" });
+      else if (landing === "top") scrollTo({ top: 0, behavior: "instant" });
       returnTo = null;
-      landing = "top";
+      landing = null;
       place = null;
       takeHorizon();
       draw(performance.now());

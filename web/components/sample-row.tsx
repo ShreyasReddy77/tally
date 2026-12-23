@@ -131,8 +131,8 @@ function createRow(root: HTMLElement, list: HTMLUListElement, quad: Quad | null,
     const half = root.clientWidth / 2;
     const gap = Math.min(Math.max((half * 2 - width) * 0.07, 24), 90);
     const pitch = width + gap;
-    // The card in the middle stays there when the cards change size. Before the first paint the row has not moved yet.
-    offset = size.width ? offset * (pitch / size.pitch) : 0;
+    // The card in the middle stays there when the cards change size.
+    offset *= pitch / size.pitch;
     if (target !== null) target *= pitch / size.pitch;
     size = { width, height, pitch, lens: { half, flat: Math.max(width * 0.54, half * 0.42) } };
     for (const [index, canvas] of pictures.entries()) {
@@ -230,7 +230,7 @@ function createRow(root: HTMLElement, list: HTMLUListElement, quad: Quad | null,
       speed = 0;
     });
     on("pointermove", (event) => {
-      if (hand?.id !== event.pointerId) return;
+      if (hand?.id !== event.pointerId || size.width === 0) return; // before the first paint there is no row to move
       const moved = event.clientX - hand.x;
       hand.far += Math.abs(moved);
       if (hand.far < DRAG_STARTS) return;
@@ -265,7 +265,7 @@ function createRow(root: HTMLElement, list: HTMLUListElement, quad: Quad | null,
         if (Math.abs(event.deltaX) <= Math.abs(event.deltaY)) return;
         event.preventDefault();
         target = null;
-        offset += event.deltaX;
+        if (size.width > 0) offset += event.deltaX;
       },
       { passive: false },
     );
