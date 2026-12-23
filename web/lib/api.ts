@@ -27,10 +27,29 @@ export type SampleReceipt = {
   mismatched_fields: FieldName[];
 };
 
+/** At one threshold: how many receipts are auto-approved, and how many of those are fully correct. */
+export type CurvePoint = { threshold: number; auto_approved: number; fully_correct: number };
+
+/** One split's result, in receipts. `target` is a share of the auto-approved, 0 to 1. */
+export type SavedReport = {
+  split: "dev" | "test";
+  command: string;
+  target: number;
+  threshold: number;
+  receipts: number;
+  auto_approved: number;
+  auto_approved_different: number;
+  auto_approved_fully_correct: number;
+  auto_approved_strictly_correct: number;
+  accept_all: number;
+  one_reader_no_checks: number;
+  curve: CurvePoint[];
+};
+
 export const imageUrl = (receiptId: string) => `/api/samples/${encodeURIComponent(receiptId)}/image`;
 
 type Answer<T> = { state: "loading" } | { state: "error" } | { state: "missing" } | { state: "ready"; data: T };
-type Loaded<T> = Answer<T> & { retry: () => void };
+export type Loaded<T> = Answer<T> & { retry: () => void };
 
 /** One sample receipt. "missing" is the API's 404. */
 export const useSample = (receiptId: string): Loaded<SampleReceipt> =>
@@ -38,6 +57,9 @@ export const useSample = (receiptId: string): Loaded<SampleReceipt> =>
 
 /** Every sample with its whole reading: the list, then each receipt on it, since the list has no confidences. */
 export const useSamples = (): Loaded<SampleReceipt[]> => useAnswer("/api/samples", askAll);
+
+/** The saved reports, test before dev: the first one is the headline. Empty until one is saved. */
+export const useReports = (): Loaded<SavedReport[]> => useAnswer("/api/reports", ask<SavedReport[]>);
 
 /** Load `path`; `retry` asks again after an error. */
 function useAnswer<T>(path: string, load: (path: string, signal: AbortSignal) => Promise<Answer<T>>): Loaded<T> {

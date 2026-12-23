@@ -1,0 +1,63 @@
+import type { CurvePoint, SavedReport } from "./api.ts";
+
+/** Hides how the saved counts become the shares, sentences and dots a visitor sees. */
+
+const MOST_TENS = 7; // more printed ticks than this touch each other on a phone
+
+/** At most one decimal: 98.4%, 83%. Never compare what this prints: 32 of 33 prints as 97%. */
+const percent = (part: number) => `${Math.round(part * 1000) / 10}%`;
+
+/** Null when there is nothing to take a share of. */
+export const share = (count: number, of: number) => (of === 0 ? null : percent(count / of));
+
+/** A count with its share, of the auto-approved receipts or of all: "62 of 63 (98.4%)". */
+export const outOf = (count: number, of: number) =>
+  of === 0 ? "none approved" : `${count} of ${of} (${share(count, of)})`;
+
+/** Goes by the counts. A run that approved nothing has no share, so it does not reach the target. */
+export const reachesTarget = ({ auto_approved, auto_approved_fully_correct, target }: SavedReport) =>
+  auto_approved > 0 && auto_approved_fully_correct / auto_approved >= target;
+
+/** A place in the plot, in percent of its width and height from the top left corner. */
+type Place = { left: number; top: number };
+export type CurveDot = CurvePoint & Place & { chosen: boolean };
+
+/** Where everything stands in the chart: across, the share approved; up, the share of those that is fully correct. */
+export function chartOf(report: SavedReport) {
+  const { receipts, target, threshold } = report;
+  const points = report.curve.filter((point) => point.auto_approved > 0);
+  const across = axis(points.map((point) => point.auto_approved / receipts));
+  const up = axis([
+    target,
+    report.accept_all / receipts,
+    report.one_reader_no_checks / receipts,
+    ...points.map((point) => point.fully_correct / point.auto_approved),
+  ]);
+  const place = (approved: number, correct: number): Place => ({
+    left: across.at(approved),
+    top: 100 - up.at(correct),
+  });
+  return {
+    across,
+    up,
+    curve: points.map(
+      (point): CurveDot => ({
+        ...point,
+        ...place(point.auto_approved / receipts, point.fully_correct / point.auto_approved),
+        chosen: point.threshold === threshold,
+      }),
+    ),
+    acceptAll: place(1, report.accept_all / receipts),
+    oneReader: place(1, report.one_reader_no_checks / receipts),
+    targetTop: 100 - up.at(target),
+  };
+}
+
+/** From the ten below the lowest share to 100%, with its ticks, all in percent. */
+function axis(shares: number[]) {
+  const from = Math.max(Math.ceil(Math.min(1, ...shares) * 10) * 10 - 10, 0);
+  const step = (100 - from) / 10 > MOST_TENS ? 20 : 10;
+  const ticks = [];
+  for (let tick = 100; tick >= from; tick -= step) ticks.unshift(tick);
+  return { from, ticks, at: (part: number) => ((part * 100 - from) / (100 - from)) * 100 };
+}

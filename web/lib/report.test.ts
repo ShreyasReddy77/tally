@@ -1,0 +1,76 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import type { SavedReport } from "./api.ts";
+import { chartOf, outOf, reachesTarget, share } from "./report.ts";
+
+// A made-up run, so no number here can be mistaken for the measured one.
+const madeUp: SavedReport = {
+  split: "test",
+  command: "made up",
+  target: 0.9,
+  threshold: 0.75,
+  receipts: 40,
+  auto_approved: 20,
+  auto_approved_different: 20,
+  auto_approved_fully_correct: 19,
+  auto_approved_strictly_correct: 18,
+  accept_all: 26,
+  one_reader_no_checks: 12,
+  curve: [
+    { threshold: 1, auto_approved: 5, fully_correct: 5 },
+    { threshold: 0.75, auto_approved: 20, fully_correct: 19 },
+    { threshold: 0, auto_approved: 40, fully_correct: 26 },
+  ],
+};
+
+test("a share prints with one decimal, and none when it is whole", () => {
+  assert.equal(share(62, 63), "98.4%");
+  assert.equal(share(83, 100), "83%");
+  assert.equal(outOf(59, 63), "59 of 63 (93.7%)");
+});
+
+test("32 of 33 prints as 97% and still misses a target of 97%", () => {
+  const report = { ...madeUp, target: 0.97, auto_approved: 33, auto_approved_fully_correct: 32 };
+  assert.equal(share(32, 33), "97%");
+  assert.equal(reachesTarget(report), false);
+  assert.equal(reachesTarget({ ...report, auto_approved: 100, auto_approved_fully_correct: 97 }), true);
+});
+
+test("a run that approves nothing has no share, does not reach the target and draws no dot for it", () => {
+  const nothing = { ...madeUp, auto_approved: 0, auto_approved_fully_correct: 0, auto_approved_strictly_correct: 0 };
+  assert.equal(share(0, 0), null);
+  assert.equal(outOf(0, 0), "none approved");
+  assert.equal(reachesTarget(nothing), false);
+  const chart = chartOf({ ...nothing, curve: [{ threshold: 0.75, auto_approved: 0, fully_correct: 0 }] });
+  assert.deepEqual(chart.curve, []);
+});
+
+test("the axes of any run start below its lowest dot and end at 100%", () => {
+  const chart = chartOf(madeUp);
+  const dots = [...chart.curve, chart.acceptAll, chart.oneReader];
+  assert.equal(dots.length, 5);
+  for (const { left, top } of dots) assert.ok(left > 0 && left <= 100 && top >= 0 && top < 100, `${left} ${top}`);
+  // Lowest dots: 5 of 40 approved is 12.5%, 12 of 40 fully correct is 30%.
+  assert.deepEqual([chart.across.from, chart.up.from], [10, 20]);
+  assert.deepEqual(chart.oneReader, { left: 100, top: 87.5 });
+});
+
+test("the target line lies inside the axes too", () => {
+  const chart = chartOf({ ...madeUp, target: 0.15 });
+  assert.equal(chart.up.from, 10);
+  assert.ok(chart.targetTop < 100);
+});
+
+test("ticks stand at every ten, at every twenty when there would be too many for a phone", () => {
+  assert.deepEqual(chartOf(madeUp).across.ticks, [20, 40, 60, 80, 100]);
+  const short = { ...madeUp, one_reader_no_checks: 29, curve: madeUp.curve.slice(1) };
+  assert.deepEqual(chartOf(short).up.ticks, [60, 70, 80, 90, 100]);
+});
+
+test("the dot at the saved threshold is the chosen one", () => {
+  const chosen = chartOf(madeUp).curve.filter((dot) => dot.chosen);
+  assert.deepEqual(
+    chosen.map((dot) => dot.auto_approved),
+    [20],
+  );
+});
