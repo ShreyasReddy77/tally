@@ -203,7 +203,11 @@ function Desk({ review, reload }: { review: ReviewReceipt; reload: () => void })
               Approve
             </button>
           )}
-          <HoldToReject isAsking={isAsking} onAsk={setIsAsking} onReject={() => decideAs("reject")} />
+          <HoldToReject
+            isAsking={isAsking}
+            onAsk={(next) => !isSaving && setIsAsking(next)} // too late to cancel once it is on its way
+            onReject={() => decideAs("reject")}
+          />
         </div>
       </Shell>
     </>
