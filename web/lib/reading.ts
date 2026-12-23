@@ -85,7 +85,7 @@ function doubtsOf(reasons: DoubtReason[], confidence: number): Doubt[] {
     if (reason === "failed sum")
       return {
         short: "sum fails",
-        long: "These amounts do not add up. The check cannot tell which one is wrong, so all of them are lit.",
+        long: "These amounts do not add up. The check cannot tell where the difference comes from, so all of them are lit.",
       };
     if (reason === "malformed")
       return {

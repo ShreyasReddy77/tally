@@ -185,8 +185,8 @@ Running log: what was tried, what worked, what did not.
     glass gives its card; `npm test` in `web/` checks it at seven widths, 320 to 1920 px.
   - The wave ignored a photo that failed to load and showed the one before it. Now it ends, the page says so with a
     "Try again", and the reading prints anyway.
-  - "not printed" for a blank field. On dev-008 the photo does print a discount that two of the three readings missed, so
-    a blank says "none read".
+  - "not printed" for a blank field. On dev-008 the photo does print a discount: one of the three readings missed
+    it and one put it among the items. So a blank says "none read".
   - An error state can hide behind the browser's cache: the API's good answers live 5 minutes. Test it in a fresh browser session.
   - `agentRules: false` alone does not stop `next dev` from writing `web/AGENTS.md`; `experimental.agentUpgrade: false` is needed too.
 - A broken web address such as `/receipt/%E0%A4%A` is a bare 500 from Next.js itself; a `proxy.ts` does not see it either. A

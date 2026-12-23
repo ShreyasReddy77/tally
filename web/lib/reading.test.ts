@@ -51,7 +51,7 @@ test("a blank field is printed only when it is doubtful", () => {
 });
 
 test("a blank amount does not claim that the receipt leaves it out", () => {
-  // The photo of dev-008 prints a discount of 7,800; two of its three readings missed it.
+  // The photo of dev-008 prints a discount of 7,800; one reading missed it and one put it among the items.
   const discount = linesOf(sample("dev-008")).find((line) => line.field === "discount");
   assert.equal(money(discount?.amount ?? null), "none read");
 });

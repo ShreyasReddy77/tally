@@ -153,7 +153,7 @@ Colour is never the only sign. The item list is **one** field today (split per i
 |---|---|---|
 | disagreement, above 0 | readers differ | The two readers gave different answers. A third model voted, and two of the three agreed. |
 | disagreement, at 0 | no two agree | The two readers and the vote gave three different answers. |
-| failed sum | sum fails | These amounts do not add up. The check cannot tell which one is wrong, so all of them are lit. |
+| failed sum | sum fails | These amounts do not add up. The check cannot tell where the difference comes from, so all of them are lit. |
 | malformed | not a valid amount | An amount is missing or below zero, or an item has no price. No sample has this one. |
 
 At 0 with malformed as well, use the first row's first sentence only: the vote may have settled it.
