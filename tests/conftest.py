@@ -43,6 +43,7 @@ def write_cord_parquet(path: Path, labels: list[dict[str, object]], images: list
 class FakeProvider:
     answers: dict[str, str] = field(default_factory=dict)  # model id -> the message content it answers with
     calls: list[str] = field(default_factory=list)  # model id of each call, in order
+    prompts: list[str] = field(default_factory=list)  # the text sent with each call, in order
     images: list[bytes] = field(default_factory=list)  # the image sent with each call, in order
     no_content: bool = False  # answers with a message that has no `content` key at all
     busy_answers: int = 0  # how many calls answer 503 "busy" before the provider answers normally
@@ -60,8 +61,9 @@ def provider(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> FakeProvider:
         body = json.loads(request.content)
         model = body["model"]
         fake.calls.append(model)
-        image_url = body["messages"][0]["content"][1]["image_url"]["url"]
-        image = base64.b64decode(image_url.partition(",")[2])
+        prompt, photo = body["messages"][0]["content"]
+        fake.prompts.append(prompt["text"])
+        image = base64.b64decode(photo["image_url"]["url"].partition(",")[2])
         fake.images.append(image)
         if fake.lost_calls:
             raise fake.lost_calls.pop()
