@@ -1,5 +1,5 @@
 import Link from "next/link";
-import type { ReactNode } from "react";
+import { type ReactNode, useEffect, useRef } from "react";
 import type { Loaded, SavedReport } from "@/lib/api";
 import { outOf, reachesTarget, share } from "@/lib/report";
 import { Curve, DOTS } from "./curve";
@@ -83,16 +83,24 @@ function Row({ figure, children }: { figure: string | null; children: ReactNode 
 }
 
 function CurveNotes({ report: { curve, receipts } }: { report: SavedReport }) {
+  const table = useRef<HTMLDetailsElement>(null);
+  useEffect(() => {
+    const close = (event: KeyboardEvent) => {
+      if (event.key === "Escape" && table.current) table.current.open = false;
+    };
+    addEventListener("keydown", close);
+    return () => removeEventListener("keydown", close);
+  }, []);
   return (
     <div className="mt-4 text-ink-soft sm:mr-9 sm:ml-11 text-label">
       <p className="text-pretty">
         Each dot is one threshold. This run has only {curve.length} different receipt scores, so there are{" "}
         {curve.length} dots; the line just joins them.
       </p>
-      {/* The table opens over what follows, so nothing on the page moves. */}
-      <details className="relative mt-2">
+      {/* The table opens over what follows, so nothing on the page moves. Escape closes it. */}
+      <details ref={table} className="relative mt-2">
         <summary className="link w-fit cursor-pointer text-ink">The curve as a table</summary>
-        <div className="absolute top-full right-0 left-0 z-20 sm:-right-9 sm:-left-11 mt-2 rounded-[18px] border border-[var(--hairline)] bg-card px-5 py-3 shadow-[0_24px_40px_-18px_var(--photo-shadow)]">
+        <div className="absolute top-full right-0 left-0 z-20 max-[17rem]:-inset-x-2.5 sm:-right-9 sm:-left-11 mt-2 rounded-[18px] border border-[var(--hairline)] bg-card px-5 py-3 max-[17rem]:px-2.5 shadow-[0_24px_40px_-18px_var(--photo-shadow)]">
           <table className="figures">
             <thead>
               <tr>
@@ -146,7 +154,7 @@ function Comparison({ report }: { report: SavedReport }) {
           <tr key={name} className="first:font-medium">
             <th scope="row">
               <span className="flex items-center gap-3">
-                <span className="grid size-4 shrink-0 place-items-center">
+                <span className="grid size-4 shrink-0 place-items-center max-[17rem]:hidden">
                   <span className={`rounded-full ${dot}`} />
                 </span>
                 {name}

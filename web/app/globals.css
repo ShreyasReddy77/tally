@@ -302,8 +302,11 @@
 
 /* The result is as high in every state: a line or more higher than its words and chart are at any width of each range. */
 @utility result-box {
-  min-height: 108rem;
+  min-height: 121rem;
 
+  @media (width >= 17rem) {
+    min-height: 110rem;
+  }
   @media (width >= 22.5rem) {
     min-height: 101rem;
   }
@@ -370,6 +373,12 @@
   & :is(th, td):first-child {
     padding-left: 0;
     text-align: left;
+  }
+  /* Letters too large for three columns on a phone (24 px on 360 px): the room between the columns goes first. */
+  @media (width < 17rem) {
+    & :is(th, td):not(:first-child) {
+      padding-left: 8px;
+    }
   }
   & thead {
     vertical-align: bottom;
