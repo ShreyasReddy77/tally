@@ -150,10 +150,10 @@ export function whileVisible(element: Element, frame: (now: number, elapsed: num
     frame(now, before ? Math.min(now - before, 50) : 0);
     before = now;
   };
-  const observer = new IntersectionObserver(([entry]) => {
+  const observer = new IntersectionObserver((entries) => {
     cancelAnimationFrame(request);
     before = 0;
-    if (entry?.isIntersecting) request = requestAnimationFrame(tick);
+    if (entries.at(-1)?.isIntersecting) request = requestAnimationFrame(tick);
   });
   observer.observe(element);
   return () => {

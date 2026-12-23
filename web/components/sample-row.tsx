@@ -113,7 +113,8 @@ export function SampleRow({ samples }: { samples: SampleReceipt[] }) {
 /** Wait until `element` is less than `PHOTOS_AHEAD` below the screen: a visitor who stays at the top loads no photos. */
 function comesNear(element: Element, signal: AbortSignal) {
   return new Promise<void>((resolve) => {
-    const observer = new IntersectionObserver(([entry]) => entry?.isIntersecting && done(), {
+    // The last entry is where the element is now: a page that moves by itself can send an older one before it.
+    const observer = new IntersectionObserver((entries) => entries.at(-1)?.isIntersecting && done(), {
       rootMargin: `0px 0px ${PHOTOS_AHEAD}`,
     });
     const done = () => {

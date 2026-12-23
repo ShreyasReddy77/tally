@@ -284,3 +284,7 @@ for n in (77, 29, 0, 86, 30, 56): print(runs[n]['receipt_id'], json.loads(labels
 - `/` loaded all 8 sample photos for a visitor who never scrolled. They now load when the row is less than 1.25 screens away: 766 KB instead of
   1,875 KB at the top. Scrolling down, the row was painted while still 2.1 screens from the top, at 1280 and 360 px.
 - The photo behind "Read a receipt" is still fetched early, else the wave would rise without it.
+- What did not work at first: on 2 of 15 direct visits to `/#samples` the cards stayed empty. The page scrolls there by itself, so Chrome sent two
+  entries at once ("not near", then "near") and the code read the first. It now reads the last one, also where the animations start and stop
+  (`whileVisible`). After the fix: 30 of 30 visits painted, and also with an old entry forced in front of every first answer.
+- Seen in a browser at 1280 and 360 px, light and dark, by a separate reviewer: `/` and `/method`, with failing and slow requests; axe finds nothing.
