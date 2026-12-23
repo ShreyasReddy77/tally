@@ -16,11 +16,13 @@ const LONGEST_FRAME_MS = 34; // a slow frame slows the scene down instead of mak
 /** `half`: half of the photo is there. `done`: the real photo may show. `failed`: there is no photo to show. */
 type RevealSteps = { half: () => void; done: () => void; failed: () => void };
 
+export type Landing = "top" | "samples";
+
 type Stage = {
   /** Open a receipt behind the rising wave. False when there is no wave to show: navigate as usual. */
   open: (receiptId: string) => boolean;
-  /** Leave the receipt for `home` under the falling wave. False as above. */
-  back: (home: string) => boolean;
+  /** Leave the receipt for home under the falling wave: where the visitor left it, or else at `landing`. False as above. */
+  back: (landing: Landing) => boolean;
   /** Turn the photo's outlines into the photo, where `photo` stands. */
   reveal: (photo: HTMLImageElement, steps: RevealSteps) => void;
   /** There is no photo to reveal after all: show the page. */
@@ -66,9 +68,10 @@ export function StageProvider({ children }: { children: ReactNode }) {
         wave?.rise(imageUrl(receiptId)).then(() => router.push(`/receipt/${receiptId}`));
         return wave !== null;
       },
-      back(home) {
+      back(landing) {
         const wave = playing();
-        wave?.dissolve().then(() => router.push(home, { scroll: false }));
+        // No #samples in the address: the browser's Back would scroll there, over the place the wave went back to.
+        wave?.dissolve(landing).then(() => router.push("/", { scroll: false }));
         return wave !== null;
       },
       async reveal(photo, steps) {
@@ -145,6 +148,7 @@ function createScene(host: HTMLElement, quad: Quad) {
   let place: Element | null = null;
   let rest: Frame = [0, 0, 1, 1];
   let returnTo: number | null = null;
+  let landing: Landing = "top"; // where home opens when there is no place to return to
   let risen: Promise<void> | null = null; // set while a wave is carrying a photo to a receipt page
 
   const tween = (ms: number, step: (at: number) => void) =>
@@ -301,7 +305,8 @@ function createScene(host: HTMLElement, quad: Quad) {
       if (mine === run) end();
     },
 
-    async dissolve() {
+    async dissolve(to: Landing) {
+      landing = to;
       // As much of the photo as the canvas was given: none when it did not load.
       begin({ lift: 1, cover: 0, settle: 1, warp: 0 });
       const filled = now.fill;
@@ -315,8 +320,9 @@ function createScene(host: HTMLElement, quad: Quad) {
       // Not our own link: the page has already changed, so the wave starts from a covered screen.
       const mine = begin({ lift: 1, cover: 1, fill: 0 });
       if (returnTo !== null) scrollTo({ top: returnTo, behavior: "instant" });
-      else document.getElementById(location.hash.slice(1))?.scrollIntoView({ behavior: "instant" });
+      else if (landing === "samples") document.getElementById("samples")?.scrollIntoView({ behavior: "instant" });
       returnTo = null;
+      landing = "top";
       place = null;
       takeHorizon();
       draw(performance.now());

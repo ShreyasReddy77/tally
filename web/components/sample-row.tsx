@@ -131,8 +131,8 @@ function createRow(root: HTMLElement, list: HTMLUListElement, quad: Quad | null,
     const half = root.clientWidth / 2;
     const gap = Math.min(Math.max((half * 2 - width) * 0.07, 24), 90);
     const pitch = width + gap;
-    // The card in the middle stays there when the cards change size.
-    offset *= pitch / size.pitch;
+    // The card in the middle stays there when the cards change size. Before the first paint the row has not moved yet.
+    offset = size.width ? offset * (pitch / size.pitch) : 0;
     if (target !== null) target *= pitch / size.pitch;
     size = { width, height, pitch, lens: { half, flat: Math.max(width * 0.54, half * 0.42) } };
     for (const [index, canvas] of pictures.entries()) {
