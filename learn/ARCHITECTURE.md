@@ -34,7 +34,8 @@ flowchart LR
     BOX -->|"boxes, one row per receipt"| DB
     DB <-->|"reviews, audit_events"| REV["api.py, never cached<br/>GET /api/review, /{id}<br/>POST /check, /{id}/decision, /{id}/undo"]
     RU -->|"while editing"| REV
-    REV <-->|"cookie tally_visitor"| VIS["a visitor's browser"]
+    REV <-->|"cookie tally_visitor"| DESK["web/ (Next.js)<br/>/review the visitor's queue,<br/>/review/{id} photo with boxes, their copy, approve or reject"]
+    API -->|"photo"| DESK
     API --> WEB["web/ (Next.js)<br/>/ the result and the samples, /method how it was measured,<br/>/receipt/{id} the saved reading, played back"]
 ```
 

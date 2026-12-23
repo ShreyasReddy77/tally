@@ -56,7 +56,7 @@ export function ReviewView({ receiptId }: { receiptId: string }) {
         <>
           <div className="photo-pane" />
           <Shell receiptId={receiptId}>
-            <div className="mx-2.5 pb-2.5" role="status">
+            <div className="mx-2.5" role="status">
               <div className="slit" />
               <p className="pt-4 pb-3 text-center text-ink-soft text-label">Loading the fields</p>
             </div>
@@ -202,7 +202,7 @@ function Shell({ ref, receiptId, children }: { ref?: Ref<HTMLElement>; receiptId
     <section
       ref={ref}
       aria-label="Review"
-      className="printer w-full self-start has-[.decision-sign]:self-center"
+      className="printer w-full self-start pb-3 has-[.decision-sign]:self-center"
       // A key held down moves the focus on once: it must not press the button it lands on, and the next one, and the next.
       onKeyDown={(event) => event.key === "Enter" && event.repeat && event.preventDefault()}
     >

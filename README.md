@@ -69,7 +69,14 @@ npm --prefix web run dev
 
 Then open http://localhost:3000. The first page shows the saved report: the straight-through rate, the curve and both
 baselines. `/method` says how they were measured. Pick a receipt, and its saved reading prints line by line beside the
-photo, and the fields Tally doubts are lit. The API's own answers are at http://127.0.0.1:8000/api/samples,
+photo, and the fields Tally doubts are lit.
+
+`/review` is the review queue: the 4 sample receipts Tally did not approve. Open one, and the photo zooms to each doubtful field you
+go to. Correct fields, add or remove items, and the validation rules run again on every change. Then approve it, or hold
+"Hold to reject" down; both can be undone. It all works by keyboard: Enter goes to the next lit field. Your copy is yours alone, kept by
+a cookie for 7 days after your last save.
+
+The API's own answers are at http://127.0.0.1:8000/api/samples,
 `/api/samples/dev-021` and `/api/reports`.
 Receipt photos: [CORD v2](https://huggingface.co/datasets/naver-clova-ix/cord-v2),
 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), converted to JPEG.

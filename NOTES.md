@@ -309,3 +309,19 @@ for n in (77, 29, 0, 86, 30, 56): print(runs[n]['receipt_id'], json.loads(labels
 - On a throwaway Postgres 16 in Docker: the tests of the review, the samples and the seed pass there too. Eight decisions at the same moment: one saved, seven
   refused, one audit event; the same for eight undos. SQLite gives the same.
 - FastAPI repeats the whole body in a 422, and answers 500 when it holds a NaN or half an emoji, which it cannot write back. Our 422 now only says what is wrong.
+
+## 23 Dec 2026 - Slice 06 (#7): the review pages
+
+- `/review` lists what waits and what the visitor decided, with Undo. `/review/{id}` is the reading's paper with every line open for a correction, beside the
+  photo. No new dependency, and no sum rule in TypeScript: the page asks `/api/review/check` 250 ms after the last key.
+- Clearing the discount of dev-021 puts out all 5 failed sums. "Readers differ" stays on its subtotal: that doubt goes only when the value is changed.
+- The review says "readers differ" where the receipt page says "no two agree" (the items of dev-008): `/api/review/{id}` does not send the
+  confidence that tells the two apart.
+- Did not work at first: after Approve the focus stood on Undo, so a second Enter took the decision back. React had reused the button
+  in the same place. The two rows of buttons now have a key each, and a held-down Enter presses nothing.
+- Did not work at first: "Try again" after a failed check, and on a photo that did not load, dropped the focus, because the button goes away. It now moves on.
+- A box drawn as a border got thicker as the photo zoomed. It is a shadow, divided by the zoom, so the line stays as thin.
+- The photo zooms until the box nearly fills its pane, at most 6 times (`MAX_ZOOM`). That is what makes the print readable at 360 px.
+- Seen in a browser, built site: the whole walk by keys alone (correct dev-021, add and remove an item, approve, undo, approve, reject dev-008, undo) at 1280 px
+  dark with reduced motion and at 360 px light; both pages at both sizes in both themes. No sideways scroll. axe: 0 violations; it cannot judge the contrast on the gradients.
+- Also seen: a check that answers after a newer one is dropped; a failed check, save, undo, queue, receipt and photo; a receipt decided in another tab; no total.

@@ -1007,6 +1007,10 @@
   --line: calc(1px / var(--zoom));
   position: absolute;
 
+  @media (width < 48rem) {
+    --line: calc(0.7px / var(--zoom));
+  }
+
   &::before {
     content: "";
     position: absolute;
@@ -1088,7 +1092,7 @@
     padding: 0;
   }
   @media (width < 40rem) {
-    grid-template-columns: 3rem minmax(0, 1fr) 40px;
+    grid-template-columns: 2.5rem minmax(0, 1fr) 40px;
 
     & > [data-name] {
       grid-column: 2 / -1;
@@ -1189,8 +1193,8 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 10px;
-  padding: 14px 16px 18px;
-  border-radius: 0 0 28px 28px;
+  margin-inline: 6px; /* its square corners stay inside the round ones of the printer */
+  padding: 14px 10px 8px;
   background: var(--color-shell);
 
   &::before {

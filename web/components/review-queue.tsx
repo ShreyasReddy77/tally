@@ -100,17 +100,22 @@ function Rows({ queue }: { queue: ReviewSummary[] }) {
           <ul className="border-[var(--hairline)] border-b">
             {checked.map(({ receipt_id, decision, total }) => (
               <li key={receipt_id} className="queue-row">
-                <Link href={`/review/${receipt_id}`} className="link justify-self-start font-mono text-body">
+                <Link
+                  href={`/review/${receipt_id}`}
+                  className="link justify-self-start whitespace-nowrap font-mono text-body"
+                >
                   {receipt_id}
                 </Link>
-                <span className="flex items-center gap-2 max-sm:order-last max-sm:col-span-2">
+                <span className="flex items-center gap-2 max-sm:order-last">
                   <Icon name={decision === "approve" ? "check" : "close"} />
                   {decision && DECISION_LABELS[decision]}
                 </span>
-                <span className="text-right font-display text-ink-soft text-title">{money(total)}</span>
+                <span className="text-right font-display text-ink-soft text-title max-sm:col-span-2">
+                  {money(total)}
+                </span>
                 <button
                   type="button"
-                  className="pill pill-line max-sm:order-last max-sm:justify-self-end"
+                  className="pill pill-line max-sm:order-last max-sm:col-span-2 max-sm:justify-self-end"
                   aria-label={`Undo ${receipt_id}`}
                   onClick={() => putBack(receipt_id)}
                 >
