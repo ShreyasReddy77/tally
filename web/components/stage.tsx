@@ -31,6 +31,12 @@ type Stage = {
 
 const StageContext = createContext<Stage | null>(null);
 
+/** The wave plays only between home and a receipt. */
+export const isReceipt = (pathname: string) => pathname.startsWith("/receipt/");
+
+/** Before leaving home: with #samples in the address, the browser's Back would scroll there, not to where the visitor was. */
+export const keepPlace = () => history.replaceState(history.state, "", location.pathname + location.search);
+
 export function useStage(): Stage {
   const stage = use(StageContext);
   if (!stage) throw new Error("useStage needs a StageProvider above it");
@@ -64,8 +70,7 @@ export function StageProvider({ children }: { children: ReactNode }) {
     const playing = () => (scene.current?.quad.canvas.isConnected && !prefersStill() ? scene.current : null);
     return {
       open(receiptId) {
-        // With #samples in the address, the browser's Back would scroll there instead of to where the visitor was.
-        history.replaceState(history.state, "", location.pathname + location.search);
+        keepPlace();
         const wave = playing();
         wave?.rise(imageUrl(receiptId)).then(() => router.push(`/receipt/${receiptId}`));
         return wave !== null;
@@ -100,10 +105,11 @@ export function StageProvider({ children }: { children: ReactNode }) {
     return () => removeEventListener("popstate", turnBack);
   }, []);
 
-  // Home again, by our link or by the browser's Back: the wave comes down over it, before the first paint.
+  // From a receipt to home, by our link or by the browser's Back: the wave comes down over it, before the first paint.
   const before = useRef(pathname);
   useLayoutEffect(() => {
-    if (pathname === "/" && before.current !== "/" && !prefersStill()) scene.current?.fall();
+    if (pathname === "/" && isReceipt(before.current) && !prefersStill()) scene.current?.fall();
+    else if (pathname !== "/" && !isReceipt(pathname)) scene.current?.clear(); // no photo may stay behind over the method
     before.current = pathname;
   }, [pathname]);
 

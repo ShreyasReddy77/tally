@@ -10,7 +10,7 @@ const text = Zalando_Sans({ subsets: ["latin"], variable: "--font-face-text" });
 const mono = Red_Hat_Mono({ subsets: ["latin"], variable: "--font-face-mono" });
 
 export const metadata: Metadata = {
-  title: { default: "Sample receipts · Tally", template: "%s · Tally" },
+  title: { default: "Tally", template: "%s · Tally" },
   description: "Tally reads expense receipts and approves only the ones it is sure of.",
 };
 

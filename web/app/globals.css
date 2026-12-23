@@ -33,6 +33,14 @@
   --text-figure--line-height: 1;
   --text-figure--letter-spacing: -0.045em;
   --text-figure--font-weight: 250;
+  --text-result: clamp(5rem, 9vw, 7.5rem);
+  --text-result--line-height: 1;
+  --text-result--letter-spacing: -0.055em;
+  --text-result--font-weight: 250;
+  --text-method: clamp(2rem, 4.4vw, 3rem);
+  --text-method--line-height: 1.06;
+  --text-method--letter-spacing: -0.035em;
+  --text-method--font-weight: 300;
   --text-title: clamp(1.5rem, 2.3vw, 2rem);
   --text-title--line-height: 1.12;
   --text-title--letter-spacing: -0.03em;
@@ -285,6 +293,94 @@
 @keyframes glow {
   50% {
     opacity: 0.45;
+  }
+}
+
+/* The result is as high in every state: a line or more higher than its words and chart are at any width of each range. */
+@utility result-box {
+  min-height: 108rem;
+
+  @media (width >= 22.5rem) {
+    min-height: 101rem;
+  }
+  @media (width >= 30rem) {
+    min-height: 93rem;
+  }
+  @media (width >= 40rem) {
+    min-height: 84rem;
+  }
+  @media (width >= 64rem) {
+    min-height: max(100svh, 58rem);
+  }
+}
+
+/* The curve: a thin line in the light of the horizon, which falls above it and glows on below. */
+@utility curve-lines {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  pointer-events: none;
+
+  & > * {
+    vector-effect: non-scaling-stroke;
+  }
+}
+@utility curve-halo {
+  stroke-width: 54px;
+  filter: blur(28px);
+  opacity: 0.6;
+}
+@utility curve-glow {
+  stroke-width: 11px;
+  filter: blur(6px);
+  opacity: 0.9;
+}
+@utility curve-line {
+  stroke: var(--color-accent);
+  stroke-width: 2px;
+}
+@utility curve-chosen {
+  width: 16px;
+  height: 16px;
+  background: var(--color-accent);
+  box-shadow: 0 0 18px 3px var(--periwinkle);
+}
+
+/* Counts in rows. The first column names the row. */
+@utility figures {
+  width: 100%;
+  border-collapse: collapse;
+
+  & :is(th, td) {
+    padding-block: 10px;
+    padding-left: 16px;
+    text-align: right;
+    font-weight: inherit;
+  }
+  & :is(th, td):first-child {
+    padding-left: 0;
+    text-align: left;
+  }
+  & thead {
+    vertical-align: bottom;
+    color: var(--color-ink-soft);
+    font-size: var(--text-label);
+  }
+  & tbody tr {
+    border-top: 1px solid var(--hairline);
+  }
+}
+@utility numbers-box {
+  min-height: 54rem;
+
+  @media (width >= 40rem) {
+    min-height: 42rem;
   }
 }
 
