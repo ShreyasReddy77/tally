@@ -35,22 +35,26 @@ export function readAmount(text: string): number | null | "unreadable" {
 const grouped = new Intl.NumberFormat("en");
 export const showAmount = (amount: number | null) => (amount === null ? "" : grouped.format(amount));
 
+const isSameName = (one: LineItem, other: LineItem) => one.name === other.name;
 const isSame = (one: LineItem, other: LineItem) =>
   one.name === other.name && one.quantity === other.quantity && one.price === other.price;
 
 export function draftOf({ read, fields }: ReviewReceipt): Draft {
-  const taken = new Set<number>();
-  const items = fields.line_items.map((item, key) => {
-    const place = read.line_items.findIndex((other, index) => !taken.has(index) && isSame(item, other));
-    taken.add(place);
-    return {
-      key,
-      place: place === -1 ? null : place,
-      quantity: showAmount(item.quantity),
-      name: item.name,
-      price: showAmount(item.price),
-    };
-  });
+  // An item nobody changed takes its own place first, then an edited one by its name.
+  // shortcut: a renamed item loses its place and its box, until the API keeps the place of every item
+  const places: (number | null)[] = fields.line_items.map(() => null);
+  for (const matches of [isSame, isSameName])
+    fields.line_items.forEach((item, key) => {
+      const place = read.line_items.findIndex((other, index) => !places.includes(index) && matches(item, other));
+      if (places[key] === null && place !== -1) places[key] = place;
+    });
+  const items = fields.line_items.map((item, key) => ({
+    key,
+    place: places[key] ?? null,
+    quantity: showAmount(item.quantity),
+    name: item.name,
+    price: showAmount(item.price),
+  }));
   const amounts = Object.fromEntries(AMOUNTS.map((field) => [field, showAmount(fields[field])]));
   return { items, amounts: amounts as Draft["amounts"] };
 }
@@ -76,16 +80,20 @@ export function fieldsOf({ items, amounts }: Draft): ReceiptFields | null {
 /** Why something is lit, in words. Nothing in it: not lit. `list` is about the items together. */
 export type Notes = { list: string[]; items: string[][]; amounts: Record<AmountField, string[]> };
 
-const UNREADABLE = "whole Rupiah only, like 194,726";
+const whyUnreadable = (text: string) =>
+  text.replace(/\D/g, "").length > MAX_DIGITS ? `${MAX_DIGITS} digits at most` : "whole Rupiah only, like 194,726";
 
 /** The readers' doubt stays until the value is changed; the rest is what the last check of the sums said. */
 export function notesOf(review: ReviewReceipt, draft: Draft, broken: Doubts): Notes {
   const { read, doubtful, doubtful_items } = review;
+  // Where the items only fail to add up, no single one is to blame: that stands on the list as a whole.
+  const differing = doubtful.line_items?.includes("disagreement") ? doubtful_items : [];
   const items = draft.items.map(({ place, name, ...typed }) => {
     const quantity = readAmount(typed.quantity);
     const price = readAmount(typed.price);
-    if (quantity === "unreadable" || price === "unreadable") return [UNREADABLE];
-    const before = place !== null && doubtful_items.includes(place) ? read.line_items[place] : undefined;
+    if (quantity === "unreadable") return [whyUnreadable(typed.quantity)];
+    if (price === "unreadable") return [whyUnreadable(typed.price)];
+    const before = place !== null && differing.includes(place) ? read.line_items[place] : undefined;
     return [
       ...(before && isSame(before, { name, quantity, price }) ? [REASON_WORDS.disagreement] : []),
       ...(price === null && broken.line_items?.includes("malformed") ? [REASON_WORDS.malformed] : []),
@@ -94,7 +102,7 @@ export function notesOf(review: ReviewReceipt, draft: Draft, broken: Doubts): No
   const amounts = Object.fromEntries(
     AMOUNTS.map((field) => {
       const amount = readAmount(draft.amounts[field]);
-      if (amount === "unreadable") return [field, [UNREADABLE]];
+      if (amount === "unreadable") return [field, [whyUnreadable(draft.amounts[field])]];
       const differs = amount === read[field] && doubtful[field]?.includes("disagreement");
       const rules = broken[field]?.map((reason) => REASON_WORDS[reason]) ?? [];
       return [field, differs ? [REASON_WORDS.disagreement, ...rules] : rules];

@@ -119,8 +119,9 @@ async function save(path: string, body?: object): Promise<Refusal | null> {
   try {
     const response = await post(path, body);
     if (response.ok) return null;
-    const { detail }: { detail: unknown } = await response.json();
-    return typeof detail === "string" ? { reason: detail, isStale: response.status === 409 } : notSaved;
+    if (response.status >= 500) return notSaved;
+    const { detail }: { detail: string } = await response.json();
+    return { reason: detail, isStale: response.status === 409 };
   } catch {
     return notSaved; // no network, or an answer that is not JSON
   }

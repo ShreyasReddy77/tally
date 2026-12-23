@@ -16,7 +16,14 @@ import {
 } from "./review.ts";
 
 // The four receipts of the review queue, from the saved dev run. Which items stand out is what `/api/review/{id}` answers.
-const DOUBTFUL_ITEMS: Record<string, number[]> = { "dev-008": [1, 2], "dev-021": [], "dev-028": [1], "dev-095": [] };
+// dev-007 is no sample: its readers agree on every item, but the items do not add up, so the API names them all.
+const DOUBTFUL_ITEMS: Record<string, number[]> = {
+  "dev-007": [0, 1],
+  "dev-008": [1, 2],
+  "dev-021": [],
+  "dev-028": [1],
+  "dev-095": [],
+};
 const queue = new Map(
   readFileSync(new URL("../../runs/dev-100.jsonl", import.meta.url), "utf-8")
     .trim()
@@ -84,6 +91,15 @@ test("only the items the readers differ on are lit, not their neighbours", () =>
   assert.deepEqual(notes.amounts.total, []);
 });
 
+test("items the readers agree on are lit by the failed sum alone, and go out with it", () => {
+  const review = receipt("dev-007");
+  assert.deepEqual(review.doubtful.line_items, ["failed sum"]);
+  const lit = notesOf(review, draftOf(review), knownDoubts(review) ?? {});
+  assert.deepEqual([lit.list, lit.items], [["sum fails"], [[], []]]);
+  const settled = notesOf(review, draftOf(review), {});
+  assert.deepEqual([settled.list, settled.items], [[], [[], []]]);
+});
+
 test("clearing the discount of dev-021 puts out every failed sum, and the readers' doubt on the discount", () => {
   const review = receipt("dev-021");
   const known = knownDoubts(review) ?? {};
@@ -108,6 +124,8 @@ test("a corrected item goes out, and lights again when the correction is taken b
   });
   assert.deepEqual(notesOf(review, priced("11,000"), {}).items, [[], []]);
   assert.deepEqual(notesOf(review, priced("10.000"), {}).items, [[], ["readers differ"]]);
+  const counted = { ...draft, items: draft.items.map((item) => ({ ...item, quantity: "7" })) };
+  assert.deepEqual(notesOf(review, counted, {}).items, [[], []]);
 });
 
 test("after an undo the doubt stays with its own item, wherever it now stands", () => {
@@ -121,6 +139,29 @@ test("after an undo the doubt stays with its own item, wherever it now stands", 
     [null, 2, null],
   );
   assert.deepEqual(notesOf(review, draft, {}).items, [[], ["readers differ"], []]);
+});
+
+test("after an undo an edited item keeps its place, and so its box, while its name is the same", () => {
+  const [talam, amount, mika] = receipt("dev-008").read.line_items;
+  assert.ok(talam && amount && mika);
+  const review = receipt("dev-008", { line_items: [{ ...mika, price: 500 }, { ...talam, quantity: 2 }, amount] });
+  const draft = draftOf(review);
+  assert.deepEqual(
+    draft.items.map((item) => item.place),
+    [2, 0, 1],
+  );
+  assert.deepEqual(notesOf(review, draft, {}).items, [[], [], ["readers differ"]]);
+});
+
+test("an untouched item takes its own place before an edited one of the same name", () => {
+  const [bread] = receipt("dev-028").read.line_items;
+  assert.ok(bread);
+  const read = { ...receipt("dev-028").read, line_items: [bread, { ...bread, price: 1 }] };
+  const fields = { ...read, line_items: [{ ...bread, price: 2 }, bread] };
+  assert.deepEqual(
+    draftOf({ ...receipt("dev-028"), read, fields }).items.map((item) => item.place),
+    [1, 0],
+  );
 });
 
 test("two equal items keep a place each", () => {
@@ -147,6 +188,8 @@ test("an unreadable amount says how to write it, in place of any other reason", 
   const review = receipt("dev-021");
   const notes = notesOf(review, withAmounts(draftOf(review), { tax: "12.5" }), { tax: ["failed sum"] });
   assert.deepEqual(notes.amounts.tax, ["whole Rupiah only, like 194,726"]);
+  const long = notesOf(review, withAmounts(draftOf(review), { tax: "1,234,567,890,123" }), {});
+  assert.deepEqual(long.amounts.tax, ["12 digits at most"]);
 });
 
 test("the saved verdict stands in for the first check only while nothing was edited", () => {
