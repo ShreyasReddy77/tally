@@ -57,7 +57,7 @@ function Report({ report }: { report: SavedReport }) {
         </dl>
         <p className="mt-5 text-pretty text-ink-soft text-label">
           {report.split === "dev"
-            ? "These numbers are from the dev split, the receipts used for tuning. The test split is still sealed."
+            ? "These numbers are from the dev split, the receipts used for tuning. No test result is published yet."
             : "These numbers are from the test split, read once, after the freeze."}
         </p>
         <Link href="/method" onNavigate={keepPlace} className="pill pill-rim mt-6">
@@ -86,8 +86,8 @@ function CurveNotes({ report: { curve, receipts } }: { report: SavedReport }) {
   return (
     <div className="mt-4 text-ink-soft sm:mr-9 sm:ml-11 text-label">
       <p className="text-pretty">
-        Each dot is one threshold. This run has only {curve.length} confidence levels, so there are {curve.length} dots;
-        the line just joins them.
+        Each dot is one threshold. This run has only {curve.length} different receipt scores, so there are{" "}
+        {curve.length} dots; the line just joins them.
       </p>
       {/* The table opens over what follows, so nothing on the page moves. */}
       <details className="relative mt-2">

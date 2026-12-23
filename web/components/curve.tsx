@@ -16,7 +16,7 @@ export function Curve({ report }: { report: SavedReport }) {
       <p className="text-ink-soft text-label">Fully correct, of those approved</p>
       <div
         role="img"
-        aria-label="The curve: as more receipts are approved with no human, fewer of them are fully correct. The table below has its numbers."
+        aria-label="The curve, one dot per threshold. Across: receipts approved with no human. Up: how many of those are fully correct. The table below has its numbers."
         className="relative mt-[84px] mr-9 ml-11 h-[250px] text-label lg:h-[300px]"
       >
         {up.ticks.map((tick) => (

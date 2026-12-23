@@ -24,7 +24,8 @@ export function MethodView() {
         <p>
           The dev split is for tuning. The threshold was picked on it. The test split is for the final number: it is
           read once, after the freeze.
-          {onlyDev && " That has not happened yet, so every number here is from the dev split and may flatter Tally."}
+          {onlyDev &&
+            " No test result is published yet, so every number here is from the dev split and may flatter Tally."}
         </p>
       </Chapter>
       <Chapter title="How a receipt is read">
@@ -52,12 +53,13 @@ export function MethodView() {
             ovaltine 50" are the same.
           </Rule>
           <Rule name="A name one letter off" late>
-            The same item if the price matches. One letter may be added, dropped or changed, never a digit.
+            The same item if the price and the quantity match. One letter may be added, dropped or changed, never a
+            digit.
           </Rule>
           <Rule name="A blank quantity" late>
             Counts as 1.
           </Rule>
-          <Rule name="Merchant and date">Not read: CORD v2 blurs them.</Rule>
+          <Rule name="Shop name and date">Not read: CORD v2 blurs them.</Rule>
         </ul>
         <p className="mt-5">
           The two marked rules were added after the dev run and before any test receipt was read. Some labels copy a
@@ -70,8 +72,8 @@ export function MethodView() {
       </Chapter>
       <Chapter title="The freeze">
         <p>
-          The prompt, the models and the checks were fixed before the full dev run. Every saved reading carries their
-          setup hash, a kind of fingerprint, and the test split opens only for that same hash.
+          The prompt, the models and the checks were fixed before the full dev run. Every record of this run carries
+          their setup hash, a kind of fingerprint, and the test split opens only for that same hash.
         </p>
       </Chapter>
       <Chapter title="Two baselines">

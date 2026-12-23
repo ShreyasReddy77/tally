@@ -14,7 +14,7 @@ A receipt is **fully correct** when every field matches CORD v2's label. Two of 
 - **Line items** match on name, quantity and price together. Their order does not matter, how often each appears does.
 - **Names** match on letters and digits only: "S-Ovaltine 50%" and "s ovaltine 50" are the same.
 - **\* A name one letter off** the label (one added, dropped or changed, never a digit) is the same item if the price
-  matches. Some labels copy a damaged print: "BRE/D" where the readers say "BREAD".
+  and the quantity match. Some labels copy a damaged print: "BRE/D" where the readers say "BREAD".
 - **\* A blank quantity** counts as 1.
 - Merchant and date are not read: CORD v2 blurs them.
 
