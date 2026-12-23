@@ -1,5 +1,6 @@
-"""The shapes every part shares: a receipt and its fields, the verdict on it, and the counts over a saved run."""
+"""The shapes every part shares: a receipt and its fields, the verdict on it, its review, and the counts over a saved run."""
 
+from datetime import datetime
 from typing import Literal
 
 from pydantic import BaseModel
@@ -8,9 +9,10 @@ type FieldName = Literal["line_items", "subtotal", "tax", "service_charge", "dis
 type DoubtReason = Literal["disagreement", "failed sum", "malformed"]
 type Outcome = Literal["auto-approve", "review queue"]
 type Split = Literal["dev", "test"]
+type Decision = Literal["approve", "reject"]
+type AuditAction = Literal["approve", "reject", "undo"]
 
 AMOUNT_FIELDS: tuple[FieldName, ...] = ("subtotal", "tax", "service_charge", "discount", "total")
-# shortcut: the item list is one field (compared as a multiset), split it per item when the review screen lands (#7).
 FIELD_NAMES: tuple[FieldName, ...] = ("line_items", *AMOUNT_FIELDS)
 
 
@@ -50,6 +52,34 @@ class Verdict(BaseModel):
     def score(self) -> float:
         """The receipt's score: its least confident field."""
         return min(self.confidence.values())
+
+
+class FieldBox(BaseModel):
+    """Where a doubtful field is printed on the photo. The numbers are shares of the photo's width and height, 0 to 1."""
+
+    field: FieldName
+    item: int | None  # which line item, counted from 0; None for an amount
+    left: float
+    top: float
+    width: float
+    height: float
+
+
+class Change(BaseModel):
+    """One value a reviewer changed. An added line item has no old value, a removed one no new value."""
+
+    field: FieldName
+    old: LineItem | int | None
+    new: LineItem | int | None
+
+
+class AuditEvent(BaseModel):
+    """One decision, or its undo: what the reviewer did with a receipt and what they changed in Tally's fields."""
+
+    receipt_id: str
+    action: AuditAction
+    changes: list[Change]
+    at: datetime  # UTC
 
 
 class EvalRecord(BaseModel):

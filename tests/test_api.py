@@ -10,14 +10,9 @@ from PIL import Image
 
 from tally import storage
 from tally.api import app
-from tally.seed import seed
 
 client = TestClient(app)
-
-
-@pytest.fixture(autouse=True)
-def samples(saved_run: Path) -> None:
-    seed(["dev-000", "dev-001"], saved_run)
+pytestmark = pytest.mark.usefixtures("samples")
 
 
 @pytest.fixture(autouse=True)

@@ -12,10 +12,11 @@ import pyarrow.parquet as pq
 import pytest
 from PIL import Image
 
-from tally import cord, llm, score, tracing
+from tally import PROJECT_DIR, cord, llm, score, tracing
 from tally.freeze import setup_hash
 from tally.reader import FLASH_LITE_READER, GEMINI_VOTER, HAIKU_READER
 from tally.receipt import FIELD_NAMES, EvalRecord, LineItem, ReceiptFields, Verdict
+from tally.seed import seed
 
 
 def png(width: int, height: int) -> bytes:
@@ -167,6 +168,19 @@ def saved_run(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Path:
     )
     monkeypatch.setenv("DATABASE_URL", f"sqlite:///{(tmp_path / 'tally.db').as_posix()}")
     return run
+
+
+@pytest.fixture
+def samples(saved_run: Path) -> None:
+    """The approved receipt and the one in review, seeded in the database."""
+    seed(["dev-000", "dev-001"], saved_run)
+
+
+def real_verdict(receipt_id: str) -> Verdict:
+    """The verdict a real dev receipt got in the published run."""
+    lines = (PROJECT_DIR / "runs" / "dev-100.jsonl").read_text(encoding="utf-8").splitlines()
+    records = {record.receipt_id: record for record in map(EvalRecord.model_validate_json, lines)}
+    return records[receipt_id].verdict
 
 
 def save_the_report(run: Path, monkeypatch: pytest.MonkeyPatch) -> None:
