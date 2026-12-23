@@ -214,3 +214,16 @@ Running log: what was tried, what worked, what did not.
   receipts, so #11 looks at each pair before publishing.
 - Saved twice on a throwaway Postgres 16 in Docker: one row, and byte for byte the same `/api/reports` answer as SQLite.
 - A run of 5 of the 100 receipts with `--save` prints its report, then stops with "Not saved" and exit code 1.
+
+## 23 Dec 2026 - Slice 05 (#6): the result on the first page, and the method page
+
+- `/` shows the result between the hero and the samples: the straight-through rate, the curve with its table, both baselines. A
+  new page, `/method`, says how it was measured. Every measured number comes from `/api/reports`, also the ones inside sentences.
+- The word "reached" or "missed" comes from the counts: 32 of 33 is 96.97%, which prints as "97%" and still misses.
+- The curve is 5 dots with straight pieces between them: confidence has five values, so nothing was measured in between.
+- The box around the result has a fixed smallest height per screen width, a little more than its words and chart need. So
+  the samples below it stand still while the report loads, fails or arrives.
+- Found on the way: the samples part itself grew when its buttons came (25 px at 1280x800), and Back from a receipt then
+  stood that much off. Its loading state now keeps the room for them.
+- The wave now plays only between home and a receipt. Before, it would have come down on every way back to `/`, also from the
+  method page, with the last receipt's photo in it.

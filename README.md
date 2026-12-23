@@ -58,8 +58,9 @@ npm --prefix web ci
 npm --prefix web run dev
 ```
 
-Then open http://localhost:3000 and pick a receipt. Its saved reading prints line by line beside the photo, and the fields
-Tally doubts are lit. The API's own answers are at http://127.0.0.1:8000/api/samples, `/api/samples/dev-021` and
-`/api/reports`.
+Then open http://localhost:3000. The first page shows the saved report: the straight-through rate, the curve and both
+baselines. `/method` says how they were measured. Pick a receipt, and its saved reading prints line by line beside the
+photo, and the fields Tally doubts are lit. The API's own answers are at http://127.0.0.1:8000/api/samples,
+`/api/samples/dev-021` and `/api/reports`.
 Receipt photos: [CORD v2](https://huggingface.co/datasets/naver-clova-ix/cord-v2),
 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), converted to JPEG.

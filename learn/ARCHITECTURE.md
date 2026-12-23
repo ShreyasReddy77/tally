@@ -28,7 +28,7 @@ flowchart LR
     L -->|"photo as JPEG, label"| SEED
     SEED --> DB[("storage.py<br/>Neon, or a SQLite file")]
     DB --> API["api.py<br/>GET /api/samples, /{id}, /{id}/image<br/>GET /api/reports, test first"]
-    API --> WEB["web/ (Next.js)<br/>/ the samples, /receipt/{id} the saved reading, played back"]
+    API --> WEB["web/ (Next.js)<br/>/ the result and the samples, /method how it was measured,<br/>/receipt/{id} the saved reading, played back"]
 ```
 
 Planned whole:
