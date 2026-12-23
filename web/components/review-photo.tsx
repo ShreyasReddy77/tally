@@ -97,7 +97,9 @@ export function ReviewPhoto({ receiptId, boxes, active }: Props) {
           href={imageUrl(receiptId)}
           target="_blank"
           rel="noreferrer"
-          className="pill pill-line absolute right-3 bottom-3 bg-page/85 max-md:w-11 max-md:px-0"
+          data-zoomed={active !== null}
+          // On a phone it would cover the amounts around the box. Not hidden, so Shift+Tab still comes to it.
+          className="pill pill-line absolute right-3 bottom-3 bg-page/85 max-md:w-11 max-md:px-0 max-md:data-[zoomed=true]:pointer-events-none max-md:data-[zoomed=true]:opacity-0"
         >
           <Icon name="expand" />
           <span className="max-md:sr-only">Open photo</span>

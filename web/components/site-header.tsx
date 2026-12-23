@@ -9,13 +9,18 @@ import { isReceipt, keepPlace, type Landing, useStage } from "./stage";
 export function SiteHeader() {
   const stage = useStage();
   const pathname = usePathname();
+  // Only the address of a receipt: our 404 is built once for every address, so it can hold only one way back.
+  const isReview = /^\/review\/[^/%]+$/.test(pathname);
   const goHome = (landing: Landing) => (event: { preventDefault: () => void }) => {
     if (isReceipt(pathname) && stage.back(landing)) event.preventDefault();
   };
   return (
-    <header className="absolute inset-x-0 top-0 z-20 grid h-16 grid-cols-3 items-center px-4 sm:px-8">
-      {pathname.startsWith("/review/") ? (
-        <Link href="/review" className="inline-flex items-center gap-1.5 whitespace-nowrap text-label">
+    <header className="absolute inset-x-0 top-0 z-20 grid h-16 grid-cols-3 items-center px-4 max-[22rem]:px-2.5 sm:px-8">
+      {isReview ? (
+        <Link
+          href="/review"
+          className="inline-flex items-center gap-1.5 whitespace-nowrap text-label max-[22rem]:gap-1"
+        >
           <Icon name="back" />
           Review queue
         </Link>

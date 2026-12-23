@@ -585,8 +585,8 @@
   position: relative;
   color: var(--color-ink-soft);
 
-  & :is(h2, em, strong) {
-    color: var(--color-ink);
+  & :is(h2, em, strong):not(.printer *) {
+    color: var(--color-ink); /* a notice in a chapter keeps the ink of its paper */
   }
   & strong {
     font-weight: 500;
@@ -896,7 +896,7 @@
   border-top: 1px solid var(--hairline);
 
   @media (width < 40rem) {
-    grid-template-columns: 1fr auto auto;
+    grid-template-columns: auto minmax(0, 1fr) auto;
     column-gap: 12px;
   }
 }
@@ -944,6 +944,10 @@
   &.tally-marks {
     display: flex;
     gap: 4px;
+  }
+  & > .tally-group > path {
+    stroke: var(--color-accent);
+    stroke-width: 3.4;
   }
   & > .tally-group {
     width: 40px;
@@ -1036,6 +1040,15 @@
 /* The visitor's copy: the reading's paper, with lines to write on. */
 @utility review-paper {
   margin-inline: 10px;
+
+  /* Whatever takes the focus stays clear of the buttons below it, and of the photo above it on a phone. */
+  & :is(input, button) {
+    scroll-margin-block: 130px;
+
+    @media (width < 48rem) {
+      scroll-margin-block: calc(27svh + 24px) min(240px, 40svh);
+    }
+  }
 }
 @utility review-line {
   --rule: var(--color-paper-rule);
@@ -1092,8 +1105,11 @@
     padding: 0;
   }
   @media (width < 40rem) {
-    grid-template-columns: 2.5rem minmax(0, 1fr) 40px;
+    grid-template-columns: 3.25rem minmax(0, 1fr) 40px;
 
+    & > input:first-child {
+      padding-inline: 4px; /* room for four digits */
+    }
     & > [data-name] {
       grid-column: 2 / -1;
     }
@@ -1124,7 +1140,6 @@
   border-bottom-color: var(--rule);
   border-radius: 8px 8px 0 0;
   caret-color: var(--orb-blue);
-  scroll-margin-block: 130px; /* clear of the buttons below it, and of the photo above it on a phone */
   transition: background-color 200ms;
 
   &::placeholder {
@@ -1145,7 +1160,6 @@
   @media (width < 48rem) {
     height: 44px;
     font-size: var(--text-body); /* under 16 px an iPhone zooms the page into the field */
-    scroll-margin-top: calc(27svh + 24px);
   }
 }
 @utility review-remove {
@@ -1346,7 +1360,7 @@
   initial-value: 0%;
 }
 
-/* Fills while it is held down (1.2 s, HOLD_MS), with a bright edge in front and a glow that grows around it. */
+/* Fills while it is held down (for `--hold`), with a bright edge in front and a glow that grows around it. */
 @utility pill-hold {
   position: relative;
   touch-action: manipulation;
@@ -1378,7 +1392,7 @@
     --held: 100%;
     box-shadow: 0 4px 30px 2px var(--periwinkle);
     transition:
-      --held 1200ms linear,
+      --held var(--hold) linear,
       transform 240ms var(--ease-out),
       box-shadow 700ms 500ms;
   }

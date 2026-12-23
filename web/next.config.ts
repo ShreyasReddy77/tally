@@ -7,8 +7,8 @@ const config: NextConfig = {
   rewrites: async () => [
     // Local only: on Vercel, vercel.json sends /api to FastAPI before Next.js sees it.
     { source: "/api/:path*", destination: "http://127.0.0.1:8000/api/:path*" },
-    // No sample id has a %. A broken one, as in /receipt/%E0%A4%A, is a bare 500 from Next.js unless it goes to our 404.
-    { source: "/receipt/(.*%.*)", destination: "/no-such-page" },
+    // No receipt id has a %. A broken one, as in /receipt/%E0%A4%A, is a bare 500 from Next.js unless it goes to our 404.
+    { source: "/(receipt|review)/(.*%.*)", destination: "/no-such-page" },
   ],
 };
 
