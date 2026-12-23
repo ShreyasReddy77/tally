@@ -4,6 +4,8 @@ The report: its own command, the threshold the written rule picks (dev only), re
 every failure with its Langfuse trace id (a receipt answered from the cache has no trace).
 
 Usage: uv run python -m tally.score dev runs/dev-30.jsonl
+With --save it also puts the report in the database for the site (DATABASE_URL set, a run of the whole split):
+uv run python -m tally.score dev runs/dev-100.jsonl --save
 """
 
 import argparse
@@ -11,8 +13,10 @@ import sys
 from pathlib import Path
 
 from tally.cord import load_split
-from tally.receipt import EvalRecord
+from tally.receipt import EvalRecord, RunCounts
 from tally.scoring import TARGET_FULLY_CORRECT, pick_threshold, score_run
+from tally.storage import SavedReport, save_report
+from tally.threshold import THRESHOLD
 from tally.tracing import trace_id
 
 
@@ -20,6 +24,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("split", choices=["dev", "test"])
     parser.add_argument("records", type=Path, help="a saved run, one eval record per line")
+    parser.add_argument("--save", action="store_true", help="put the report in the database, for the site")
     args = parser.parse_args()
 
     lines = args.records.read_text(encoding="utf-8").splitlines()
@@ -33,8 +38,9 @@ def main() -> None:
 
     total = report.receipts
     setups = {record.setup_hash or "none (saved before the freeze)" for record in records}
+    command = f"uv run python -m tally.score {args.split} {args.records.as_posix()}"
     out = [
-        f"command: uv run python -m tally.score {args.split} {args.records.as_posix()}",
+        f"command: {command}",
         f"setup hash: {', '.join(sorted(setups))}",
     ]
     if args.split == "dev":  # the threshold is picked on dev only; the test run reports with it (T1)
@@ -53,6 +59,7 @@ def main() -> None:
     out += [
         f"auto-approved: {share(report.auto_approved, total)}, of which fully correct "
         + share(report.auto_approved_fully_correct, report.auto_approved),
+        f"  different receipts among them: {report.auto_approved_different}",
         "  by the strict rule (T12 loosened the scoring after the full dev run): "
         + share(report.auto_approved_strictly_correct, report.auto_approved),
         f"baseline accept all: {share(report.accept_all, total)} fully correct",
@@ -73,6 +80,19 @@ def main() -> None:
         if found:
             out.append(f"    trace {trace_id(receipts[record.receipt_id].image)}")
     sys.stdout.write("\n".join(out) + "\n")
+
+    if args.save:
+        read = {record.receipt_id for record in records}
+        if len(records) != len(receipts) or read != set(receipts):
+            sys.exit(
+                f"Not saved: {args.records.as_posix()} has {len(records)} records and holds {len(read)} of the "
+                f"{len(receipts)} receipts of the {args.split} split. The site shows whole splits only."
+            )
+        counts = report.model_dump(include=set(RunCounts.model_fields))
+        save_report(
+            SavedReport(split=args.split, command=command, target=TARGET_FULLY_CORRECT, threshold=THRESHOLD, **counts)
+        )
+        sys.stdout.write(f"saved the {args.split} report\n")
 
 
 if __name__ == "__main__":

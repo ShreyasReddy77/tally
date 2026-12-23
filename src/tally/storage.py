@@ -20,7 +20,7 @@ from sqlalchemy import (
     select,
 )
 
-from tally.receipt import FieldName, Verdict
+from tally.receipt import FieldName, RunCounts, Split, Verdict
 
 URL_ENV = "DATABASE_URL"  # name of the .env variable holding the database's address
 
@@ -38,6 +38,12 @@ _verdicts = Table(
     Column("verdict", JSON, nullable=False),  # the whole saved Verdict, readings included
     Column("mismatched_fields", JSON, nullable=False),
 )
+_reports = Table(
+    "reports",
+    _metadata,
+    Column("split", String, primary_key=True),
+    Column("report", JSON, nullable=False),  # the whole SavedReport
+)
 
 
 class Sample(BaseModel):
@@ -46,6 +52,15 @@ class Sample(BaseModel):
     receipt_id: str
     verdict: Verdict
     mismatched_fields: list[FieldName]
+
+
+class SavedReport(RunCounts):
+    """The result a visitor sees for one split, with the command that prints the same numbers."""
+
+    split: Split
+    command: str
+    target: float  # share of the auto-approved that must be fully correct
+    threshold: float  # the receipt score the run was auto-approved at
 
 
 def save_sample(sample: Sample, image: bytes) -> None:
@@ -76,6 +91,20 @@ def load_image(receipt_id: str) -> bytes | None:
     """The sample's photo, a JPEG."""
     with _engine().connect() as connection:
         return connection.execute(select(_receipts.c.image).where(_receipts.c.id == receipt_id)).scalar()
+
+
+def save_report(report: SavedReport) -> None:
+    """Save the report, replacing only the one of the same split."""
+    with _engine().begin() as connection:
+        connection.execute(delete(_reports).where(_reports.c.split == report.split))
+        connection.execute(insert(_reports).values(split=report.split, report=report.model_dump(mode="json")))
+
+
+def list_reports() -> list[SavedReport]:
+    """The saved reports, test before dev: the first one is the headline. Empty before the first save."""
+    with _engine().connect() as connection:
+        rows = connection.execute(select(_reports.c.report).order_by(_reports.c.split.desc())).scalars()
+        return [SavedReport(**report) for report in rows]
 
 
 def database_url() -> str:
