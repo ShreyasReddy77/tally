@@ -35,6 +35,16 @@ def test_boxes_are_fractions_of_the_photo(provider: FakeProvider, size: tuple[in
         assert sent.size == (200, 200)
 
 
+def test_a_box_rounded_up_past_the_edge_ends_on_the_edge(provider: FakeProvider) -> None:
+    # A photo two thirds as wide as its canvas ends at 666.7 of 1000, which the model can only give as 667.
+    answer_with(provider, (1, [500, 100, 600, 667]))
+
+    [box] = find_boxes(png(200, 300), real_verdict("dev-028"))
+
+    assert box.left + box.width == pytest.approx(1)
+    assert box.left + box.width <= 1
+
+
 def test_only_doubtful_fields_with_a_value_are_asked_for(provider: FakeProvider) -> None:
     answer_with(provider)
 
@@ -67,6 +77,7 @@ def test_nothing_to_ask_for_makes_no_call(provider: FakeProvider) -> None:
         (2, [500, 100, 600, 501]),  # ends on the canvas beside the photo
         (2, [900, 100, 1001, 400]),
         (2, [-1, 100, 600, 400]),
+        (2, [500, -1, 600, 400]),
         (4, [500, 100, 600, 400]),  # only 3 were asked for
         (0, [500, 100, 600, 400]),
     ],

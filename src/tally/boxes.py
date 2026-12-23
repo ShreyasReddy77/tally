@@ -6,6 +6,7 @@ a field or the outcome. Usage: uv run --env-file .env python -m tally.boxes (aft
 
 import sys
 from io import BytesIO
+from math import ceil
 
 from PIL import Image
 from pydantic import BaseModel, ValidationError
@@ -63,10 +64,15 @@ def find_boxes(photo: bytes, verdict: Verdict) -> list[FieldBox]:
         corners = found.get(number)
         if corners is None or len(corners) != 4:
             continue
-        top, bottom = (corner / BOX_SCALE / height_share for corner in (corners[0], corners[2]))
-        left, right = (corner / BOX_SCALE / width_share for corner in (corners[1], corners[3]))
-        if 0 <= left < right <= 1 and 0 <= top < bottom <= 1:
-            boxes.append(FieldBox(field=field, item=place, left=left, top=top, width=right - left, height=bottom - top))
+        ymin, xmin, ymax, xmax = corners
+        # Rounded up: the edge of the photo can fall between two of the model's whole numbers.
+        if not (
+            0 <= xmin < xmax <= ceil(BOX_SCALE * width_share) and 0 <= ymin < ymax <= ceil(BOX_SCALE * height_share)
+        ):
+            continue
+        left, right = (min(corner / BOX_SCALE / width_share, 1) for corner in (xmin, xmax))
+        top, bottom = (min(corner / BOX_SCALE / height_share, 1) for corner in (ymin, ymax))
+        boxes.append(FieldBox(field=field, item=place, left=left, top=top, width=right - left, height=bottom - top))
     return boxes
 
 
