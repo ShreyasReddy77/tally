@@ -24,6 +24,13 @@ export const OUTCOME_LABELS: Record<Outcome, string> = {
   "review queue": "Review queue",
 };
 
+/** The short words of each reason, wherever no vote is told apart. */
+export const REASON_WORDS: Record<DoubtReason, string> = {
+  disagreement: "readers differ",
+  "failed sum": "sum fails",
+  malformed: "not a valid amount",
+};
+
 const rupiah = new Intl.NumberFormat("en", {
   style: "currency",
   currency: "IDR",
@@ -84,22 +91,22 @@ function doubtsOf(reasons: DoubtReason[], confidence: number): Doubt[] {
   return reasons.map((reason) => {
     if (reason === "failed sum")
       return {
-        short: "sum fails",
+        short: REASON_WORDS[reason],
         long: "These amounts do not add up. The check cannot tell where the difference comes from, so all of them are lit.",
       };
     if (reason === "malformed")
       return {
-        short: "not a valid amount",
+        short: REASON_WORDS[reason],
         long: "An amount is missing or below zero, or an item has no price.",
       };
     if (confidence > 0)
       return {
-        short: "readers differ",
+        short: REASON_WORDS[reason],
         long: "The two readers gave different answers. A third model voted, and two of the three agreed.",
       };
     // A malformed field is at 0 whatever the vote said, so the vote is not mentioned.
     if (reasons.includes("malformed"))
-      return { short: "readers differ", long: "The two readers gave different answers." };
+      return { short: REASON_WORDS[reason], long: "The two readers gave different answers." };
     return { short: "no two agree", long: "The two readers and the vote gave three different answers." };
   });
 }

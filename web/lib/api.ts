@@ -14,17 +14,50 @@ export type SampleSummary = {
   doubtful_fields: number;
 };
 
+export type LineItem = { name: string; quantity: number | null; price: number | null };
+export type AmountField = Exclude<FieldName, "line_items">;
+export type ReceiptFields = Record<AmountField, number | null> & { line_items: LineItem[] };
+export type Doubts = Partial<Record<FieldName, DoubtReason[]>>;
+
 export type SampleReceipt = {
   receipt_id: string;
-  fields: Record<Exclude<FieldName, "line_items">, number | null> & {
-    line_items: { name: string; quantity: number | null; price: number | null }[];
-  };
+  fields: ReceiptFields;
   confidence: Record<FieldName, number>;
-  doubtful: Partial<Record<FieldName, DoubtReason[]>>;
+  doubtful: Doubts;
   outcome: Outcome;
   score: number;
   threshold: number;
   mismatched_fields: FieldName[];
+};
+
+export type Decision = "approve" | "reject";
+
+export type ReviewSummary = {
+  receipt_id: string;
+  total: number | null; // the visitor's own once they saved one
+  doubtful_fields: number;
+  decision: Decision | null;
+};
+
+/** Where a doubtful field is printed, as shares of the photo. `item` is its place in `read.line_items`, null for an amount. */
+export type FieldBox = {
+  field: FieldName;
+  item: number | null;
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+};
+
+/** `read` is Tally's reading; `fields` is the visitor's own copy, the same until they save one. */
+export type ReviewReceipt = {
+  receipt_id: string;
+  read: ReceiptFields;
+  fields: ReceiptFields;
+  doubtful: Doubts;
+  doubtful_items: number[];
+  boxes: FieldBox[];
+  decision: Decision | null;
 };
 
 /** At one threshold: how many receipts are auto-approved, and how many of those are fully correct. */

@@ -1,0 +1,196 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { test } from "node:test";
+import type { ReceiptFields, ReviewReceipt, ReviewSummary } from "./api.ts";
+import {
+  addItem,
+  type Draft,
+  draftOf,
+  fieldsOf,
+  knownDoubts,
+  nextWaiting,
+  notesOf,
+  readAmount,
+  showAmount,
+  zoomOn,
+} from "./review.ts";
+
+// The four receipts of the review queue, from the saved dev run. Which items stand out is what `/api/review/{id}` answers.
+const DOUBTFUL_ITEMS: Record<string, number[]> = { "dev-008": [1, 2], "dev-021": [], "dev-028": [1], "dev-095": [] };
+const queue = new Map(
+  readFileSync(new URL("../../runs/dev-100.jsonl", import.meta.url), "utf-8")
+    .trim()
+    .split("\n")
+    .map((row) => JSON.parse(row))
+    .filter(({ receipt_id }) => receipt_id in DOUBTFUL_ITEMS)
+    .map(({ receipt_id, verdict }): [string, ReviewReceipt] => [
+      receipt_id,
+      {
+        receipt_id,
+        read: verdict.fields,
+        fields: verdict.fields,
+        doubtful: verdict.doubtful,
+        doubtful_items: DOUBTFUL_ITEMS[receipt_id] ?? [],
+        boxes: [],
+        decision: null,
+      },
+    ]),
+);
+
+function receipt(id: string, saved?: Partial<ReceiptFields>): ReviewReceipt {
+  const found = queue.get(id);
+  assert.ok(found, id);
+  return { ...found, fields: { ...found.fields, ...saved } };
+}
+
+const withAmounts = (draft: Draft, amounts: Partial<Draft["amounts"]>): Draft => ({
+  ...draft,
+  amounts: { ...draft.amounts, ...amounts },
+});
+
+test("an amount is read the way a receipt prints it", () => {
+  const read = ["194,726", "194.726", "Rp 194726", " -7,800 ", "-Rp 7,800", "Rp -7,800", "0", ""].map(readAmount);
+  assert.deepEqual(read, [194726, 194726, 194726, -7800, -7800, -7800, 0, null]);
+});
+
+test("an amount that is not whole Rupiah, not a number or over 12 digits is refused", () => {
+  for (const text of ["12.5", "abc", "1,23", "194,726.50", "1.234,567", "--5", "-", "1234567890123"])
+    assert.equal(readAmount(text), "unreadable", text);
+});
+
+test("an amount shows as the receipt page prints it, and reads back as itself", () => {
+  assert.equal(showAmount(194726), "194,726");
+  assert.equal(showAmount(-7800), "-7,800");
+  assert.equal(showAmount(null), "");
+});
+
+test("a draft nobody touched sends back the fields it was made from", () => {
+  for (const id of Object.keys(DOUBTFUL_ITEMS))
+    assert.deepEqual(fieldsOf(draftOf(receipt(id))), receipt(id).fields, id);
+});
+
+test("a draft with an unreadable amount or quantity has no fields to send", () => {
+  const draft = draftOf(receipt("dev-028"));
+  assert.equal(fieldsOf(withAmounts(draft, { tax: "12.5" })), null);
+  assert.equal(fieldsOf({ ...draft, items: draft.items.map((item) => ({ ...item, quantity: "two" })) }), null);
+});
+
+test("only the items the readers differ on are lit, not their neighbours", () => {
+  const review = receipt("dev-008");
+  const notes = notesOf(review, draftOf(review), {});
+  assert.deepEqual(notes.items, [[], ["readers differ"], ["readers differ"]]);
+  assert.deepEqual(notes.list, []);
+  assert.deepEqual(notes.amounts.discount, ["readers differ"]);
+  assert.deepEqual(notes.amounts.total, []);
+});
+
+test("clearing the discount of dev-021 puts out every failed sum, and the readers' doubt on the discount", () => {
+  const review = receipt("dev-021");
+  const known = knownDoubts(review) ?? {};
+  const lit = ({ amounts }: ReturnType<typeof notesOf>) => Object.entries(amounts).filter(([, notes]) => notes.length);
+  assert.deepEqual(lit(notesOf(review, draftOf(review), known)), [
+    ["subtotal", ["readers differ", "sum fails"]],
+    ["service_charge", ["sum fails"]],
+    ["tax", ["sum fails"]],
+    ["discount", ["readers differ", "sum fails"]],
+    ["total", ["sum fails"]],
+  ]);
+  const cleared = withAmounts(draftOf(review), { discount: "" });
+  assert.deepEqual(lit(notesOf(review, cleared, {})), [["subtotal", ["readers differ"]]]);
+});
+
+test("a corrected item goes out, and lights again when the correction is taken back", () => {
+  const review = receipt("dev-028");
+  const draft = draftOf(review);
+  const priced = (price: string) => ({
+    ...draft,
+    items: draft.items.map((item, index) => (index === 1 ? { ...item, price } : item)),
+  });
+  assert.deepEqual(notesOf(review, priced("11,000"), {}).items, [[], []]);
+  assert.deepEqual(notesOf(review, priced("10.000"), {}).items, [[], ["readers differ"]]);
+});
+
+test("after an undo the doubt stays with its own item, wherever it now stands", () => {
+  // Saved with the first item removed and one added: "MIKA KECIL" was the third and is now the second.
+  const [, amount, mika] = receipt("dev-008").read.line_items;
+  assert.ok(amount && mika);
+  const review = receipt("dev-008", { line_items: [{ ...amount, name: "DISC" }, mika, { ...mika, name: "BAG" }] });
+  const draft = draftOf(review);
+  assert.deepEqual(
+    draft.items.map((item) => item.place),
+    [null, 2, null],
+  );
+  assert.deepEqual(notesOf(review, draft, {}).items, [[], ["readers differ"], []]);
+});
+
+test("two equal items keep a place each", () => {
+  const [bread] = receipt("dev-028").read.line_items;
+  assert.ok(bread);
+  const twice = { ...receipt("dev-028").read, line_items: [bread, bread] };
+  const draft = draftOf({ ...receipt("dev-028"), read: twice, fields: twice });
+  assert.deepEqual(
+    draft.items.map((item) => item.place),
+    [0, 1],
+  );
+});
+
+test("an added item is lit for its missing price, the failed sum on the list as a whole", () => {
+  const review = receipt("dev-028");
+  const draft = addItem(draftOf(review));
+  assert.equal(new Set(draft.items.map((item) => item.key)).size, 3);
+  const notes = notesOf(review, draft, { line_items: ["malformed", "failed sum"], total: ["failed sum"] });
+  assert.deepEqual(notes.items, [[], ["readers differ"], ["not a valid amount"]]);
+  assert.deepEqual(notes.list, ["sum fails"]);
+});
+
+test("an unreadable amount says how to write it, in place of any other reason", () => {
+  const review = receipt("dev-021");
+  const notes = notesOf(review, withAmounts(draftOf(review), { tax: "12.5" }), { tax: ["failed sum"] });
+  assert.deepEqual(notes.amounts.tax, ["whole Rupiah only, like 194,726"]);
+});
+
+test("the saved verdict stands in for the first check only while nothing was edited", () => {
+  assert.deepEqual(knownDoubts(receipt("dev-008")), {});
+  assert.deepEqual(knownDoubts(receipt("dev-095"))?.total, ["failed sum"]);
+  assert.equal(knownDoubts(receipt("dev-021", { discount: null })), null);
+});
+
+test("the next receipt is the next one still waiting, from the top again after the last", () => {
+  const waiting = (receipt_id: string, decision: ReviewSummary["decision"] = null): ReviewSummary => ({
+    receipt_id,
+    total: 1,
+    doubtful_fields: 1,
+    decision,
+  });
+  const rows = [waiting("dev-008"), waiting("dev-021", "reject"), waiting("dev-028"), waiting("dev-095")];
+  assert.equal(nextWaiting(rows, "dev-008"), "dev-028");
+  assert.equal(nextWaiting(rows, "dev-095"), "dev-008");
+  assert.equal(nextWaiting([waiting("dev-008")], "dev-008"), null);
+});
+
+test("the photo zooms until the box nearly fills the pane, with the box in the middle", () => {
+  const size = { width: 100, height: 200 };
+  const box = { left: 0.25, top: 0.5, width: 0.5, height: 0.02 };
+  const { scale, x, y } = zoomOn(box, size, size);
+  assert.deepEqual(
+    [scale, x, y].map((value) => Number(value.toFixed(3))),
+    [1.8, 0, -3.6],
+  );
+});
+
+test("the zoom stops at the photo's edge, and never makes it smaller than the pane shows it", () => {
+  const size = { width: 100, height: 200 };
+  const corner = zoomOn({ left: 0, top: 0, width: 0.5, height: 0.02 }, size, size);
+  assert.deepEqual([corner.x, corner.y], [40, 80]);
+  assert.equal(zoomOn({ left: 0, top: 0, width: 1, height: 0.02 }, size, size).scale, 1);
+});
+
+test("a photo narrower than its pane stays in the middle until it is wider than the pane", () => {
+  // 50 x 200 in a pane of 400 x 200: a box half as wide is 25, so filling 360 asks for 14 times; 6 is the most.
+  const { scale, x } = zoomOn(
+    { left: 0, top: 0.4, width: 0.5, height: 0.01 },
+    { width: 50, height: 200 },
+    { width: 400, height: 200 },
+  );
+  assert.deepEqual([scale, x], [6, 0]);
+});
