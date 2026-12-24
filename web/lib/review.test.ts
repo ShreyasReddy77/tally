@@ -1,9 +1,10 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import type { ReceiptFields, ReviewReceipt, ReviewSummary } from "./api.ts";
+import type { Change, ReceiptFields, ReviewReceipt, ReviewSummary } from "./api.ts";
 import {
   addItem,
+  changeWords,
   type Draft,
   draftOf,
   fieldsOf,
@@ -12,6 +13,7 @@ import {
   notesOf,
   readAmount,
   showAmount,
+  showTime,
   zoomOn,
 } from "./review.ts";
 
@@ -209,6 +211,49 @@ test("the next receipt is the next one still waiting, from the top again after t
   assert.equal(nextWaiting(rows, "dev-008"), "dev-028");
   assert.equal(nextWaiting(rows, "dev-095"), "dev-008");
   assert.equal(nextWaiting([waiting("dev-008")], "dev-008"), null);
+});
+
+test("a change is written with its old and new value", () => {
+  // The first four and AMOUNT to KOPI are what the audit log gave on the real samples (learn/plans/slice-07.md).
+  const [, amount, mika] = receipt("dev-008").read.line_items;
+  assert.ok(amount && mika);
+  const kopi = { name: "KOPI", quantity: 1, price: 5000 };
+  const written = (change: Change) =>
+    Object.values(changeWords(change)).map((words) => words.replaceAll("\u00a0", " "));
+  const table: [Change, string[]][] = [
+    [{ field: "discount", old: 34363, new: null }, ["Discount", "Rp 34,363", "blank"]],
+    [
+      { field: "line_items", old: mika, new: { ...mika, quantity: 2 } },
+      ["Item", "1 MIKA KECIL, Rp 0", "2 MIKA KECIL, Rp 0"],
+    ],
+    [{ field: "line_items", old: null, new: kopi }, ["Item added", "none read", "1 KOPI, Rp 5,000"]],
+    [{ field: "line_items", old: amount, new: null }, ["Item removed", "AMOUNT, -Rp 7,800", "removed"]],
+    [{ field: "line_items", old: amount, new: kopi }, ["Item", "AMOUNT, -Rp 7,800", "1 KOPI, Rp 5,000"]],
+    [{ field: "total", old: 32000, new: 25000 }, ["Total", "Rp 32,000", "Rp 25,000"]],
+    [{ field: "tax", old: null, new: 0 }, ["Tax", "none read", "Rp 0"]],
+    [
+      { field: "line_items", old: null, new: { name: " ", quantity: null, price: null } },
+      ["Item added", "none read", "no name, no price"],
+    ],
+    [
+      { field: "line_items", old: null, new: { ...kopi, quantity: 1200 } },
+      ["Item added", "none read", "1,200 KOPI, Rp 5,000"],
+    ],
+  ];
+  for (const [change, words] of table) assert.deepEqual(written(change), words);
+});
+
+test("a time is shown on the visitor's own clock, with its zone", () => {
+  const zone = process.env.TZ;
+  try {
+    process.env.TZ = "Asia/Jakarta";
+    assert.equal(showTime("2026-12-24T17:30:00Z"), "25 Dec 2026, 00:30 GMT+7");
+    process.env.TZ = "Asia/Kolkata";
+    assert.equal(showTime("2026-12-24T09:24:47.214223Z"), "24 Dec 2026, 14:54 GMT+5:30");
+  } finally {
+    if (zone === undefined) delete process.env.TZ;
+    else process.env.TZ = zone;
+  }
 });
 
 test("the photo zooms until the box nearly fills the pane, with the box in the middle", () => {

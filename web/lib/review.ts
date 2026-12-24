@@ -1,5 +1,7 @@
 import type {
   AmountField,
+  AuditAction,
+  Change,
   Decision,
   Doubts,
   FieldBox,
@@ -8,12 +10,13 @@ import type {
   ReviewReceipt,
   ReviewSummary,
 } from "./api.ts";
-import { REASON_WORDS } from "./reading.ts";
+import { FIELD_LABELS, money, REASON_WORDS } from "./reading.ts";
 
 /** The amounts in the order the paper prints them. */
 export const AMOUNTS = ["subtotal", "service_charge", "tax", "discount", "total"] as const;
 
 export const DECISION_LABELS: Record<Decision, string> = { approve: "Approved", reject: "Rejected" };
+export const ACTION_LABELS: Record<AuditAction, string> = { ...DECISION_LABELS, undo: "Undone" };
 
 /** What stands in the form: text, as typed. `place` is the item's place in Tally's reading, null for one that is not in it. */
 export type DraftItem = { key: number; place: number | null; quantity: string; name: string; price: string };
@@ -34,6 +37,35 @@ export function readAmount(text: string): number | null | "unreadable" {
 
 const grouped = new Intl.NumberFormat("en");
 export const showAmount = (amount: number | null) => (amount === null ? "" : grouped.format(amount));
+
+const itemWords = ({ quantity, name, price }: LineItem) =>
+  `${quantity === null ? "" : `${showAmount(quantity)} `}${name.trim() || "no name"}, ${price === null ? "no price" : money(price)}`;
+
+/** One line of the audit log: what was changed, what Tally read there, and what the visitor made of it. */
+export function changeWords(change: Change): { label: string; old: string; new: string } {
+  if (change.field !== "line_items")
+    return {
+      label: FIELD_LABELS[change.field],
+      old: money(change.old),
+      new: change.new === null ? "blank" : money(change.new),
+    };
+  return {
+    label: change.old === null ? "Item added" : change.new === null ? "Item removed" : "Item",
+    old: change.old === null ? "none read" : itemWords(change.old),
+    new: change.new === null ? "removed" : itemWords(change.new),
+  };
+}
+
+/** A UTC time on the visitor's own clock, with its zone. */
+export const showTime = (at: string) =>
+  new Date(at).toLocaleString("en-GB", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    timeZoneName: "shortOffset",
+  });
 
 const isSameName = (one: LineItem, other: LineItem) => one.name === other.name;
 const isSame = (one: LineItem, other: LineItem) =>

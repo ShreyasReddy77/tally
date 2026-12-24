@@ -60,6 +60,20 @@ export type ReviewReceipt = {
   decision: Decision | null;
 };
 
+export type AuditAction = Decision | "undo";
+
+/** One value the visitor changed in Tally's reading. An added item has no old value, a removed one no new value. */
+export type Change =
+  | { field: "line_items"; old: LineItem | null; new: LineItem | null }
+  | { field: AmountField; old: number | null; new: number | null };
+
+export type AuditEvent = {
+  receipt_id: string;
+  action: AuditAction;
+  changes: Change[];
+  at: string; // UTC, ISO 8601
+};
+
 /** At one threshold: how many receipts are auto-approved, and how many of those are fully correct. */
 export type CurvePoint = { threshold: number; auto_approved: number; fully_correct: number };
 
@@ -97,6 +111,9 @@ export const useReports = (): Loaded<SavedReport[]> => useAnswer("/api/reports",
 
 /** The visitor's review queue, the decided receipts included. */
 export const useReviewQueue = (): Loaded<ReviewSummary[]> => useAnswer("/api/review", ask<ReviewSummary[]>);
+
+/** Everything this visitor approved, rejected or undid, newest first. */
+export const useAuditLog = (): Loaded<AuditEvent[]> => useAnswer("/api/review/audit", ask<AuditEvent[]>);
 
 /** One receipt of the review queue. "missing" is the API's 404. */
 export const useReview = (receiptId: string): Loaded<ReviewReceipt> =>
