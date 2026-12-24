@@ -26,7 +26,8 @@ def doubtful_items(verdict: Verdict) -> list[int]:
 def changes(old: ReceiptFields, new: ReceiptFields) -> list[Change]:
     """What the reviewer changed, line items first. An edited item reads as old to new.
 
-    Items of the same name are paired first, then the rest in order: a name can be corrected too.
+    Items of the same name are paired first, then those of the same quantity and price, since a name can be corrected
+    too, then the rest in order.
     """
     gone = list(old.line_items)
     added = []
@@ -36,12 +37,14 @@ def changes(old: ReceiptFields, new: ReceiptFields) -> list[Change]:
         else:
             added.append(item)
     pairs: list[tuple[LineItem | None, LineItem | None]] = []
-    for after in list(added):
-        before = next((item for item in gone if item.name == after.name), None)
-        if before:
-            pairs.append((before, after))
-            gone.remove(before)
-            added.remove(after)
+    for kept in ({"name"}, {"quantity", "price"}):
+        for after in list(added):
+            same = after.model_dump(include=kept)
+            before = next((item for item in gone if item.model_dump(include=kept) == same), None)
+            if before:
+                pairs.append((before, after))
+                gone.remove(before)
+                added.remove(after)
     pairs += zip_longest(gone, added)
     found = [Change(field="line_items", old=before, new=after) for before, after in pairs]
     for amount in AMOUNT_FIELDS:

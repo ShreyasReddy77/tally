@@ -958,6 +958,7 @@
 
 /* One receipt under review: the photo stands still while the form passes it. */
 @utility review-desk {
+  --pane-height: 27svh; /* the photo on a phone; the form's scroll margins need it too */
   width: 100%;
   max-width: 1240px;
   margin-inline: auto;
@@ -974,7 +975,6 @@
   }
 }
 @utility photo-pane {
-  --pane-height: 27svh;
   position: sticky;
   top: 0;
   z-index: 20;
@@ -1046,7 +1046,7 @@
     scroll-margin-block: 130px;
 
     @media (width < 48rem) {
-      scroll-margin-block: calc(27svh + 24px) min(240px, 40svh);
+      scroll-margin-block: calc(var(--pane-height) + 24px) min(240px, 40svh);
     }
   }
 }

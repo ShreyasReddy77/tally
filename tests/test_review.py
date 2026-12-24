@@ -230,6 +230,16 @@ def test_an_edited_item_is_paired_with_the_item_of_the_same_name(client: TestCli
     ]
 
 
+def test_a_renamed_item_is_paired_with_the_item_of_the_same_quantity_and_price() -> None:
+    read = real_verdict("dev-008").fields
+    talam, amount, mika = read.line_items
+    renamed = mika.model_copy(update={"name": "MIKA KECIL 1"})
+
+    found = changes(read, read.model_copy(update={"line_items": [talam, renamed]}))
+
+    assert [(change.old, change.new) for change in found] == [(mika, renamed), (amount, None)]
+
+
 def test_reject_saves_the_edits_and_writes_an_audit_event(client: TestClient) -> None:
     edited: dict[str, Any] = {**fields_of(client), "line_items": [], "total": None}  # a reject needs no total
 

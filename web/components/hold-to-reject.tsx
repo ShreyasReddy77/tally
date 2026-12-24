@@ -55,6 +55,7 @@ export function HoldToReject({ onReject, onAsk, isAsking }: Props) {
     <button
       ref={hold}
       type="button"
+      data-hold
       className="pill pill-line pill-hold"
       data-held={isHeld}
       style={{ "--hold": `${HOLD_MS}ms` } as CSSProperties}

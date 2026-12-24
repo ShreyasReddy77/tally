@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { type MouseEvent, type ReactNode, type Ref, useRef, useState } from "react";
+import { type MouseEventHandler, type ReactNode, type Ref, useRef, useState } from "react";
 import { flushSync, preload } from "react-dom";
 import {
   type Decision,
@@ -19,13 +19,12 @@ import {
 import { focusPart } from "@/lib/focus";
 import { money } from "@/lib/reading";
 import { DECISION_LABELS, draftOf, fieldsOf, knownDoubts, nextWaiting, notesOf } from "@/lib/review";
+import { useSecondTapGuard } from "@/lib/second-tap";
 import { HoldToReject } from "./hold-to-reject";
 import { Icon } from "./icon";
 import { Notice, TryAgain } from "./notice";
 import { ReviewForm } from "./review-form";
 import { ReviewPhoto } from "./review-photo";
-
-const DOUBLE_TAP_MS = 500; // the longest a second tap comes after the first
 
 /** One receipt of the review queue: its photo, the visitor's own copy of its fields, and their decision. */
 export function ReviewView({ receiptId }: { receiptId: string }) {
@@ -58,7 +57,7 @@ export function ReviewView({ receiptId }: { receiptId: string }) {
         <>
           <div className="photo-pane" />
           <Shell receiptId={receiptId}>
-            <div className="mx-2.5" role="status">
+            <div className="mx-2.5 max-md:min-h-[75svh]" role="status">
               <div className="slit" />
               <p className="pt-4 pb-3 text-center text-ink-soft text-label">Loading the fields</p>
             </div>
@@ -80,7 +79,7 @@ function Desk({ review, reload }: { review: ReviewReceipt; reload: () => void })
   const [refusal, setRefusal] = useState<Refusal | null>(null);
   const queue = useReviewQueue();
   const desk = useRef<HTMLElement>(null);
-  const savedAt = useRef(Number.NEGATIVE_INFINITY);
+  const { buttonsMoved, dropSecondTap } = useSecondTapGuard();
 
   const fields = fieldsOf(draft);
   const sums = useSumCheck(fields, known);
@@ -100,8 +99,9 @@ function Desk({ review, reload }: { review: ReviewReceipt; reload: () => void })
   async function save(request: () => Promise<Refusal | null>, saved: Decision | null) {
     if (isSaving) return;
     setIsSaving(true);
+    setRefusal(null);
     const refused = await request();
-    if (!refused) savedAt.current = performance.now();
+    buttonsMoved();
     flushSync(() => {
       setIsSaving(false);
       setIsAsking(false);
@@ -110,20 +110,20 @@ function Desk({ review, reload }: { review: ReviewReceipt; reload: () => void })
     });
     if (desk.current?.contains(document.activeElement)) return;
     if (refused ? decision : saved) focusOn("[data-next]");
-    else if (refused) focusOn("[data-approve]");
+    // The same button, so that a second Enter tries the same again.
+    else if (refused) focusOn(saved === "reject" ? "[data-hold]" : "[data-approve]");
     else if (!focusOn("[data-lit=true]")) focusOn("input");
   }
 
-  /** The second tap of a double tap: other buttons have taken the place of the one that was pressed. */
-  function dropSecondTap(event: MouseEvent) {
-    if (event.timeStamp - savedAt.current > DOUBLE_TAP_MS) return;
-    event.preventDefault();
-    event.stopPropagation();
+  function ask(next: boolean) {
+    if (isSaving) return; // too late to cancel once it is on its way
+    buttonsMoved();
+    setIsAsking(next);
   }
 
   function decideAs(choice: Decision) {
     if (fields) return save(() => decide(receiptId, choice, fields), choice);
-    flushSync(() => setIsAsking(false));
+    flushSync(() => ask(false));
     focusOn("[aria-invalid=true]"); // nothing can be saved until it can be read
   }
 
@@ -178,6 +178,7 @@ function Desk({ review, reload }: { review: ReviewReceipt; reload: () => void })
           notes={notes}
           isLocked={isSaving}
           onChange={(next) => {
+            if (next.items.length < draft.items.length) buttonsMoved(); // the next item's x is where this one was
             setDraft(next);
             setRefusal(null);
           }}
@@ -203,11 +204,7 @@ function Desk({ review, reload }: { review: ReviewReceipt; reload: () => void })
               Approve
             </button>
           )}
-          <HoldToReject
-            isAsking={isAsking}
-            onAsk={(next) => !isSaving && setIsAsking(next)} // too late to cancel once it is on its way
-            onReject={() => decideAs("reject")}
-          />
+          <HoldToReject isAsking={isAsking} onAsk={ask} onReject={() => decideAs("reject")} />
         </div>
       </Shell>
     </>
@@ -217,7 +214,7 @@ function Desk({ review, reload }: { review: ReviewReceipt; reload: () => void })
 type ShellProps = {
   ref?: Ref<HTMLElement>;
   receiptId: string;
-  onClickCapture?: (event: MouseEvent) => void;
+  onClickCapture?: MouseEventHandler;
   children: ReactNode;
 };
 

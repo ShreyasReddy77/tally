@@ -6,6 +6,7 @@ import { flushSync } from "react-dom";
 import { type ReviewSummary, undo, useReviewQueue } from "@/lib/api";
 import { money } from "@/lib/reading";
 import { DECISION_LABELS } from "@/lib/review";
+import { useSecondTapGuard } from "@/lib/second-tap";
 import { Icon } from "./icon";
 import { NoticeCard, TryAgain } from "./notice";
 import { TallyMarks } from "./numbers";
@@ -56,6 +57,7 @@ function Rows({ queue }: { queue: ReviewSummary[] }) {
   const [undone, setUndone] = useState<string[]>([]);
   const [problem, setProblem] = useState<{ receiptId: string; reason: string } | null>(null);
   const waitingList = useRef<HTMLDivElement>(null);
+  const { buttonsMoved, dropSecondTap } = useSecondTapGuard();
   const isWaiting = (row: ReviewSummary) => row.decision === null || undone.includes(row.receipt_id);
   const waiting = queue.filter(isWaiting);
   const checked = queue.filter((row) => !isWaiting(row));
@@ -64,6 +66,7 @@ function Rows({ queue }: { queue: ReviewSummary[] }) {
     const refusal = await undo(receiptId);
     // Undone in another tab already: it waits, as the visitor asked.
     if (refusal && !refusal.isStale) return setProblem({ receiptId, reason: refusal.reason });
+    buttonsMoved(); // the rows below move up
     // From the state as it is now: another Undo may have come back while this one was on its way.
     flushSync(() => {
       setProblem((last) => (last?.receiptId === receiptId ? null : last));
@@ -74,7 +77,7 @@ function Rows({ queue }: { queue: ReviewSummary[] }) {
   }
 
   return (
-    <>
+    <div onClickCapture={dropSecondTap}>
       <div ref={waitingList}>
         <RowsTitle count={waiting.length}>Waiting</RowsTitle>
         {waiting.length > 0 ? (
@@ -137,7 +140,7 @@ function Rows({ queue }: { queue: ReviewSummary[] }) {
           </ul>
         </div>
       )}
-    </>
+    </div>
   );
 }
 

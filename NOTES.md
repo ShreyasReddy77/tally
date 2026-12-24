@@ -325,6 +325,7 @@ with ThreadPoolExecutor(8) as pool:
 print('audit events', [event.action for event in storage.list_audit_events('me')])
 "
 docker stop tally-pg
+Remove-Item Env:DATABASE_URL
 ```
 
   It prints `decisions saved 1`, `undos saved 1` and `audit events ['undo', 'approve']`.
@@ -351,8 +352,8 @@ docker stop tally-pg
 - The form stayed open while a decision was saved: an edit made in that moment was lost, and the page showed a total that the server did not hold.
   It is locked now until the answer is there. Two quick Undos on `/review` lost one, because the second started from an old list.
 - "Hold to reject" rejected on a short tap with two fingers: the second finger started a second timer, and only that one was stopped.
-- The audit event paired the wrong items when one was removed and another edited. Items of the same name are now paired first, then the
-  rest in order. A renamed item can still be paired with another one that was removed.
+- The audit event paired the wrong items when one was removed and another edited. Items of the same name are now paired first, then
+  those of the same quantity and price, then the rest in order.
 - An item doubtful only because the sums fail said "readers differ" (dev-002, dev-005 and dev-007; no sample does). "Sum fails" now stands on the list
   as a whole and goes out with the last check; "readers differ" is only said where the verdict says so.
 - After an undo and a reload an edited item keeps its box while its name is the same. A renamed one still loses it: the saved copy does not say
@@ -363,3 +364,13 @@ docker stop tally-pg
 - Every 422 is one sentence now. Before, a refused body was a list, and the page said "try again" to something that never works.
 - Seen in a browser, built site, 1280x800, 360x740, 360x640 and 320 px, light and dark: Tab and Shift+Tab through dev-008, dev-021 and dev-095 with every
   control fully in sight on the three phone sizes (light only); a slow and a failed save; no sideways scroll. The two-finger tap was made by a script, not by a hand on a phone.
+
+## 24 Dec 2026 - Slice 06 (#7): what the second review found
+
+- The guard against a second tap stood only behind a save. A double tap on "Hold to reject" landed on the question's Reject, one on Cancel landed on
+  Approve, one on an Undo in the queue took the row below it too, and one on an item's x removed two. The guard is shared now
+  (`web/lib/second-tap.ts`) and starts whenever a press puts other buttons in the same place.
+- Seen in a browser, built site, with 320 to 480 ms between the taps: the queue's Undo and the item's x at 1280 and 360 px, Hold and Cancel at 1280 px.
+  Two taps more than half a second apart count as two presses, so they still go through.
+- After a reject that was not saved the focus went to Approve, so "try again" with Enter approved. It goes back to "Hold to reject".
+- At 360 px the page jumped by 0.22 (layout shift) when the form of dev-021 came in. The loading state is as tall as a form now: 0.000.
