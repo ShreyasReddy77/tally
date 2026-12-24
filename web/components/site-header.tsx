@@ -9,7 +9,7 @@ import { isReceipt, keepPlace, type Landing, useStage } from "./stage";
 export function SiteHeader() {
   const stage = useStage();
   const pathname = usePathname();
-  // Only the address of a receipt: our 404 is built once for every address, so it can hold only one way back.
+  // Only the address of a receipt or of the audit log: our 404 is built once for every address, so it can hold only one way back.
   const isReview = /^\/review\/[^/%]+$/.test(pathname);
   const goHome = (landing: Landing) => (event: { preventDefault: () => void }) => {
     if (isReceipt(pathname) && stage.back(landing)) event.preventDefault();

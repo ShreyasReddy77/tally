@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { type ReactNode, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { type ReviewSummary, undo, useReviewQueue } from "@/lib/api";
 import { money } from "@/lib/reading";
@@ -10,46 +10,44 @@ import { buttonsMoved } from "@/lib/second-tap";
 import { Icon } from "./icon";
 import { NoticeCard, TryAgain } from "./notice";
 import { TallyMarks } from "./numbers";
+import { LoadingRows, ReviewPage, RowsTitle } from "./review-list";
 
 /** A total of twelve digits is wider than a phone's row: it may break after a comma, at a space of no width. */
 const breakable = (total: number | null) => money(total).replaceAll(",", ",\u200b");
-
-const USUAL_ROWS = 4; // the room kept while the queue loads
 
 /** The visitor's review queue: what waits for them, and what they decided, which they can still undo. */
 export function ReviewQueue() {
   const answer = useReviewQueue();
   return (
-    <section
-      aria-label="Review queue"
-      className="relative flex flex-1 flex-col bg-linear-to-b from-deep to-[70svh] to-page"
+    <ReviewPage
+      title="Review queue"
+      intro="Tally was not sure of these receipts, so a person decides. This copy of the queue is yours: nobody else sees what you change."
     >
-      <div aria-hidden="true" className="afterglow absolute inset-x-0 top-0 h-72 rotate-180" />
-      <div className="relative mx-auto w-full max-w-[860px] px-5 pt-24 lg:pt-28">
-        <h1 className="enter horizon-lit font-display text-heading">Review queue</h1>
-        <p className="mt-3 max-w-[56ch] text-pretty text-ink-soft">
-          Tally was not sure of these receipts, so a person decides. This copy of the queue is yours: nobody else sees
-          what you change.
-        </p>
-        <div className="mt-10">
-          {answer.state === "ready" && answer.data.length > 0 ? (
-            <Rows queue={answer.data} />
-          ) : answer.state === "loading" ? (
-            <LoadingRows />
-          ) : (
-            <div className="grid justify-items-center">
-              <NoticeCard title={answer.state === "ready" ? "No receipts yet" : "The queue did not load"}>
-                <TryAgain onPress={answer.retry}>
-                  {answer.state === "ready"
-                    ? "The database holds no sample receipts. The README says how to save them."
-                    : "The server did not send it. It may only need a moment."}
-                </TryAgain>
-              </NoticeCard>
-            </div>
-          )}
-        </div>
+      <p className="mt-2 text-ink-soft">
+        What you decide is kept in your{" "}
+        <Link href="/review/audit" className="link text-ink">
+          audit log
+        </Link>
+        .
+      </p>
+      <div className="mt-10">
+        {answer.state === "ready" && answer.data.length > 0 ? (
+          <Rows queue={answer.data} />
+        ) : answer.state === "loading" ? (
+          <LoadingRows title="Loading the queue" />
+        ) : (
+          <div className="grid justify-items-center">
+            <NoticeCard title={answer.state === "ready" ? "No receipts yet" : "The queue did not load"}>
+              <TryAgain onPress={answer.retry}>
+                {answer.state === "ready"
+                  ? "The database holds no sample receipts. The README says how to save them."
+                  : "The server did not send it. It may only need a moment."}
+              </TryAgain>
+            </NoticeCard>
+          </div>
+        )}
       </div>
-    </section>
+    </ReviewPage>
   );
 }
 
@@ -140,29 +138,5 @@ function Rows({ queue }: { queue: ReviewSummary[] }) {
         </div>
       )}
     </>
-  );
-}
-
-function RowsTitle({ count, children }: { count: number; children: ReactNode }) {
-  return (
-    <h2 className="flex items-baseline gap-2.5 pb-3 font-medium">
-      {children}
-      <span className="font-mono text-ink-soft text-mono">{count}</span>
-    </h2>
-  );
-}
-
-function LoadingRows() {
-  return (
-    <div role="status">
-      <h2 className="pb-3 font-medium">Loading the queue</h2>
-      {Array.from({ length: USUAL_ROWS }, (_, row) => (
-        <div key={row} className="queue-row max-sm:min-h-[5.5rem]" aria-hidden="true">
-          <span className="queue-blank w-20" />
-          <span className="queue-blank w-36 max-sm:order-last max-sm:col-span-3" />
-          <span className="queue-blank w-28 justify-self-end" />
-        </div>
-      ))}
-    </div>
   );
 }
