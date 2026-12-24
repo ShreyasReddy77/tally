@@ -16,7 +16,7 @@ from typing import Any, Self
 
 import httpx
 import pytest
-from conftest import FakeLangfuse, FakeProvider, png
+from conftest import FakeLangfuse, FakeProvider, png, save_the_report
 from fastapi import HTTPException
 from fastapi.testclient import TestClient
 from PIL import ExifTags, Image
@@ -26,6 +26,7 @@ from tally import llm, storage
 from tally.api import app
 from tally.check import check_receipt
 from tally.reader import FLASH_LITE_READER, GEMINI_VOTER, HAIKU_READER
+from tally.receipt import FieldBox
 from tally.upload import as_photo, read_upload
 
 PHOTO = png(40, 60)
@@ -86,6 +87,12 @@ def new_visitor() -> TestClient:
 @pytest.fixture
 def client() -> TestClient:
     return new_visitor()
+
+
+def rows(database: Path, *tables: str) -> dict[str, list[Any]]:
+    """Every row of these tables, to compare them before and after. The API has no way to show boxes of any receipt."""
+    with closing(sqlite3.connect(database)) as connection:
+        return {table: connection.execute(f"SELECT * FROM {table} ORDER BY 1, 2").fetchall() for table in tables}
 
 
 def nothing() -> None:
@@ -521,6 +528,7 @@ def test_upload_answers_are_never_cached(
         client.get(f"/api/uploads/{receipt_id}/image"),
         client.get("/api/uploads/up-0"),
         client.get("/api/uploads/up-0/image"),
+        client.get("/api/cleanup"),
         client.post("/api/uploads", content=bytes(2 * 1024 * 1024 + 1)),
         client.post("/api/uploads", content=b"text"),
     ]
@@ -531,7 +539,7 @@ def test_upload_answers_are_never_cached(
     monkeypatch.delenv("DATABASE_URL")  # a mistake of ours
     answers.append(client.get("/api/uploads"))
 
-    assert [answer.status_code for answer in answers] == [200, 200, 200, 200, 404, 404, 413, 415, 503, 429, 500]
+    assert [answer.status_code for answer in answers] == [200, 200, 200, 200, 404, 404, 204, 413, 415, 503, 429, 500]
     assert {answer.headers.get("cache-control") for answer in answers} == {"private, no-store"}
     assert answers[-1].json() == {"detail": "Something went wrong at Tally. Try again later."}
 
@@ -563,3 +571,108 @@ def test_a_database_error_never_prints_a_receipt(client: TestClient, tmp_path: P
     assert "UPDATE uploads SET verdict" in printed
     assert "Kopi Susu" not in printed
     assert (storage.list_uploads(VISITOR), left()) == ([], 19)  # it was paid
+
+
+def approve(browser: TestClient, receipt_id: str) -> None:
+    decision = {"decision": "approve", "fields": json.loads(fields())}
+    assert browser.post(f"/api/review/{receipt_id}/decision", json=decision).status_code == 204
+
+
+def test_uploads_older_than_7_days_are_deleted(
+    client: TestClient, set_clock: Callable[[datetime], None], tmp_path: Path
+) -> None:
+    held = ("uploads", "reviews", "audit_events")
+    set_clock(NOON)
+    receipt_id = client.post("/api/uploads", content=PHOTO).json()["receipt_id"]
+    set_clock(NOON + timedelta(days=6))
+    approve(client, receipt_id)
+    before = rows(tmp_path / "tally.db", *held)
+
+    set_clock(NOON + timedelta(days=7, minutes=-1))
+    assert client.get("/api/cleanup").status_code == 204
+    assert rows(tmp_path / "tally.db", *held) == before
+    assert client.get(f"/api/uploads/{receipt_id}/image").status_code == 200
+
+    set_clock(NOON + timedelta(days=7))
+    # Nothing shows it any more, also before the clean-up has run.
+    for path in ("/api/review", "/api/review/audit"):
+        assert client.get(path).json() == []
+    assert client.get("/api/uploads").json()["uploads"] == []
+    for path in (f"/api/uploads/{receipt_id}", f"/api/uploads/{receipt_id}/image", f"/api/review/{receipt_id}"):
+        assert client.get(path).status_code == 404
+    assert rows(tmp_path / "tally.db", *held) == before
+
+    for _ in range(2):  # the second one has nothing to do
+        assert client.get("/api/cleanup").status_code == 204
+        assert rows(tmp_path / "tally.db", *held) == {table: [] for table in held}
+
+
+@pytest.mark.usefixtures("samples")
+def test_old_reviews_and_audit_events_are_deleted(
+    client: TestClient, set_clock: Callable[[datetime], None], tmp_path: Path
+) -> None:
+    once, again = client, new_visitor()
+
+    def kept() -> list[tuple[str | None, int]]:
+        """Each visitor's decision on the sample and how many events they have, after the clean-up."""
+        assert client.get("/api/cleanup").status_code == 204
+        return [
+            (browser.get("/api/review").json()[0]["decision"], len(browser.get("/api/review/audit").json()))
+            for browser in (once, again)
+        ]
+
+    set_clock(NOON)
+    approve(once, "dev-001")
+    approve(again, "dev-001")
+    set_clock(NOON + timedelta(days=5))
+    assert again.post("/api/review/dev-001/undo").status_code == 204
+    approve(again, "dev-001")
+
+    set_clock(NOON + timedelta(days=7, minutes=-1))
+    assert kept() == [("approve", 1), ("approve", 3)]
+    set_clock(NOON + timedelta(days=7, seconds=1))
+    assert kept() == [(None, 0), ("approve", 2)]
+    set_clock(NOON + timedelta(days=12, minutes=-1))
+    assert kept() == [(None, 0), ("approve", 2)]
+    set_clock(NOON + timedelta(days=12, seconds=1))
+    assert kept() == [(None, 0), (None, 0)]
+    assert rows(tmp_path / "tally.db", "reviews") == {"reviews": []}
+
+
+@pytest.mark.usefixtures("samples")
+def test_the_clean_up_never_touches_samples_reports_or_boxes(
+    client: TestClient,
+    set_clock: Callable[[datetime], None],
+    saved_run: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
+    save_the_report(saved_run, monkeypatch)
+    storage.save_boxes("dev-001", [FieldBox(field="total", item=None, left=0.1, top=0.2, width=0.3, height=0.4)])
+    client.post("/api/uploads", content=PHOTO)
+    approve(client, "dev-001")
+    tables = ("receipts", "verdicts", "reports", "boxes")
+    before = rows(tmp_path / "tally.db", *tables)
+    assert [len(before[table]) for table in tables] == [2, 2, 1, 1]
+
+    set_clock(datetime.now(UTC) + timedelta(days=3650))
+    assert client.get("/api/cleanup").status_code == 204
+
+    assert rows(tmp_path / "tally.db", *tables) == before
+    assert rows(tmp_path / "tally.db", "uploads", "reviews") == {"uploads": [], "reviews": []}
+
+
+def test_the_clean_up_leaves_other_visitors_uploads(client: TestClient, set_clock: Callable[[datetime], None]) -> None:
+    other = new_visitor()
+    set_clock(NOON)
+    client.post("/api/uploads", content=PHOTO)
+    set_clock(NOON + timedelta(days=1))
+    kept = other.post("/api/uploads", content=PHOTO).json()
+    approve(other, kept["receipt_id"])
+
+    set_clock(NOON + timedelta(days=7))
+    assert client.get("/api/cleanup").status_code == 204
+
+    assert other.get("/api/uploads").json()["uploads"] == [kept]
+    assert other.get(f"/api/review/{kept['receipt_id']}").json()["decision"] == "approve"
+    assert len(other.get("/api/review/audit").json()) == 1

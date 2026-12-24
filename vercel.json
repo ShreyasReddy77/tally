@@ -5,6 +5,7 @@
     "api": { "root": ".", "entrypoint": "src.tally.api:app" },
     "web": { "root": "web/" }
   },
+  "crons": [{ "path": "/api/cleanup", "schedule": "0 20 * * *" }],
   "rewrites": [
     { "source": "/api/(.*)", "destination": { "service": "api" } },
     { "source": "/(.*)", "destination": { "service": "web" } }

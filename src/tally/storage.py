@@ -23,6 +23,7 @@ from sqlalchemy import (
     UniqueConstraint,
     create_engine,
     delete,
+    exists,
     insert,
     select,
     update,
@@ -239,8 +240,10 @@ def undo(visitor: str, receipt_id: str) -> bool:
 
 
 def list_audit_events(visitor: str) -> list[AuditEvent]:
-    """What this visitor did, newest first."""
-    query = select(_audit_events).where(_audit_events.c.visitor == visitor).order_by(_audit_events.c.id.desc())
+    """What this visitor did, newest first, without what they did to an upload that is past its 7 days."""
+    expired = select(_uploads.c.id).where(_is_expired())
+    mine = (_audit_events.c.visitor == visitor) & _audit_events.c.receipt_id.not_in(expired)
+    query = select(_audit_events).where(mine).order_by(_audit_events.c.id.desc())
     with _engine().connect() as connection:
         return [AuditEvent(**row) for row in connection.execute(query).mappings()]
 
@@ -328,6 +331,23 @@ def uploads_left() -> UploadsLeft:
     return UploadsLeft(left_today=UPLOADS_A_DAY - (used or 0), opens_at=opens_at)
 
 
+def delete_expired() -> None:
+    """Delete what is older than 7 days: uploads with all that belongs to them, audit events, and reviews left with none.
+
+    It takes no argument and names three tables, so nothing can point it at the samples, their boxes or the reports.
+    """
+    left_alone = ~exists().where(
+        _audit_events.c.visitor == _reviews.c.visitor, _audit_events.c.receipt_id == _reviews.c.receipt_id
+    )
+    with _engine().begin() as connection:
+        _delete_uploads(connection, _is_expired())
+        connection.execute(delete(_audit_events).where(_audit_events.c.at <= _seven_days_ago()))
+        # A review has no time of its own, but each decision and undo writes an event with it: the last one is its age.
+        # Locked first, for Postgres: a decision saved at this very moment is then seen by the delete and not lost.
+        connection.execute(select(_reviews.c.visitor).where(left_alone).with_for_update())
+        connection.execute(delete(_reviews).where(left_alone))
+
+
 def save_report(report: SavedReport) -> None:
     """Save the report, replacing only the one of the same split."""
     with _engine().begin() as connection:
@@ -351,6 +371,14 @@ def database_url() -> str:
     return url
 
 
+def _seven_days_ago() -> str:
+    return (datetime.now(UTC) - KEPT_FOR).isoformat()
+
+
+def _is_expired() -> ColumnElement[bool]:
+    return _uploads.c.at <= _seven_days_ago()
+
+
 def _is_live(now: datetime) -> ColumnElement[bool]:
     """Not past its 7 days, and read or still being read. Any other upload counts as gone before it is deleted."""
     being_read = _uploads.c.at > (now - READING_ENDS_WITHIN).isoformat()
@@ -368,10 +396,9 @@ def _load_uploads(which: ColumnElement[bool]) -> list[Upload]:
 
 
 def _delete_uploads(connection: Connection, which: ColumnElement[bool]) -> None:
-    """Delete these uploads with their reviews and audit events, which hold the same amounts."""
+    """Delete these uploads and their audit events, which hold the same amounts. Their reviews go in the clean-up."""
     ids = select(_uploads.c.id).where(which)
     connection.execute(delete(_audit_events).where(_audit_events.c.receipt_id.in_(ids)))
-    connection.execute(delete(_reviews).where(_reviews.c.receipt_id.in_(ids)))
     connection.execute(delete(_uploads).where(which))
 
 

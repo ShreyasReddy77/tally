@@ -37,6 +37,7 @@ from tally.storage import (
     UploadsLeft,
     database_url,
     decide,
+    delete_expired,
     list_audit_events,
     list_reports,
     list_samples,
@@ -58,7 +59,7 @@ from tally.upload import read_upload
 CACHED = {"Cache-Control": "public, max-age=300, s-maxage=86400"}
 # No cache may hold one visitor's copy and serve it to another.
 PRIVATE = {"Cache-Control": "private, no-store"}
-PRIVATE_PATHS = ("/api/review", "/api/uploads")
+PRIVATE_PATHS = ("/api/review", "/api/uploads", "/api/cleanup")
 MAX_UPLOAD_BYTES = 2 * 1024 * 1024
 TOO_LARGE = "This file is over 2 MB. Crop the photo to the receipt, or save it smaller, and try again."
 SANDBOX_SECONDS = 7 * 24 * 60 * 60  # how long a visitor's browser keeps the way to their sandbox, from the last save
@@ -284,6 +285,12 @@ def get_upload_image(receipt_id: str, visitor: Visitor) -> Response:
     if image is None:
         raise _unknown_upload(receipt_id)
     return Response(image, media_type="image/jpeg")
+
+
+@app.get("/api/cleanup", status_code=204)
+def get_cleanup() -> None:
+    """Called every night by Vercel's cron job, which can only GET. Open to all: it only ever does what is due."""
+    delete_expired()
 
 
 @app.get("/api/review")
