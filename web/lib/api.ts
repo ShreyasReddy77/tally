@@ -19,7 +19,7 @@ export type AmountField = Exclude<FieldName, "line_items">;
 export type ReceiptFields = Record<AmountField, number | null> & { line_items: LineItem[] };
 export type Doubts = Partial<Record<FieldName, DoubtReason[]>>;
 
-export type SampleReceipt = {
+export type ReadReceipt = {
   receipt_id: string;
   fields: ReceiptFields;
   confidence: Record<FieldName, number>;
@@ -27,8 +27,21 @@ export type SampleReceipt = {
   outcome: Outcome;
   score: number;
   threshold: number;
-  mismatched_fields: FieldName[];
+  mismatched_fields?: FieldName[]; // against CORD's label, which an upload does not have
 };
+export type SampleReceipt = ReadReceipt & { mismatched_fields: FieldName[] };
+
+/** One of the visitor's uploads. Without an outcome it is still being read. */
+export type Upload = {
+  receipt_id: string;
+  at: string; // UTC, ISO 8601
+  calls: number; // model calls started
+  outcome: Outcome | null;
+  total: number | null;
+};
+
+/** `left_today` and `opens_at` are the daily cap, which all visitors share. */
+export type Uploads = { uploads: Upload[]; left_today: number; opens_at: string };
 
 export type Decision = "approve" | "reject";
 
@@ -94,17 +107,31 @@ export type SavedReport = {
   curve: CurvePoint[];
 };
 
-export const imageUrl = (receiptId: string) => `/api/samples/${encodeURIComponent(receiptId)}/image`;
+/** Uploads and samples have the same pages. Their ids tell them apart. */
+export const isUpload = (receiptId: string) => receiptId.startsWith("up-");
+
+/** The page a receipt was opened from: the visitor's uploads or the samples. */
+export const wayBack = (receiptId: string) =>
+  isUpload(receiptId)
+    ? { href: "/upload#your-uploads", words: "Your uploads" }
+    : { href: "/#samples", words: "All samples" };
+
+const receiptUrl = (receiptId: string) =>
+  `/api/${isUpload(receiptId) ? "uploads" : "samples"}/${encodeURIComponent(receiptId)}`;
+export const imageUrl = (receiptId: string) => `${receiptUrl(receiptId)}/image`;
 
 type Answer<T> = { state: "loading" } | { state: "error" } | { state: "missing" } | { state: "ready"; data: T };
 export type Loaded<T> = Answer<T> & { retry: () => void };
 
-/** One sample receipt. "missing" is the API's 404. */
-export const useSample = (receiptId: string): Loaded<SampleReceipt> =>
-  useAnswer(`/api/samples/${encodeURIComponent(receiptId)}`, ask<SampleReceipt>);
+/** One receipt that Tally read, a sample or the visitor's own upload. "missing" is the API's 404. */
+export const useReceipt = (receiptId: string): Loaded<ReadReceipt> =>
+  useAnswer(receiptUrl(receiptId), ask<ReadReceipt>);
 
 /** Every sample with its whole reading: the list, then each receipt on it, since the list has no confidences. */
 export const useSamples = (): Loaded<SampleReceipt[]> => useAnswer("/api/samples", askAll);
+
+/** The visitor's uploads and what is left of today's cap. The answer brings the cookie that a photo is sent with. */
+export const useUploads = (): Loaded<Uploads> => useAnswerOnReturn("/api/uploads", ask<Uploads>);
 
 /** The saved reports, test before dev: the first one is the headline. Empty until one is saved. */
 export const useReports = (): Loaded<SavedReport[]> => useAnswer("/api/reports", ask<SavedReport[]>);

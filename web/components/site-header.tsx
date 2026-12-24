@@ -2,15 +2,17 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { wayBack } from "@/lib/api";
 import { Icon } from "./icon";
 import { isReceipt, keepPlace, type Landing, useStage } from "./stage";
 
-/** The mark in the middle, the way back, and on the right the review queue, the audit log and the method. From a receipt, home comes under the falling wave. */
+/** The mark in the middle, the way back, and on the right the other pages. From a receipt, home comes under the falling wave. */
 export function SiteHeader() {
   const stage = useStage();
   const pathname = usePathname();
   // Only the address of a receipt or of the audit log: our 404 is built once for every address, so it can hold only one way back.
   const isReview = /^\/review\/[^/%]+$/.test(pathname);
+  const back = wayBack(isReceipt(pathname) ? pathname.slice("/receipt/".length) : "");
   const goHome = (landing: Landing) => (event: { preventDefault: () => void }) => {
     if (isReceipt(pathname) && stage.back(landing)) event.preventDefault();
   };
@@ -26,9 +28,13 @@ export function SiteHeader() {
         </Link>
       ) : (
         pathname !== "/" && (
-          <Link href="/#samples" onNavigate={goHome("samples")} className="inline-flex items-center gap-1.5 text-label">
+          <Link
+            href={back.href}
+            onNavigate={back.href === "/#samples" ? goHome("samples") : undefined}
+            className="inline-flex items-center gap-1.5 text-label"
+          >
             <Icon name="back" />
-            All samples
+            {back.words}
           </Link>
         )
       )}
@@ -42,6 +48,14 @@ export function SiteHeader() {
       </Link>
       <nav className="col-start-3 flex gap-3 justify-self-end text-label sm:gap-6">
         <Link
+          href="/upload"
+          onNavigate={keepPlace}
+          aria-current={pathname === "/upload" ? "page" : undefined}
+          className="link max-md:hidden"
+        >
+          Upload
+        </Link>
+        <Link
           href="/review"
           onNavigate={keepPlace}
           aria-current={pathname === "/review" ? "page" : undefined}
@@ -49,12 +63,12 @@ export function SiteHeader() {
         >
           Review
         </Link>
-        {/* A phone has no room for a third link: there the way in is the button on the review queue. */}
+        {/* A narrow screen has no room for Upload and this one: there the ways in are the buttons under the samples and on the review queue. */}
         <Link
           href="/review/audit"
           onNavigate={keepPlace}
           aria-current={pathname === "/review/audit" ? "page" : undefined}
-          className="link whitespace-nowrap max-md:hidden"
+          className="link whitespace-nowrap max-lg:hidden"
         >
           Audit log
         </Link>

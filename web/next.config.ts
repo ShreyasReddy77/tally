@@ -1,9 +1,12 @@
 import type { NextConfig } from "next";
 
 const config: NextConfig = {
-  // Both off, else `next dev` writes its own AGENTS.md into the repo.
+  // `agentRules` and `agentUpgrade` are off, else `next dev` writes its own AGENTS.md into the repo.
   agentRules: false,
-  experimental: { agentUpgrade: false },
+  experimental: {
+    agentUpgrade: false,
+    proxyTimeout: 120_000, // local only: a vote can take longer than the 30 s that Next.js waits for the API
+  },
   rewrites: async () => [
     // Local only: on Vercel, vercel.json sends /api to FastAPI before Next.js sees it.
     { source: "/api/:path*", destination: "http://127.0.0.1:8000/api/:path*" },

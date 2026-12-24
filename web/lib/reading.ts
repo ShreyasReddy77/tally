@@ -1,4 +1,4 @@
-import type { DoubtReason, FieldName, Outcome, SampleReceipt } from "./api.ts";
+import type { DoubtReason, FieldName, Outcome, ReadReceipt } from "./api.ts";
 
 /** One printed line of the paper. `note` is set on the last line of a doubtful field. */
 export type Line = {
@@ -41,11 +41,11 @@ const rupiah = new Intl.NumberFormat("en", {
 /** "none read" says only what the reading holds: the receipt may still print the amount. */
 export const money = (amount: number | null) => (amount === null ? "none read" : rupiah.format(amount));
 
-export const doubtCount = (sample: SampleReceipt) => Object.keys(sample.doubtful).length;
+export const doubtCount = (receipt: ReadReceipt) => Object.keys(receipt.doubtful).length;
 
 /** Every item, then the amounts that were read or are doubtful, then the total. */
-export function linesOf(sample: SampleReceipt): Line[] {
-  const { fields, confidence, doubtful } = sample;
+export function linesOf(receipt: ReadReceipt): Line[] {
+  const { fields, confidence, doubtful } = receipt;
   const line = (
     field: FieldName,
     label: string,
@@ -78,9 +78,9 @@ export function linesOf(sample: SampleReceipt): Line[] {
 }
 
 /** Why a person checks the receipt: each kind of doubt once, with the words its lines use. */
-export function whyChecked(sample: SampleReceipt): Doubt[] {
-  const doubts = (Object.entries(sample.doubtful) as [FieldName, DoubtReason[]][]).flatMap(([field, reasons]) =>
-    doubtsOf(reasons, sample.confidence[field]),
+export function whyChecked(receipt: ReadReceipt): Doubt[] {
+  const doubts = (Object.entries(receipt.doubtful) as [FieldName, DoubtReason[]][]).flatMap(([field, reasons]) =>
+    doubtsOf(reasons, receipt.confidence[field]),
   );
   return [...new Map(doubts.map((doubt) => [doubt.long, doubt])).values()];
 }

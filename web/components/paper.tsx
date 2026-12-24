@@ -2,11 +2,11 @@ import type { CSSProperties, Ref } from "react";
 import type { FieldName } from "@/lib/api";
 import { FIELD_LABELS, type Line, money } from "@/lib/reading";
 
-type Props = { ref: Ref<HTMLDivElement>; lines: Line[]; printed: number; mismatched: FieldName[] };
+type Props = { ref: Ref<HTMLDivElement>; lines: Line[]; printed: number; mismatched: FieldName[] | undefined };
 
-/** The reading as a paper receipt, its first `printed` lines out of the slit. */
+/** The reading as a paper receipt, its first `printed` lines out of the slit. Without `mismatched` it is an upload's. */
 export function Paper({ ref, lines, printed, mismatched }: Props) {
-  const wrong = mismatched.map((field) => FIELD_LABELS[field].toLowerCase());
+  const wrong = mismatched?.map((field) => FIELD_LABELS[field].toLowerCase());
   const done = printed === lines.length;
   return (
     <div ref={ref} className="paper font-[450] font-mono text-mono" data-cut={done}>
@@ -14,9 +14,15 @@ export function Paper({ ref, lines, printed, mismatched }: Props) {
         <div className="text-center">
           <h2 className="pt-5 font-semibold uppercase tracking-[0.17em]">Tally's reading</h2>
           <p className="mt-1.5 pb-3 text-paper-soft">
-            A saved reading, played back.
-            <br />
-            No model runs here.
+            {wrong ? (
+              <>
+                A saved reading, played back.
+                <br />
+                No model runs here.
+              </>
+            ) : (
+              "Read once, when you uploaded it."
+            )}
           </p>
         </div>
       </div>
@@ -34,12 +40,16 @@ export function Paper({ ref, lines, printed, mismatched }: Props) {
       </ul>
       <div className="print-line" data-printed={done}>
         <p className="text-center text-paper-soft">
-          <span className="mx-5 mt-2 block border-paper-rule border-t border-dashed pt-3.5 pb-5">
-            Against CORD's label:{" "}
-            <span className="inline-block">
-              {wrong.length ? `not fully correct: ${wrong.join(", ")}` : "fully correct"}
+          {wrong ? (
+            <span className="mx-5 mt-2 block border-paper-rule border-t border-dashed pt-3.5 pb-5">
+              Against CORD's label:{" "}
+              <span className="inline-block">
+                {wrong.length ? `not fully correct: ${wrong.join(", ")}` : "fully correct"}
+              </span>
             </span>
-          </span>
+          ) : (
+            <span className="block h-5" />
+          )}
         </p>
       </div>
     </div>

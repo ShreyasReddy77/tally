@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
-import { type SampleReceipt, useSample } from "@/lib/api";
+import { isUpload, type ReadReceipt, useReceipt, wayBack } from "@/lib/api";
 import { OUTCOME_LABELS, whyChecked } from "@/lib/reading";
 import { Notice, NoticeCard, TryAgain } from "./notice";
 import { Orb } from "./orb";
@@ -10,9 +10,9 @@ import { Photo } from "./photo";
 import { Printer } from "./printer";
 import { useStage } from "./stage";
 
-/** One receipt: its photo, its saved reading coming out of the printer, and what became of it. */
+/** One receipt: its photo, its reading coming out of the printer, and what became of it. */
 export function ReceiptView({ receiptId }: { receiptId: string }) {
-  const answer = useSample(receiptId);
+  const answer = useReceipt(receiptId);
   const stage = useStage();
   // Only "coming" holds the printer back: the reading prints with or without its photo.
   const [photo, setPhoto] = useState<"coming" | "half" | "shown" | "failed" | "retrying">("coming");
@@ -20,19 +20,24 @@ export function ReceiptView({ receiptId }: { receiptId: string }) {
   const onHalf = useCallback(() => setPhoto("half"), []);
   const onShown = useCallback(() => setPhoto("shown"), []);
   const onFailed = useCallback(() => setPhoto("failed"), []);
-  const sample = answer.state === "ready" ? answer.data : null;
+  const receipt = answer.state === "ready" ? answer.data : null;
 
   const noReading = answer.state === "missing" || answer.state === "error";
   useEffect(() => {
     if (noReading) stage.clear(); // the wave may be waiting for a photo that is not coming
   }, [noReading, stage]);
 
+  const back = wayBack(receiptId);
   if (answer.state === "missing")
     return (
-      <Notice title="No such sample">
-        <p>There is no sample receipt {receiptId}.</p>
-        <Link className="pill pill-ink" href="/#samples">
-          See all samples
+      <Notice title={isUpload(receiptId) ? "No such upload" : "No such sample"}>
+        <p>
+          {isUpload(receiptId)
+            ? "Uploads are kept for 7 days, and only the browser that sent one can open it."
+            : `There is no sample receipt ${receiptId}.`}
+        </p>
+        <Link className="pill pill-ink" href={back.href}>
+          {isUpload(receiptId) ? "See your uploads" : "See all samples"}
         </Link>
       </Notice>
     );
@@ -40,8 +45,8 @@ export function ReceiptView({ receiptId }: { receiptId: string }) {
     return (
       <Notice title="This receipt did not load">
         <TryAgain onPress={answer.retry}>The server did not send it. It may only need a moment.</TryAgain>
-        <Link className="link" href="/#samples">
-          All samples
+        <Link className="link" href={back.href}>
+          {back.words}
         </Link>
       </Notice>
     );
@@ -49,7 +54,7 @@ export function ReceiptView({ receiptId }: { receiptId: string }) {
   return (
     <div className="mx-auto grid w-full max-w-[1240px] flex-1 max-[352px]:grid-cols-1 items-center gap-x-10 gap-y-6 px-3 pt-[72px] pb-10 sm:px-8 md:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_380px_minmax(0,1fr)]">
       <div>
-        {photo === "failed" && sample ? (
+        {photo === "failed" && receipt ? (
           <div className="grid justify-items-center">
             <NoticeCard title="The photo did not load">
               <TryAgain onPress={() => setPhoto("retrying")}>
@@ -68,39 +73,41 @@ export function ReceiptView({ receiptId }: { receiptId: string }) {
         )}
       </div>
       <div className="relative z-10 grid justify-items-center">
-        <Printer receiptId={receiptId} sample={sample} start={photo !== "coming"} onPrinted={setPrinted} />
+        <Printer receiptId={receiptId} receipt={receipt} start={photo !== "coming"} onPrinted={setPrinted} />
       </div>
       <div
         id="outcome"
         role="status"
         className="flex min-h-[440px] scroll-mt-4 justify-center md:col-span-2 xl:col-span-1"
       >
-        {printed && sample && <OutcomeMoment sample={sample} />}
+        {printed && receipt && <OutcomeMoment receipt={receipt} />}
       </div>
     </div>
   );
 }
 
-function OutcomeMoment({ sample }: { sample: SampleReceipt }) {
+function OutcomeMoment({ receipt }: { receipt: ReadReceipt }) {
   return (
     <div className="flex w-full max-w-[380px] flex-col items-center text-center">
-      <Orb confidence={sample.score} />
-      <h2 className="appear -mt-1 font-display text-title [animation-delay:750ms]">{OUTCOME_LABELS[sample.outcome]}</h2>
+      <Orb confidence={receipt.score} />
+      <h2 className="appear -mt-1 font-display text-title [animation-delay:750ms]">
+        {OUTCOME_LABELS[receipt.outcome]}
+      </h2>
       <p className="appear mt-1 text-ink-soft [animation-delay:850ms]">
-        Lowest confidence {sample.score.toFixed(2)}, threshold {sample.threshold.toFixed(2)}
+        Lowest confidence {receipt.score.toFixed(2)}, threshold {receipt.threshold.toFixed(2)}
       </p>
-      {sample.outcome === "review queue" && (
+      {receipt.outcome === "review queue" && (
         <div className="appear mt-5 [animation-delay:1000ms]">
           <h3 className="font-medium">Why a person checks it</h3>
           <dl className="mt-2 flex flex-col gap-3">
-            {whyChecked(sample).map((doubt) => (
+            {whyChecked(receipt).map((doubt) => (
               <div key={doubt.long} className="text-balance">
                 <dt className="font-mono text-mono">{doubt.short}</dt>
                 <dd className="text-ink-soft">{doubt.long}</dd>
               </div>
             ))}
           </dl>
-          <Link href={`/review/${sample.receipt_id}`} className="pill pill-solid mt-6">
+          <Link href={`/review/${receipt.receipt_id}`} className="pill pill-solid mt-6">
             Review this receipt
           </Link>
         </div>

@@ -1,7 +1,7 @@
 "use client";
 
 import { type ReactNode, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import type { SampleReceipt } from "@/lib/api";
+import type { ReadReceipt } from "@/lib/api";
 import { prefersStill } from "@/lib/gl";
 import { linesOf, OUTCOME_LABELS } from "@/lib/reading";
 import { Icon } from "./icon";
@@ -15,15 +15,15 @@ const SCRAPS = [4, 13, 24, 33, 47, 58, 69, 81, 92]; // where along the tear, in 
 
 type Props = {
   receiptId: string;
-  sample: SampleReceipt | null;
+  receipt: ReadReceipt | null;
   /** The photo is coming in: the first print starts by itself. */
   start: boolean;
   onPrinted: (printed: boolean) => void;
 };
 
 /** The receipt printer: ready, printing line by line, printed, and torn off back to ready. */
-export function Printer({ receiptId, sample, start, onPrinted }: Props) {
-  const lines = useMemo(() => (sample ? linesOf(sample) : []), [sample]);
+export function Printer({ receiptId, receipt, start, onPrinted }: Props) {
+  const lines = useMemo(() => (receipt ? linesOf(receipt) : []), [receipt]);
   const [phase, setPhase] = useState<"waiting" | "ready" | "printing" | "tearing">("waiting");
   const [printed, setPrinted] = useState(0);
   const done = phase === "printing" && printed === lines.length;
@@ -33,8 +33,8 @@ export function Printer({ receiptId, sample, start, onPrinted }: Props) {
   const button = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
-    if (start && sample) setPhase("printing");
-  }, [start, sample]);
+    if (start && receipt) setPhase("printing");
+  }, [start, receipt]);
 
   useEffect(() => {
     if (phase !== "printing" || printed === lines.length) return;
@@ -90,7 +90,7 @@ export function Printer({ receiptId, sample, start, onPrinted }: Props) {
     };
   }, [phase]);
 
-  const items = sample?.fields.line_items.slice(0, 2).map((item) => item.name);
+  const items = receipt?.fields.line_items.slice(0, 2).map((item) => item.name);
   return (
     <section
       ref={shell}
@@ -103,7 +103,7 @@ export function Printer({ receiptId, sample, start, onPrinted }: Props) {
         <h1 className="font-display font-medium text-body">Receipt</h1>
         <span className="truncate rounded-full bg-chip px-2.5 py-0.5 font-mono text-mono">{receiptId}</span>
         <span className="ml-auto font-mono text-mono text-ink-soft" aria-hidden={phase === "printing"}>
-          {phase === "waiting" && (sample ? "loading photo" : "loading")}
+          {phase === "waiting" && (receipt ? "loading photo" : "loading")}
           {(phase === "ready" || phase === "tearing") && "Ready"}
           {phase === "printing" && !done && `printing ${printed}/${lines.length}`}
         </span>
@@ -126,8 +126,8 @@ export function Printer({ receiptId, sample, start, onPrinted }: Props) {
           </div>
         </div>
         {phase === "waiting" && <div className="slit" />}
-        {sample && (phase === "printing" || phase === "tearing") && (
-          <Paper ref={paper} lines={lines} printed={printed} mismatched={sample.mismatched_fields} />
+        {receipt && (phase === "printing" || phase === "tearing") && (
+          <Paper ref={paper} lines={lines} printed={printed} mismatched={receipt.mismatched_fields} />
         )}
         {phase === "tearing" && (
           <div aria-hidden="true">
@@ -142,10 +142,10 @@ export function Printer({ receiptId, sample, start, onPrinted }: Props) {
         {phase === "waiting" && "Warming up"}
         {(phase === "ready" || phase === "tearing") && "Press print to play the saved reading again"}
         {phase === "printing" && !done && "Printing..."}
-        {done && sample && (
+        {done && receipt && (
           <>
             <a href="#outcome" className="link font-medium text-ink xl:hidden">
-              Outcome: {OUTCOME_LABELS[sample.outcome]}
+              Outcome: {OUTCOME_LABELS[receipt.outcome]}
             </a>
             <span className="max-xl:hidden">Tear off the receipt to reset</span>
           </>
