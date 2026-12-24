@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 /** The shapes of `src/tally/api.py`. Money is whole Rupiah; null means the reading has no value there. */
 export type FieldName = "line_items" | "subtotal" | "tax" | "service_charge" | "discount" | "total";
@@ -121,7 +121,8 @@ const receiptUrl = (receiptId: string) =>
 export const imageUrl = (receiptId: string) => `${receiptUrl(receiptId)}/image`;
 
 type Answer<T> = { state: "loading" } | { state: "error" } | { state: "missing" } | { state: "ready"; data: T };
-export type Loaded<T> = Answer<T> & { retry: () => void };
+/** `update` puts a newer answer in the place of this one. */
+export type Loaded<T> = Answer<T> & { retry: () => void; update: (data: T) => void };
 
 /** One receipt that Tally read, a sample or the visitor's own upload. "missing" is the API's 404. */
 export const useReceipt = (receiptId: string): Loaded<ReadReceipt> =>
@@ -236,7 +237,8 @@ function useAnswer<T>(path: string, load: (path: string, signal: AbortSignal) =>
     return () => abort.abort();
   }, [path, load, attempt]);
 
-  return { ...answer, retry: () => setAttempt((count) => count + 1) };
+  const update = useCallback((data: T) => setAnswer({ state: "ready", data }), []);
+  return { ...answer, retry: () => setAttempt((count) => count + 1), update };
 }
 
 /**

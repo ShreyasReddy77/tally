@@ -888,7 +888,7 @@
 @utility queue-row {
   position: relative;
   display: grid;
-  grid-template-columns: 5rem 1fr auto auto;
+  grid-template-columns: var(--id-width, 5rem) 1fr auto auto;
   align-items: center;
   gap: 4px 20px;
   min-height: 76px;
@@ -1271,6 +1271,150 @@
     border-radius: 99px;
     background: linear-gradient(100deg, var(--flame-1), var(--flame-2) 50%, var(--flame-4));
     box-shadow: 0 0 10px 2px var(--periwinkle);
+  }
+}
+
+/*
+ * The box a photo is dropped in: a dark glass panel in both themes, with a hairline rim that lights up where a file is held
+ * over it (`--at`). Its own light is the dots on its canvas.
+ */
+@utility drop-box {
+  color-scheme: dark;
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 420px;
+  padding: 32px 16px 76px; /* the dots keep the foot to themselves */
+  overflow: clip;
+  border-radius: 32px;
+  background: linear-gradient(var(--color-shell), var(--color-card));
+  box-shadow: 0 30px 50px -26px light-dark(#0f111766, #000000c0);
+  color: var(--color-ink);
+  text-align: center;
+
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border: 1px solid transparent;
+    border-radius: inherit;
+    background:
+      linear-gradient(var(--hairline), var(--hairline)) border-box,
+      radial-gradient(
+        420px 340px at var(--at, 50%) 100%,
+        var(--rim),
+        var(--flame-3) 30%,
+        var(--orb-blue) 60%,
+        transparent
+      )
+      border-box;
+    background-size:
+      auto,
+      0 0;
+    mask:
+      linear-gradient(black, black) padding-box exclude,
+      linear-gradient(black, black) border-box;
+    pointer-events: none;
+  }
+  &[data-step="dragging"]::after {
+    border-width: 2px;
+    background-size: auto;
+  }
+}
+/* The real file input lies in its pill, which shows its focus. */
+@utility drop-choose {
+  position: relative;
+
+  &:has(:focus-visible) {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 3px;
+  }
+}
+@utility drop-refusal {
+  max-width: 46ch;
+  text-wrap: balance;
+}
+/* The chosen photo hangs in the box and turns a little, like the card in the design reference. */
+@utility drop-photo {
+  display: grid;
+  place-items: end center;
+  height: 300px; /* known before the photo is, so the page scrolls to the right place */
+  perspective: 900px;
+
+  & > img {
+    max-width: 100%;
+    max-height: 300px;
+    border-radius: 5px;
+    box-shadow: 0 22px 44px -12px var(--photo-shadow);
+    animation:
+      appear 700ms var(--ease-out) backwards,
+      hang 9s 700ms ease-in-out infinite;
+  }
+  [data-step="reading"] > & > img {
+    animation: none;
+  }
+}
+@keyframes hang {
+  25% {
+    transform: rotateY(-13deg) rotateX(3deg);
+  }
+  75% {
+    transform: rotateY(13deg) rotateX(-2deg);
+  }
+}
+/* What stands under the photo is as high before and while it is read, so the photo does not move. */
+@utility drop-words {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  min-height: 188px;
+  padding-top: 22px;
+}
+@utility drop-file {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  max-width: min(100%, 300px);
+  padding: 4px 13px;
+  border-radius: 99px;
+  background: var(--color-chip);
+  color: var(--color-ink-soft);
+  font-size: var(--text-label);
+}
+/* The status pill: a turning ring, then the count, its total dimmer. */
+@utility count-pill {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 8px 20px 8px 14px;
+  border-radius: 22px;
+  background: color-mix(in srgb, var(--color-chip) 78%, transparent);
+  box-shadow: inset 0 0 0 1px var(--hairline);
+  font-weight: 450;
+  text-align: left;
+
+  & > i {
+    flex: none;
+    width: 18px;
+    height: 18px;
+    border-radius: 99px;
+    background: conic-gradient(transparent 12%, var(--color-ink));
+    mask: radial-gradient(closest-side, transparent calc(100% - 2.5px), black calc(100% - 2px));
+    animation: turn 1.1s linear infinite;
+  }
+  & > span {
+    font-variant-numeric: tabular-nums;
+    animation: appear 420ms var(--ease-out);
+  }
+}
+@keyframes turn {
+  to {
+    transform: rotate(1turn);
   }
 }
 
