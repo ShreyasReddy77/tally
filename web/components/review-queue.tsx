@@ -6,7 +6,7 @@ import { flushSync } from "react-dom";
 import { type ReviewSummary, undo, useReviewQueue } from "@/lib/api";
 import { money } from "@/lib/reading";
 import { DECISION_LABELS } from "@/lib/review";
-import { useSecondTapGuard } from "@/lib/second-tap";
+import { buttonsMoved } from "@/lib/second-tap";
 import { Icon } from "./icon";
 import { NoticeCard, TryAgain } from "./notice";
 import { TallyMarks } from "./numbers";
@@ -57,7 +57,6 @@ function Rows({ queue }: { queue: ReviewSummary[] }) {
   const [undone, setUndone] = useState<string[]>([]);
   const [problem, setProblem] = useState<{ receiptId: string; reason: string } | null>(null);
   const waitingList = useRef<HTMLDivElement>(null);
-  const { buttonsMoved, dropSecondTap } = useSecondTapGuard();
   const isWaiting = (row: ReviewSummary) => row.decision === null || undone.includes(row.receipt_id);
   const waiting = queue.filter(isWaiting);
   const checked = queue.filter((row) => !isWaiting(row));
@@ -77,7 +76,7 @@ function Rows({ queue }: { queue: ReviewSummary[] }) {
   }
 
   return (
-    <div onClickCapture={dropSecondTap}>
+    <>
       <div ref={waitingList}>
         <RowsTitle count={waiting.length}>Waiting</RowsTitle>
         {waiting.length > 0 ? (
@@ -140,7 +139,7 @@ function Rows({ queue }: { queue: ReviewSummary[] }) {
           </ul>
         </div>
       )}
-    </div>
+    </>
   );
 }
 

@@ -353,7 +353,8 @@ Remove-Item Env:DATABASE_URL
   It is locked now until the answer is there. Two quick Undos on `/review` lost one, because the second started from an old list.
 - "Hold to reject" rejected on a short tap with two fingers: the second finger started a second timer, and only that one was stopped.
 - The audit event paired the wrong items when one was removed and another edited. Items of the same name are now paired first, then
-  those of the same quantity and price, then the rest in order.
+  those of the same quantity and price, then the rest in order. Two cases can still pair wrongly when another item is removed: a renamed item whose
+  quantity and price are on two items (dev-095), and an item renamed and repriced at once.
 - An item doubtful only because the sums fail said "readers differ" (dev-002, dev-005 and dev-007; no sample does). "Sum fails" now stands on the list
   as a whole and goes out with the last check; "readers differ" is only said where the verdict says so.
 - After an undo and a reload an edited item keeps its box while its name is the same. A renamed one still loses it: the saved copy does not say
@@ -374,3 +375,15 @@ Remove-Item Env:DATABASE_URL
   Two taps more than half a second apart count as two presses, so they still go through.
 - After a reject that was not saved the focus went to Approve, so "try again" with Enter approved. It goes back to "Hold to reject".
 - At 360 px the page jumped by 0.22 (layout shift) when the form of dev-021 came in. The loading state is as tall as a form now: 0.000.
+
+## 24 Dec 2026 - Slice 06 (#7): what the third review found
+
+- At 360x740 a double tap on Approve opened creativecommons.org: the page gets shorter, and the footer's licence link moved under the finger. The guard
+  stood only on the receipt's own section. It covers the whole window now.
+- A finger that stayed on "Hold to reject" for a second after the button was full pressed Undo when it let go, so the reject was taken back at once. The click
+  that ends a full hold is now dropped, however late it comes.
+- Seen in a browser, built site, light, touch events from a script (Chromium, not a hand on a phone), 360x740: Approve twice at 100, 200, 300 and 450 ms on dev-008 and
+  at 200 ms on the other three; Hold, Cancel, Undo, an item's x and the queue's Undo twice at 200 to 250 ms; holds of 1.4 to 3.5 s; a failed save, by touch and by keys.
+- Left as it is: the guard drops every press in that half second, so a very quick Enter, Enter on "Hold to reject" asks but does not reject, and a quick click on
+  another row's Undo is ignored. The next press works.
+- Layout shift while dev-021 and dev-028 load at 360x740: 0 (`PerformanceObserver` on `layout-shift`, two loads each).

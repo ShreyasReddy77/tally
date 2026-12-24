@@ -1,21 +1,15 @@
-import { type MouseEvent, useRef } from "react";
-
 const DOUBLE_TAP_MS = 500; // the longest a second tap comes after the first
 
 /**
- * Keeps the second tap of a double tap off a button that has just taken the place of the one that was pressed. Call
- * `buttonsMoved` whenever a press puts other buttons there, and give `dropSecondTap` to the part around them as `onClickCapture`.
+ * Keeps the second tap of a double tap off whatever has just taken the place of the button that was pressed. Call it whenever
+ * a press puts something else there. It covers the whole window: when the page gets shorter, a link of the footer can move in.
  */
-export function useSecondTapGuard() {
-  const movedAt = useRef(Number.NEGATIVE_INFINITY);
-  return {
-    buttonsMoved: () => {
-      movedAt.current = performance.now();
-    },
-    dropSecondTap: (event: MouseEvent) => {
-      if (event.timeStamp - movedAt.current > DOUBLE_TAP_MS) return;
-      event.preventDefault();
-      event.stopPropagation();
-    },
+export function buttonsMoved() {
+  // A new function each time: the browser would take the same one only once, and the first timer would end it for both.
+  const drop = (event: Event) => {
+    event.preventDefault();
+    event.stopPropagation();
   };
+  window.addEventListener("click", drop, { capture: true });
+  setTimeout(() => window.removeEventListener("click", drop, { capture: true }), DOUBLE_TAP_MS);
 }

@@ -123,7 +123,7 @@ that is not 32 hex characters counts as no cookie. #9 uses the same one for uplo
 - `receipt.py`: `Decision`, `AuditAction` (`Literal`s), `FieldBox` (field, item index or null, left, top, width, height as shares of the photo), `Change` (field, old, new),
   `AuditEvent`. The old `shortcut:` comment above `FIELD_NAMES` goes; the tuple stays as it is.
 - `review.py` (new, pure, no gateway): `doubtful_items(verdict)`: the items missing from a reading or without a price; if none stands out, all of them.
-  `changes(old, new)`: amounts one by one; items by what is gone and what is new, paired by name and then in order, so an edited item reads as old to new.
+  `changes(old, new)`: amounts one by one; items by what is gone and what is new, paired by name, then by quantity and price, then in order, so an edited item reads as old to new.
 - `boxes.py` (new): `find_boxes(photo, verdict) -> list[FieldBox]` hides the square canvas, the prompt and the answer's shape, and goes through `llm.ask`.
   It drops a box that is empty or outside the photo. `python -m tally.boxes` runs it for every sample in the review queue and saves the rows. A second run
   comes from the cache.

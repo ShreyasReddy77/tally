@@ -2,6 +2,7 @@
 
 import { type CSSProperties, useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
+import { buttonsMoved } from "@/lib/second-tap";
 
 const HOLD_MS = 1200;
 
@@ -13,12 +14,22 @@ type Props = { onReject: () => void; onAsk: (isAsking: boolean) => void; isAskin
  */
 export function HoldToReject({ onReject, onAsk, isAsking }: Props) {
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
-  const isFull = useRef(false); // the click that ends a full hold asks nothing
   const [isHeld, setIsHeld] = useState(false);
   const hold = useRef<HTMLButtonElement>(null);
   const confirm = useRef<HTMLButtonElement>(null);
 
   useEffect(() => () => clearTimeout(timer.current), []);
+
+  /** The finger is still down on a full button. The click that comes when it lets go must not press what stands there by then. */
+  function dropLastClick() {
+    const released = new AbortController();
+    const onRelease = () => {
+      released.abort();
+      buttonsMoved();
+    };
+    for (const end of ["pointerup", "pointercancel"])
+      window.addEventListener(end, onRelease, { capture: true, signal: released.signal });
+  }
 
   function letGo() {
     clearTimeout(timer.current);
@@ -62,11 +73,10 @@ export function HoldToReject({ onReject, onAsk, isAsking }: Props) {
       onPointerDown={(event) => {
         if (event.button !== 0) return;
         clearTimeout(timer.current); // a second finger: one timer runs, and letting go of either stops it
-        isFull.current = false;
         setIsHeld(true);
         timer.current = setTimeout(() => {
-          isFull.current = true;
           setIsHeld(false);
+          dropLastClick();
           onReject();
         }, HOLD_MS);
       }}
@@ -74,9 +84,7 @@ export function HoldToReject({ onReject, onAsk, isAsking }: Props) {
       onPointerLeave={letGo}
       onPointerCancel={letGo}
       onContextMenu={(event) => event.preventDefault()} // a long press on a phone
-      onClick={(event) => {
-        if (event.detail === 0 || !isFull.current) ask(true);
-      }}
+      onClick={() => ask(true)}
     >
       Hold to reject
       <span aria-hidden="true">Hold to reject</span>
