@@ -436,3 +436,16 @@ Remove-Item Env:DATABASE_URL
   read both events, newest first; the other (360x740) had an empty log then, approved dev-028, pressed the browser's Back, and read its one event without a reload.
   No page errors, no sideways scroll at 360 px. `/api/review/audit`: `private, no-store`, never a HIT in 4 requests.
 - Not checked: a real phone, a screen reader, Safari, Firefox. Live only in the dark theme; light was checked on the built site before the merge.
+
+## 24 Dec 2026 - Slice 08 (#9): uploads, the Python half
+
+- Trial before building (one real check with the live key, `learn/plans/slice-08.md`): dev-022 lying on its side, turned upright by us, 12.5 s and Rs 0.683. It went to
+  the review queue (score 0.75): Flash-Lite read two free extras as items, the vote sided with Haiku, and the fields equal the label.
+- A script broke 60,000 small JPEG, PNG and WebP files at random: Pillow raised eight kinds of error, `AttributeError` and `struct.error` among them. So any
+  error while decoding means "not a photo".
+- Did not work: turning a photo with `ImageOps.exif_transpose` alone. It writes the EXIF back, and fails on a tag with an unusual type, so a good photo
+  would be refused. Now the metadata is dropped before the photo is turned.
+- On a throwaway Postgres 16 (Docker), provider faked, 5 rounds: 25 images at once gave 20 read and 5 refused; the same image 25 times at once gave
+  1 reading, 2 calls and 1 place used.
+- Also there: a decision saved while the clean-up runs was deleted by it. The clean-up now locks the old reviews first, and the decision stays. SQLite cannot show this.
+- Not checked: Neon, Vercel's cron and time limit, a real phone.

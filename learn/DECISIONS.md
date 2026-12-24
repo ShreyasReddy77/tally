@@ -177,3 +177,15 @@ Short versions of portfolio decisions D65-D67 (`C:\My-Portfolio\DECISIONS.md` ha
   nothing deletes old rows until #9.
 - **Interview:** "The model that finds the boxes was sometimes one line off on tall photos. I did not buy a bigger model: I put the photo on a square
   canvas, and on my four samples every box then stood on its line."
+
+## T16 - Uploads: private rows apart from the samples, a cap that counts money, a nightly clean-up (#9, 24 Dec 2026)
+- **Chosen:** uploads have their own table, and every query for one asks for the visitor too, so an id alone opens nothing. One database transaction saves
+  the photo and takes one of the day's 20 places; a unique key (visitor and file hash) and the lock on the day's row settle quick taps and
+  simultaneous uploads. Every reading that starts counts, also a failed one, and is given back only when surely nothing was paid (refused, or never
+  connected). The frozen receipt check reads uploads unchanged: `llm.for_a_visitor` tells the gateway through a context variable to
+  write no cache file, send no trace, and stop after 100 seconds. Vercel's cron job calls the clean-up every night.
+- **Given up:** uploads in the samples' table (one forgotten filter would show a private photo, and samples are cached for everybody);
+  sharing a reading between two visitors who send the same photo (cheaper, but the quick answer would tell that somebody else sent it); cleaning up only when somebody
+  uploads (in a quiet week nothing would be deleted). Cost: one visitor can use the whole day's cap, and a provider that fails after it was paid costs the site a place.
+- **Interview:** "Two taps at the same moment must not pay twice, and 25 uploads at once must not pass a cap of 20. I let the database decide both in one
+  transaction, and tried it on a real Postgres, because SQLite lets only one writer in and would hide a mistake."

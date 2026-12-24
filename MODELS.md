@@ -15,6 +15,8 @@ paces calls, logs tokens, cost and latency, and refuses any model not in this ta
   `calls.jsonl` in the artifact of Actions run 51052961767). So Rs 42.26 per 100 receipts, about two thirds of it votes.
 - Image boxes: one Flash-Lite call for each receipt in the review queue. The 4 sample receipts: Rs 0.375 in all, Rs 0.06 to 0.13
   a call, 1.6 to 2.6 s (the last 4 lines of `calls.jsonl` after `uv run --env-file .env python -m tally.boxes`, 23 Dec 2026).
+- Upload (#9), one real check with the live key, 24 Dec 2026: Rs 0.683 and 12.5 s in all. Flash-Lite Rs 0.097, 1.6 s; Haiku Rs 0.025, 1.7 s; the vote
+  Rs 0.560, 9.1 s (`learn/plans/slice-08.md`, "Trial results"). All 20 a day at the dev run's average is Rs 8.45 a day.
 - Limits: 60 requests a minute (`/v1/credits`); a message over 5 MiB is refused (its 400 error), so images go as JPEG.
   It holds the price of the longest possible answer while a call runs, so `max_tokens` is capped.
 - aicredits keeps request content for 7 days; the upload page says so.

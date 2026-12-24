@@ -79,6 +79,10 @@ a cookie for 7 days after your last save.
 `/review/audit` is your audit log: everything you approved, rejected or undid, newest first, with the old and new value of each field you
 changed. The old value is always what Tally read.
 
+Uploads go to the API as the body of `POST /api/uploads`: a JPEG, PNG or WebP up to 2 MB, at most 20 a day. This calls the real models and
+costs money (Rs 0.68 in the one trial), so the API then needs `AICREDITS_API_KEY`. In the same window, instead of the last command above:
+`uv run --env-file .env uvicorn tally.api:app --port 8000`.
+
 The API's own answers are at http://127.0.0.1:8000/api/samples,
 `/api/samples/dev-021` and `/api/reports`.
 Receipt photos: [CORD v2](https://huggingface.co/datasets/naver-clova-ix/cord-v2),

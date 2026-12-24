@@ -7,6 +7,7 @@ Slice 04 (#5) adds the sample receipts: seeded by hand from a saved run, served 
 and shown by a Next.js site. Slice 05 (#6) adds the saved report: the command that prints it also puts it in the database.
 Slice 06 (#7) adds the review: each visitor's own copy of the queue, its audit events, and the image boxes, found by hand once.
 Slice 07 (#8) adds the audit log: one more route, which reads those events, and its page.
+Slice 08 (#9) adds uploads: the one route that calls a model, two tables of its own, and a clean-up every night.
 
 ```mermaid
 flowchart LR
@@ -37,6 +38,12 @@ flowchart LR
     RU -->|"while editing"| REV
     REV <-->|"cookie tally_visitor"| DESK["web/ (Next.js)<br/>/review the visitor's queue,<br/>/review/{id} photo with boxes, their copy, approve or reject,<br/>/review/audit what they decided"]
     API -->|"photo"| DESK
+    VISITOR["a visitor's photo"] -->|"POST /api/uploads, never cached"| UP["upload.read_upload<br/>upright JPEG, claim one of today's 20"]
+    UP -->|"uploads, upload_days"| DB
+    UP -->|"llm.for_a_visitor:<br/>no cache file, no trace, 100 s"| C
+    DB -->|"GET /api/uploads, /{id}, /{id}/image<br/>only their own"| VISITOR
+    DB -->|"their uploads"| REV
+    CRON["Vercel cron, every night<br/>GET /api/cleanup"] -->|"deletes what is older than 7 days"| DB
     API --> WEB["web/ (Next.js)<br/>/ the result and the samples, /method how it was measured,<br/>/receipt/{id} the saved reading, played back"]
 ```
 
