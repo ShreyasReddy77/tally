@@ -411,7 +411,7 @@ Remove-Item Env:DATABASE_URL
 ## 24 Dec 2026 - Slice 07 (#8): what the first review found
 
 - Stale log: open it, type a receipt's address, approve, press the browser's Back. The browser put the old page back and "Nothing decided yet" stood there.
-  `/review` had the same since #7. Both lists ask again now when that happens (seen on the log; the queue uses the same code). A receipt's form does not: it would lose what was typed. A second tab still
+  `/review` had the same since #7. Both lists ask again now when that happens (seen on both). A receipt's form does not: it would lose what was typed. A second tab still
   shows the old list until a reload.
 - An item with no quantity called "2 KOPI" and two of "KOPI" were written the same. A quantity has a "×" now: "2 × KOPI".
 - "With your edits kept" stood on every undo, also where nothing was edited. It says "as you left it" now.
@@ -421,3 +421,10 @@ Remove-Item Env:DATABASE_URL
 - Not a bug: `agent-browser fill` with an empty text does not count as an edit. Clearing the discount with real keys (Delete, Backspace, cut) is saved.
 - He tried the page on his laptop and could not find the log: its only way in was a small link in a line of text on `/review`. Now "Audit log" stands in the header from
   768 px up, and `/review` has a button "Open your audit log" at every width. The local copy he saw also had no saved report, so home and `/method` had no figures.
+
+## 24 Dec 2026 - Slice 07 (#8): what the second review found
+
+- Nothing that blocks. Seen in Chromium: Back brought both lists out of the browser's memory (`pageshow.persisted` true) and both showed the new decision without a
+  reload. The header fits at 1280, 1024, 768, 767 and 360 px, light and dark.
+- Left as it is: on windows taller than a laptop's the footer still moves a little when the log is slow (0.035 at 820x1180, 13 events, API slowed to 1.5 s,
+  `PerformanceObserver` on `layout-shift`). A name changed only by a space at its end is logged, but looks the same before and after.

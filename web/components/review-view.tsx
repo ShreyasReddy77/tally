@@ -18,7 +18,7 @@ import {
 } from "@/lib/api";
 import { focusPart } from "@/lib/focus";
 import { money } from "@/lib/reading";
-import { DECISION_LABELS, draftOf, fieldsOf, knownDoubts, nextWaiting, notesOf } from "@/lib/review";
+import { ACTION_ICONS, DECISION_LABELS, draftOf, fieldsOf, knownDoubts, nextWaiting, notesOf } from "@/lib/review";
 import { buttonsMoved } from "@/lib/second-tap";
 import { HoldToReject } from "./hold-to-reject";
 import { Icon } from "./icon";
@@ -240,7 +240,7 @@ function Decided({ decision, total }: { decision: Decision; total: number | null
   return (
     <div role="status" className="paper review-paper appear px-5 pt-9 pb-8 text-center" data-cut="true">
       <span className="decision-sign mx-auto mb-4" data-decision={decision}>
-        <Icon name={decision === "approve" ? "check" : "close"} />
+        <Icon name={ACTION_ICONS[decision]} />
       </span>
       <h2 className="font-display text-title">{DECISION_LABELS[decision]}</h2>
       <p className="mt-1 font-mono text-mono">Total {money(total)}</p>

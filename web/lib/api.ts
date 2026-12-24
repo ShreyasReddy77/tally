@@ -193,7 +193,7 @@ export function useSumCheck(fields: ReceiptFields | null, known: Doubts | null):
   return { doubts: answer.doubts, state, retry: () => setFailed(null) };
 }
 
-/** Load `path`; `retry` asks again after an error. */
+/** Load `path`; `retry` asks again. */
 function useAnswer<T>(path: string, load: (path: string, signal: AbortSignal) => Promise<Answer<T>>): Loaded<T> {
   const [answer, setAnswer] = useState<Answer<T>>({ state: "loading" });
   const [attempt, setAttempt] = useState(0);

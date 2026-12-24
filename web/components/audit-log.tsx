@@ -27,7 +27,7 @@ export function AuditLog() {
       title="Audit log"
       intro="Every decision you made on a receipt, newest first. The old value is always what Tally read. Only you see this log."
     >
-      {/* In every state the footer starts below the screen, so it does not jump when the log comes. */}
+      {/* Keeps the footer below a laptop's or phone's screen in every state, so it does not jump when the log comes. */}
       <div className="mt-10 min-h-[70svh]">
         {answer.state === "loading" ? (
           <LoadingRows title="Loading the log" />

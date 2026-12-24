@@ -87,9 +87,8 @@ colour, no new motion: the heading comes in as on `/review`, the rows with the e
 | No changes: approve, reject | "Nothing changed" | | |
 | No changes: undo | "Back in the queue, as you left it" | | |
 
-**The way in** (changed after he could not find it, 24 Dec): "Audit log" in the header from 768 px up, and a button on `/review`. First plan:
-**The way in:** `/review` says under its intro, in every state: "What you decide is kept in your audit log", with the link. Not in the header: at
-360 px it has no room for a fifth link. On `/review/audit` the header already shows "Review queue" as the way back.
+**The way in:** "Audit log" in the header from 768 px up (a phone has no room for it), and a button "Open your audit log" on `/review` at every width.
+The first plan had only a link in a line of text on `/review`; he could not find it (24 Dec). On `/review/audit` the header shows "Review queue" as the way back.
 
 **Files:**
 
@@ -100,9 +99,9 @@ colour, no new motion: the heading comes in as on `/review`, the rows with the e
 | `web/lib/api.ts` | Types `AuditAction`, `Change` (item or amount, told apart by `field`), `AuditEvent`; `useAuditLog` |
 | `web/lib/review.ts`, `review.test.ts` | `ACTION_LABELS` (`DECISION_LABELS` plus undo), `changeWords`, `showTime`, with their tests |
 | `web/components/review-list.tsx` (new) | The page frame (light, heading, intro) and the loading rows, moved out of `review-queue.tsx`, so both pages share them |
-| `web/components/review-queue.tsx` | Uses them; the link |
+| `web/components/review-queue.tsx` | Uses them; the button |
 | `web/components/audit-log.tsx`, `web/app/review/audit/page.tsx` (new) | The page and its title |
-| `web/components/site-header.tsx` | Only the comment on `isReview`, which says "only the address of a receipt" |
+| `web/components/site-header.tsx` | The link from 768 px up, and the comment on `isReview` |
 | `web/app/globals.css` | One utility for a change line, if Tailwind's own classes are not enough |
 
 **Docs:** README (the log, after `/review`), `GLOSSARY.md` (new term **Audit log**: one visitor's audit events, newest first), `ARCHITECTURE.md` (the

@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { Icon } from "./icon";
 import { isReceipt, keepPlace, type Landing, useStage } from "./stage";
 
-/** The mark in the middle, the way back, and on the right the review queue and the method. From a receipt, home comes under the falling wave. */
+/** The mark in the middle, the way back, and on the right the review queue, the audit log and the method. From a receipt, home comes under the falling wave. */
 export function SiteHeader() {
   const stage = useStage();
   const pathname = usePathname();
