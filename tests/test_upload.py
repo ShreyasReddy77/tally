@@ -1,9 +1,15 @@
+import hashlib
 import json
 import struct
+import threading
 import zlib
+from collections.abc import Callable
+from concurrent.futures import ThreadPoolExecutor
+from datetime import UTC, datetime, timedelta, tzinfo
 from io import BytesIO
+from pathlib import Path
 from types import SimpleNamespace
-from typing import Any
+from typing import Any, Self
 
 import httpx
 import pytest
@@ -11,12 +17,13 @@ from conftest import FakeLangfuse, FakeProvider, png
 from fastapi import HTTPException
 from PIL import ExifTags, Image
 
-from tally import llm
+from tally import llm, storage
 from tally.check import check_receipt
 from tally.reader import FLASH_LITE_READER, GEMINI_VOTER, HAIKU_READER
-from tally.upload import as_photo
+from tally.upload import as_photo, read_upload
 
 PHOTO = png(40, 60)
+VISITOR, OTHER = "a" * 32, "b" * 32
 
 
 def fields(total: int = 23_000) -> str:
@@ -30,6 +37,37 @@ def fields(total: int = 23_000) -> str:
 def readers(provider: FakeProvider) -> None:
     """The readers differ and the vote sides with the second, so a receipt takes three calls and waits in the queue."""
     provider.answers = {FLASH_LITE_READER: fields(25_000), HAIKU_READER: fields(), GEMINI_VOTER: fields()}
+
+
+@pytest.fixture(autouse=True)
+def database(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    monkeypatch.setenv("DATABASE_URL", f"sqlite:///{(tmp_path / 'tally.db').as_posix()}")
+    storage.uploads_left()  # makes the tables, as on the live site: a test's threads would race to make them
+
+
+@pytest.fixture
+def set_clock(monkeypatch: pytest.MonkeyPatch) -> Callable[[datetime], None]:
+    """Stops the database's clock at a moment."""
+
+    def stop_at(moment: datetime) -> None:
+        class StoppedClock(datetime):
+            @classmethod
+            def now(cls, tz: tzinfo | None = None) -> Self:
+                return cls.fromisoformat(moment.isoformat())
+
+        monkeypatch.setattr(storage, "datetime", StoppedClock)
+
+    return stop_at
+
+
+def left() -> int:
+    return storage.uploads_left().left_today
+
+
+def refusal_of(visitor: str, file: bytes) -> tuple[int, str]:
+    with pytest.raises(HTTPException) as refused:
+        read_upload(visitor, file)
+    return refused.value.status_code, refused.value.detail
 
 
 def nothing() -> None:
@@ -146,3 +184,146 @@ def test_a_large_photo_is_kept_at_2000_pixels() -> None:
         assert kept.size == (667, 2000)
     with Image.open(BytesIO(as_photo(png(1500, 2000)))) as kept:
         assert kept.size == (1500, 2000)
+
+
+NOON = datetime(2026, 12, 24, 12, tzinfo=UTC)
+NO_ANSWER = (
+    503,
+    "The AI readers did not answer. Tally kept nothing of your photo. Try again later, or open a sample receipt.",
+)
+
+
+def test_the_same_image_again_gives_the_same_receipt(provider: FakeProvider) -> None:
+    provider.answers[FLASH_LITE_READER] = fields()  # the readers agree: two calls
+
+    first, again = read_upload(VISITOR, PHOTO), read_upload(VISITOR, PHOTO)
+
+    assert first.verdict is not None
+    assert again == first
+    assert storage.list_uploads(VISITOR) == [first]
+    assert (first.calls, len(provider.calls), left()) == (2, 2, 19)
+
+
+def test_a_second_tap_while_the_first_is_read_spends_nothing(provider: FakeProvider) -> None:
+    asked, answer = threading.Event(), threading.Event()
+
+    def hold() -> None:
+        asked.set()
+        assert answer.wait(30)
+
+    provider.meanwhile = hold
+    with ThreadPoolExecutor(1) as browser:
+        first = browser.submit(read_upload, VISITOR, PHOTO)
+        try:
+            assert asked.wait(30)
+            second = read_upload(VISITOR, PHOTO)
+        finally:
+            answer.set()
+
+    assert (second.verdict, second.calls) == (None, 1)
+    assert first.result().receipt_id == second.receipt_id
+    assert (len(provider.calls), left()) == (3, 19)
+
+
+def test_of_many_taps_at_the_same_moment_one_is_read(provider: FakeProvider) -> None:
+    with ThreadPoolExecutor(8) as taps:
+        uploads = list(taps.map(lambda _: read_upload(VISITOR, PHOTO), range(8)))
+
+    assert len({upload.receipt_id for upload in uploads}) == 1
+    assert (len(provider.calls), left()) == (3, 19)
+
+
+def test_the_same_image_from_another_visitor_is_read_anew(provider: FakeProvider) -> None:
+    first, second = read_upload(VISITOR, PHOTO), read_upload(OTHER, PHOTO)
+
+    assert first.receipt_id != second.receipt_id
+    assert (second.calls, len(provider.calls), left()) == (3, 6, 18)
+
+
+def test_the_21st_upload_of_the_day_is_refused(provider: FakeProvider, set_clock: Callable[[datetime], None]) -> None:
+    set_clock(NOON.replace(hour=23, minute=59))
+    first, *_ = [read_upload(VISITOR, png(width, 9)) for width in range(1, 21)]
+    calls = len(provider.calls)
+
+    with pytest.raises(HTTPException) as refused:
+        read_upload(OTHER, PHOTO)
+
+    assert (refused.value.status_code, refused.value.detail) == (429, "All 20 uploads of today are used.")
+    assert refused.value.headers == {"Retry-After": "Fri, 25 Dec 2026 00:00:00 GMT"}
+    assert (len(provider.calls), storage.list_uploads(OTHER), left()) == (calls, [], 0)
+    assert read_upload(VISITOR, png(1, 9)) == first  # sent before, so it is still answered
+
+    set_clock(NOON + timedelta(hours=12))
+    assert read_upload(OTHER, PHOTO).verdict is not None
+    assert left() == 19
+
+
+def test_simultaneous_uploads_never_pass_the_cap(provider: FakeProvider) -> None:
+    def outcome(width: int) -> int:
+        try:
+            read_upload(f"{width:032x}", png(width, 9))
+        except HTTPException as refused:
+            return refused.status_code
+        return 200
+
+    with ThreadPoolExecutor(25) as visitors:
+        outcomes = sorted(visitors.map(outcome, range(1, 26)))
+
+    assert outcomes == [200] * 20 + [429] * 5
+    assert (len(provider.calls), left()) == (60, 0)
+
+
+@pytest.mark.parametrize("trouble", ["no credit", "busy", "not reached"])
+def test_when_the_readers_do_not_answer_nothing_is_kept(provider: FakeProvider, trouble: str) -> None:
+    if trouble == "no credit":
+        provider.credit = threading.Semaphore(0)
+    elif trouble == "busy":
+        provider.busy_answers = 2
+    else:
+        provider.lost_calls = [httpx.ConnectError("no route")]
+
+    assert refusal_of(VISITOR, PHOTO) == NO_ANSWER
+
+    assert (storage.list_uploads(VISITOR), left()) == ([], 20)
+    provider.credit = threading.Semaphore(100)
+    assert read_upload(VISITOR, PHOTO).verdict is not None  # the same photo can be sent again
+
+
+@pytest.mark.parametrize("trouble", ["reader 2 refused", "timeout", "connection lost", "gateway timeout"])
+def test_a_reading_that_was_partly_paid_counts(provider: FakeProvider, trouble: str) -> None:
+    if trouble == "reader 2 refused":
+        provider.credit = threading.Semaphore(1)
+    elif trouble == "gateway timeout":
+        provider.busy_answers, provider.busy_status = 1, 504
+    else:
+        provider.lost_calls = [{"timeout": httpx.ReadTimeout, "connection lost": httpx.ReadError}[trouble]("gone")]
+
+    assert refusal_of(VISITOR, PHOTO) == NO_ANSWER
+
+    assert (storage.list_uploads(VISITOR), left()) == ([], 19)
+
+
+def test_a_missing_key_keeps_nothing_and_spends_nothing(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("AICREDITS_API_KEY")
+
+    with pytest.raises(RuntimeError, match="AICREDITS_API_KEY is not set"):
+        read_upload(VISITOR, PHOTO)
+
+    assert (storage.list_uploads(VISITOR), left()) == ([], 20)
+
+
+def test_a_dead_reading_can_be_sent_again(set_clock: Callable[[datetime], None]) -> None:
+    content_hash = hashlib.sha256(PHOTO).hexdigest()
+    set_clock(NOON)
+    dead = storage.claim_upload(VISITOR, content_hash, b"photo")  # and the function is killed here
+    assert dead is not None
+    set_clock(NOON + timedelta(minutes=4, seconds=59))
+    assert [upload.receipt_id for upload in storage.list_uploads(VISITOR)] == [dead]
+
+    set_clock(NOON + timedelta(minutes=5))
+
+    assert storage.list_uploads(VISITOR) == []
+    assert storage.load_upload_image(VISITOR, dead) is None
+    again = read_upload(VISITOR, PHOTO)
+    assert again.receipt_id != dead
+    assert (storage.list_uploads(VISITOR), left()) == ([again], 18)  # the dead one may have been paid

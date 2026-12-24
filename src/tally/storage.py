@@ -1,7 +1,9 @@
 """Hides the database: Neon in production, a SQLite file on the laptop and in tests. `DATABASE_URL` says which."""
 
 import os
-from datetime import UTC, datetime
+import secrets
+from contextlib import suppress
+from datetime import UTC, datetime, time, timedelta
 from functools import cache
 
 from pydantic import BaseModel
@@ -18,6 +20,7 @@ from sqlalchemy import (
     NullPool,
     String,
     Table,
+    UniqueConstraint,
     create_engine,
     delete,
     insert,
@@ -40,6 +43,10 @@ from tally.receipt import (
 )
 
 URL_ENV = "DATABASE_URL"  # name of the .env variable holding the database's address
+UPLOADS_A_DAY = 20  # for the whole site, by UTC date
+KEPT_FOR = timedelta(days=7)
+# Vercel stops a function after 300 seconds, so a reading without a verdict by then was killed half way.
+READING_ENDS_WITHIN = timedelta(minutes=5)
 
 _metadata = MetaData()
 _receipts = Table(
@@ -86,6 +93,25 @@ _audit_events = Table(
     Column("changes", JSON, nullable=False),
     Column("at", String, nullable=False),  # ISO text: SQLite would forget the time zone
 )
+# Apart from the samples, which are public and cached: one forgotten filter there would show a private photo.
+_uploads = Table(
+    "uploads",
+    _metadata,
+    Column("id", String, primary_key=True),
+    Column("visitor", String, nullable=False),
+    Column("content_hash", String, nullable=False),  # SHA-256 of the file as it was sent
+    Column("image", LargeBinary, nullable=False),  # JPEG
+    Column("verdict", JSON(none_as_null=True)),  # null while it is read
+    Column("calls", Integer, nullable=False),  # model calls started
+    Column("at", String, nullable=False),  # ISO text, UTC
+    UniqueConstraint("visitor", "content_hash"),
+)
+_upload_days = Table(
+    "upload_days",
+    _metadata,
+    Column("day", String, primary_key=True),  # UTC date
+    Column("used", Integer, nullable=False),
+)
 
 
 class Sample(BaseModel):
@@ -111,6 +137,26 @@ class Review(BaseModel):
     receipt_id: str
     fields: ReceiptFields
     decision: Decision | None  # None after an undo
+
+
+class Upload(BaseModel):
+    """One visitor's own receipt, without its photo."""
+
+    receipt_id: str
+    at: datetime  # UTC
+    calls: int  # model calls started
+    verdict: Verdict | None  # None while it is read
+
+
+class UploadsLeft(BaseModel):
+    """What is left of the daily cap."""
+
+    left_today: int
+    opens_at: datetime  # the next UTC midnight, when the count starts again
+
+
+class DailyCapReachedError(Exception):
+    """All uploads of today are used."""
 
 
 def save_sample(sample: Sample, image: bytes) -> None:
@@ -199,6 +245,89 @@ def list_audit_events(visitor: str) -> list[AuditEvent]:
         return [AuditEvent(**row) for row in connection.execute(query).mappings()]
 
 
+def claim_upload(visitor: str, content_hash: str, image: bytes) -> str | None:
+    """Save the photo as being read and take one of today's uploads, both or neither. Gives the new receipt id.
+
+    None, and nothing spent, when this visitor sent the same file before, also at this very moment. Raises
+    DailyCapReachedError. The database settles both races: the unique key, and the row lock of the day's count.
+    """
+    now = datetime.now(UTC)
+    day = now.date().isoformat()
+    with suppress(IntegrityError), _engine().begin() as connection:  # the day's row is there already
+        connection.execute(insert(_upload_days).values(day=day, used=0))
+    receipt_id = f"up-{secrets.token_hex(6)}"
+    same = (_uploads.c.visitor == visitor) & (_uploads.c.content_hash == content_hash)
+    try:
+        with _engine().begin() as connection:
+            _delete_uploads(connection, same & ~_is_live(now))
+            connection.execute(
+                insert(_uploads).values(
+                    id=receipt_id, visitor=visitor, content_hash=content_hash, image=image, calls=0, at=now.isoformat()
+                )
+            )
+            free = (_upload_days.c.day == day) & (_upload_days.c.used < UPLOADS_A_DAY)
+            if not connection.execute(update(_upload_days).where(free).values(used=_upload_days.c.used + 1)).rowcount:
+                raise DailyCapReachedError
+    except IntegrityError:
+        return None
+    return receipt_id
+
+
+def count_call(receipt_id: str) -> None:
+    """One more model call has started for this upload."""
+    with _engine().begin() as connection:
+        connection.execute(update(_uploads).where(_uploads.c.id == receipt_id).values(calls=_uploads.c.calls + 1))
+
+
+def finish_upload(receipt_id: str, verdict: Verdict) -> None:
+    with _engine().begin() as connection:
+        connection.execute(
+            update(_uploads).where(_uploads.c.id == receipt_id).values(verdict=verdict.model_dump(mode="json"))
+        )
+
+
+def drop_upload(receipt_id: str, *, give_back: bool) -> None:
+    """Remove an upload whose reading failed. `give_back` returns its place in the cap of the day it was claimed."""
+    this = _uploads.c.id == receipt_id
+    with _engine().begin() as connection:
+        claimed_at = connection.execute(select(_uploads.c.at).where(this)).scalar_one()
+        connection.execute(delete(_uploads).where(this))
+        if give_back:
+            day = datetime.fromisoformat(claimed_at).date().isoformat()
+            used = _upload_days.c.used - 1
+            connection.execute(update(_upload_days).where(_upload_days.c.day == day).values(used=used))
+
+
+def list_uploads(visitor: str) -> list[Upload]:
+    """The visitor's uploads, newest first, the ones still being read too."""
+    return _load_uploads(_uploads.c.visitor == visitor)
+
+
+def load_upload(visitor: str, receipt_id: str) -> Upload | None:
+    """The upload, only for the visitor who sent it."""
+    return next(iter(_load_uploads((_uploads.c.visitor == visitor) & (_uploads.c.id == receipt_id))), None)
+
+
+def find_upload(visitor: str, content_hash: str) -> Upload | None:
+    """What this visitor's same file became when they sent it before."""
+    return next(iter(_load_uploads((_uploads.c.visitor == visitor) & (_uploads.c.content_hash == content_hash))), None)
+
+
+def load_upload_image(visitor: str, receipt_id: str) -> bytes | None:
+    """The upload's photo, a JPEG, only for the visitor who sent it."""
+    mine = (_uploads.c.visitor == visitor) & (_uploads.c.id == receipt_id) & _is_live(datetime.now(UTC))
+    with _engine().connect() as connection:
+        return connection.execute(select(_uploads.c.image).where(mine)).scalar()
+
+
+def uploads_left() -> UploadsLeft:
+    today = datetime.now(UTC).date()
+    with _engine().connect() as connection:
+        used = connection.execute(select(_upload_days.c.used).where(_upload_days.c.day == today.isoformat())).scalar()
+    opens_at = datetime.combine(today + timedelta(days=1), time(), UTC)
+    return UploadsLeft(left_today=UPLOADS_A_DAY - (used or 0), opens_at=opens_at)
+
+
 def save_report(report: SavedReport) -> None:
     """Save the report, replacing only the one of the same split."""
     with _engine().begin() as connection:
@@ -222,6 +351,30 @@ def database_url() -> str:
     return url
 
 
+def _is_live(now: datetime) -> ColumnElement[bool]:
+    """Not past its 7 days, and read or still being read. Any other upload counts as gone before it is deleted."""
+    being_read = _uploads.c.at > (now - READING_ENDS_WITHIN).isoformat()
+    return (_uploads.c.at > (now - KEPT_FOR).isoformat()) & (_uploads.c.verdict.is_not(None) | being_read)
+
+
+def _load_uploads(which: ColumnElement[bool]) -> list[Upload]:
+    query = (
+        select(_uploads.c.id.label("receipt_id"), _uploads.c.at, _uploads.c.calls, _uploads.c.verdict)
+        .where(which & _is_live(datetime.now(UTC)))
+        .order_by(_uploads.c.at.desc())
+    )
+    with _engine().connect() as connection:
+        return [Upload(**row) for row in connection.execute(query).mappings()]
+
+
+def _delete_uploads(connection: Connection, which: ColumnElement[bool]) -> None:
+    """Delete these uploads with their reviews and audit events, which hold the same amounts."""
+    ids = select(_uploads.c.id).where(which)
+    connection.execute(delete(_audit_events).where(_audit_events.c.receipt_id.in_(ids)))
+    connection.execute(delete(_reviews).where(_reviews.c.receipt_id.in_(ids)))
+    connection.execute(delete(_uploads).where(which))
+
+
 def _one_review(visitor: str, receipt_id: str) -> ColumnElement[bool]:
     return (_reviews.c.visitor == visitor) & (_reviews.c.receipt_id == receipt_id)
 
@@ -241,7 +394,8 @@ def _engine() -> Engine:
 def _open(url: str) -> Engine:
     """One engine per address, its missing tables created, so a database nobody seeded is empty and not an error."""
     # No pool of our own: Neon pools already, and Windows can't delete a SQLite file that a pool holds open.
-    engine = create_engine(url, poolclass=NullPool)
-    # shortcut: tables are only created, never changed, until #9 changes one and brings the first migration
+    # Hidden parameters: an error would print the values of its statement, a receipt's fields and photo among them.
+    engine = create_engine(url, poolclass=NullPool, hide_parameters=True)
+    # shortcut: tables are only created, never changed, until a ticket changes one and brings the first migration
     _metadata.create_all(engine)
     return engine
