@@ -1,6 +1,7 @@
 import base64
 import json
 import sys
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from io import BytesIO
 from pathlib import Path
@@ -46,9 +47,12 @@ class FakeProvider:
     prompts: list[str] = field(default_factory=list)  # the text sent with each call, in order
     images: list[bytes] = field(default_factory=list)  # the image sent with each call, in order
     no_content: bool = False  # answers with a message that has no `content` key at all
-    busy_answers: int = 0  # how many calls answer 503 "busy" before the provider answers normally
+    busy_answers: int = 0  # how many calls answer `busy_status` before the provider answers normally
+    busy_status: int = 503
     lost_calls: list[httpx.TransportError] = field(default_factory=list)  # raised one per call before it answers
     credit: Semaphore = field(default_factory=lambda: Semaphore(100))  # calls the credit still pays for, then 402
+    timeouts: list[float] = field(default_factory=list)  # how long each call may wait for its answer
+    meanwhile: Callable[[], object] = lambda: None  # runs while a call is out, before it is answered
     answered: list[tuple[str, bytes]] = field(default_factory=list)  # (model, image) of each call answered and paid
 
 
@@ -65,11 +69,13 @@ def provider(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> FakeProvider:
         fake.prompts.append(prompt["text"])
         image = base64.b64decode(photo["image_url"]["url"].partition(",")[2])
         fake.images.append(image)
+        fake.timeouts.append(request.extensions["timeout"]["read"])
+        fake.meanwhile()
         if fake.lost_calls:
             raise fake.lost_calls.pop()
         if fake.busy_answers:
             fake.busy_answers -= 1
-            return httpx.Response(503, json={"error": {"message": "high demand"}})
+            return httpx.Response(fake.busy_status, json={"error": {"message": "high demand"}})
         if not fake.credit.acquire(blocking=False):
             return httpx.Response(402, json={"error": {"message": "insufficient balance"}})
         fake.answered.append((model, image))
@@ -94,6 +100,7 @@ def provider(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> FakeProvider:
     monkeypatch.setattr(llm, "CACHE_DIR", tmp_path / "cache")
     monkeypatch.setattr(llm, "http", httpx.Client(transport=httpx.MockTransport(answer)))
     monkeypatch.setattr(llm, "RETRY_WAITS_SECONDS", (0, 0, 0))
+    monkeypatch.setattr(llm, "VISITOR_RETRY_WAIT_SECONDS", 0)
     monkeypatch.setattr(llm, "SECONDS_BETWEEN_CALLS", 0.0)
     monkeypatch.setattr(llm, "_next_call", 0.0)  # no pacing wait carried over from another test
     return fake
