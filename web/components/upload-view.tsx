@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { type RefObject, useEffect, useRef, useState } from "react";
+import { type Ref, type RefObject, useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { type Upload, useUploads } from "@/lib/api";
 import { focusPart } from "@/lib/focus";
@@ -21,6 +21,7 @@ import {
   refusalOf,
   UPLOADS_A_DAY,
 } from "@/lib/upload";
+import { Dots } from "./dots";
 import { Icon } from "./icon";
 import { NoticeCard, TryAgain } from "./notice";
 import { ReviewPage, RowsTitle } from "./review-list";
@@ -112,6 +113,7 @@ function DropBox({ answer }: DropBoxProps) {
   const [step, setStep] = useState<Step>(IDLE);
   const box = useRef<HTMLElement>(null);
   const photo = useRef<HTMLImageElement>(null);
+  const pill = useRef<HTMLParagraphElement>(null);
   const isHere = useRef(true);
   const isReading = step.name === "reading";
   const failure = step.name === "chosen" ? step.failure : null;
@@ -171,6 +173,11 @@ function DropBox({ answer }: DropBoxProps) {
       data-step={isDragging ? "dragging" : step.name}
       onKeyDown={(event) => event.key === "Escape" && step.name === "chosen" && cancel()}
     >
+      <Dots
+        mood={isClosed ? "asleep" : isReading ? "reading" : isDragging ? "lifted" : "idle"}
+        photo={photo}
+        pill={pill}
+      />
       {isClosed ? (
         <>
           <h2 className="font-display text-title">{CAP_REACHED}</h2>
@@ -196,7 +203,7 @@ function DropBox({ answer }: DropBoxProps) {
               {step.refusal}
             </p>
           )}
-          <label className="pill pill-solid drop-choose mt-6">
+          <label className={`pill pill-solid drop-choose mt-6 ${isDragging ? "invisible" : ""}`}>
             Choose a photo
             <input
               type="file"
@@ -209,12 +216,12 @@ function DropBox({ answer }: DropBoxProps) {
               }}
             />
           </label>
-          <p id="photo-rules" className="mt-4 text-ink-soft text-label">
-            JPEG, PNG or WebP, up to 2 MB
-          </p>
-          <p className="mt-1 text-ink-soft text-label">
-            {left} of {UPLOADS_A_DAY} uploads left today
-          </p>
+          <div className={`mt-4 grid gap-1 text-ink-soft text-label ${isDragging ? "invisible" : ""}`}>
+            <p id="photo-rules">JPEG, PNG or WebP, up to 2 MB</p>
+            <p>
+              {left} of {UPLOADS_A_DAY} uploads left today
+            </p>
+          </div>
         </>
       ) : (
         <>
@@ -266,21 +273,24 @@ function DropBox({ answer }: DropBoxProps) {
           )}
         </>
       )}
-      {/* Always there, so that a screen reader hears each step from the first one on. */}
-      <div role="status" className={isReading ? "drop-words justify-end" : "sr-only"}>
-        {isReading && <CountingPill calls={step.calls} />}
+      <div className={isReading ? "drop-words justify-end" : "sr-only"}>
+        {/* Always there, so that a screen reader hears each step from the first one on. */}
+        <div role="status">{isReading && <CountingPill ref={pill} calls={step.calls} />}</div>
+        {isReading && (
+          // It waits until the light has gone into the pill above it.
+          <p className="appear mt-4 text-balance text-ink-soft text-label [animation-delay:2300ms]">
+            Usually 5 to 15 seconds. A vote can take a minute.
+          </p>
+        )}
       </div>
-      {isReading && (
-        <p className="mt-4 text-balance text-ink-soft text-label">Usually 5 to 15 seconds. A vote can take a minute.</p>
-      )}
     </section>
   );
 }
 
-function CountingPill({ calls }: { calls: number }) {
+function CountingPill({ ref, calls }: { ref: Ref<HTMLParagraphElement>; calls: number }) {
   const [words, all] = pillWords(calls).split("/");
   return (
-    <p className="count-pill">
+    <p ref={ref} className="count-pill">
       <i aria-hidden="true" />
       <span key={calls}>
         {words}
@@ -314,8 +324,8 @@ function useDrop(box: RefObject<HTMLElement | null>, onDrop: (file: File | undef
       );
     listen("dragover", (event) => {
       setIsOver(true);
-      const left = box.current?.getBoundingClientRect().left ?? 0;
-      box.current?.style.setProperty("--at", `${event.clientX - left}px`);
+      const frame = box.current?.getBoundingClientRect();
+      if (frame) box.current?.style.setProperty("--at", `${event.clientX - frame.x}px ${event.clientY - frame.y}px`);
     });
     listen("dragleave", (event) => event.relatedTarget === null && setIsOver(false)); // out of the window
     listen("drop", (event) => {
