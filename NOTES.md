@@ -407,3 +407,15 @@ Remove-Item Env:DATABASE_URL
 - Seen in a browser, built site, local SQLite: approve with and without changes, reject by holding, undo, an item added, changed and removed, all by real presses. Two
   sessions, two logs. Loading (an API that never answers), empty, failed, and "Try again" by keyboard. No animation with reduced motion.
 - Long content, sent through the API and not typed: a 200-character name without spaces, 12-digit amounts, an event with 98 added items. No sideways scroll at 320, 360 and 1280 px.
+
+## 24 Dec 2026 - Slice 07 (#8): what the first review found
+
+- Stale log: open it, type a receipt's address, approve, press the browser's Back. The browser put the old page back and "Nothing decided yet" stood there.
+  `/review` had the same since #7. Both lists ask again now when that happens (seen on the log; the queue uses the same code). A receipt's form does not: it would lose what was typed. A second tab still
+  shows the old list until a reload.
+- An item with no quantity called "2 KOPI" and two of "KOPI" were written the same. A quantity has a "×" now: "2 × KOPI".
+- "With your edits kept" stood on every undo, also where nothing was edited. It says "as you left it" now.
+- The footer jumped out of sight when the log came in: layout shift 0.107 at 360x740 with 5 events. Did not work: keeping only the loading state a screen
+  tall, because then an empty log pulled the footer up (0.130). Now every state is that tall: 0.000 with 5 events and with none, at 1280x800 and 360x740
+  (`PerformanceObserver` on `layout-shift`, built site, one load each, light and dark).
+- Not a bug: `agent-browser fill` with an empty text does not count as an edit. Clearing the discount with real keys (Delete, Backspace, cut) is saved.

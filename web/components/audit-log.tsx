@@ -2,24 +2,22 @@
 
 import Link from "next/link";
 import { type AuditAction, type AuditEvent, type Change, useAuditLog } from "@/lib/api";
-import { ACTION_LABELS, changeWords, showTime } from "@/lib/review";
+import { ACTION_ICONS, ACTION_LABELS, changeWords, showTime } from "@/lib/review";
 import { Icon } from "./icon";
 import { NoticeCard, TryAgain } from "./notice";
 import { LoadingRows, ReviewPage, RowsTitle } from "./review-list";
 
-const ACTION_ICONS = { approve: "check", reject: "close", undo: "again" } as const;
-
-/** What an event without changes says. An undo never lists any: the edits stay on the receipt. */
+/** What an event without changes says. An undo never lists any. */
 const NO_CHANGES: Record<AuditAction, string> = {
   approve: "Nothing changed",
   reject: "Nothing changed",
-  undo: "Back in the queue, with your edits kept",
+  undo: "Back in the queue, as you left it",
 };
 
 /** The light of a doubtful field's stroke in the queue. */
 const LIT = "text-accent drop-shadow-[0_0_7px_var(--periwinkle)]";
 /** Under the word of the decision, on a phone under the whole row. */
-const UNDER = "grid gap-2 pt-1.5 pb-2.5 max-sm:col-span-full sm:col-start-2 sm:-col-end-1 sm:pl-[2.375rem]";
+const CHANGES_PLACE = "grid gap-2 pt-1.5 pb-2.5 max-sm:col-span-full sm:col-start-2 sm:-col-end-1 sm:pl-[2.375rem]";
 
 /** The visitor's audit log: every decision and undo, newest first. */
 export function AuditLog() {
@@ -29,7 +27,8 @@ export function AuditLog() {
       title="Audit log"
       intro="Every decision you made on a receipt, newest first. The old value is always what Tally read. Only you see this log."
     >
-      <div className="mt-10">
+      {/* In every state the footer starts below the screen, so it does not jump when the log comes. */}
+      <div className="mt-10 min-h-[70svh]">
         {answer.state === "loading" ? (
           <LoadingRows title="Loading the log" />
         ) : answer.state !== "ready" ? (
@@ -78,13 +77,13 @@ function Events({ events }: { events: AuditEvent[] }) {
               {showTime(at)}
             </time>
             {changes.length > 0 ? (
-              <ul className={UNDER}>
+              <ul className={CHANGES_PLACE}>
                 {changes.map((change, line) => (
                   <ChangeLine key={line} change={change} />
                 ))}
               </ul>
             ) : (
-              <p className={`${UNDER} text-ink-soft`}>{NO_CHANGES[action]}</p>
+              <p className={`${CHANGES_PLACE} text-ink-soft`}>{NO_CHANGES[action]}</p>
             )}
           </li>
         ))}
@@ -99,7 +98,7 @@ function ChangeLine({ change }: { change: Change }) {
     <li className="grid items-baseline sm:grid-cols-[7.5rem_minmax(0,1fr)]">
       <span className="text-label">{words.label}</span>
       <span className="wrap-anywhere font-mono text-mono">
-        <span className="sr-only">Tally read </span>
+        {change.old !== null && <span className="sr-only">Tally read </span>}
         <span className="mr-2 text-ink-soft">{words.old}</span>{" "}
         {/* One block: where the line is too short for both, the new value goes under the old one with its arrow. */}
         <span className="inline-block text-accent">

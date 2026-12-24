@@ -224,11 +224,11 @@ test("a change is written with its old and new value", () => {
     [{ field: "discount", old: 34363, new: null }, ["Discount", "Rp 34,363", "blank"]],
     [
       { field: "line_items", old: mika, new: { ...mika, quantity: 2 } },
-      ["Item", "1 MIKA KECIL, Rp 0", "2 MIKA KECIL, Rp 0"],
+      ["Item", "1 × MIKA KECIL, Rp 0", "2 × MIKA KECIL, Rp 0"],
     ],
-    [{ field: "line_items", old: null, new: kopi }, ["Item added", "none read", "1 KOPI, Rp 5,000"]],
+    [{ field: "line_items", old: null, new: kopi }, ["Item added", "none read", "1 × KOPI, Rp 5,000"]],
     [{ field: "line_items", old: amount, new: null }, ["Item removed", "AMOUNT, -Rp 7,800", "removed"]],
-    [{ field: "line_items", old: amount, new: kopi }, ["Item", "AMOUNT, -Rp 7,800", "1 KOPI, Rp 5,000"]],
+    [{ field: "line_items", old: amount, new: kopi }, ["Item", "AMOUNT, -Rp 7,800", "1 × KOPI, Rp 5,000"]],
     [{ field: "total", old: 32000, new: 25000 }, ["Total", "Rp 32,000", "Rp 25,000"]],
     [{ field: "tax", old: null, new: 0 }, ["Tax", "none read", "Rp 0"]],
     [
@@ -237,7 +237,11 @@ test("a change is written with its old and new value", () => {
     ],
     [
       { field: "line_items", old: null, new: { ...kopi, quantity: 1200 } },
-      ["Item added", "none read", "1,200 KOPI, Rp 5,000"],
+      ["Item added", "none read", "1,200 × KOPI, Rp 5,000"],
+    ],
+    [
+      { field: "line_items", old: { ...kopi, name: "2 KOPI", quantity: null }, new: { ...kopi, quantity: 2 } },
+      ["Item", "2 KOPI, Rp 5,000", "2 × KOPI, Rp 5,000"],
     ],
   ];
   for (const [change, words] of table) assert.deepEqual(written(change), words);

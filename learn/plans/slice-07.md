@@ -25,7 +25,7 @@ flowchart LR
    The event cannot tell this from a rewritten item, so the page shows old and new and never says "edited". `review.py` stays as it is.
 4. **Order** is by row id, newest first. Three events at exactly the same time (clock faked) still came back in the reverse of the order they were saved in.
 5. **Two visitors** each got only their own events. An unknown visitor got `[]`. Somebody who only looked has no cookie.
-6. **Size:** 500 events are 61 KB, read in 35 ms on the laptop (SQLite). The largest single event the API lets through is about 30 KB.
+6. **Size:** the log holds only one visitor's own events, and one event is short (see 1).
 
 ## Checks first (K2)
 
@@ -62,7 +62,7 @@ has an approve with changes, one without, a reject, an undo, and an item added, 
 visitor else []`. It stands above `/api/review/{receipt_id}`. Under `/api/review` the middleware already makes it `private, no-store`.
 `storage.py`, `review.py` and `receipt.py` do not change, so neither does the setup hash.
 
-**No limit on the list:** it holds one visitor's own clicks, and 500 events are 61 KB. Someone who scripts thousands of events only slows their own
+**No limit on the list:** it holds one visitor's own clicks. Someone who scripts thousands of events only slows their own
 page. Deleting old rows comes with #9.
 
 **Page** (`/review/audit`): the review queue's look, with its light at the top, its large heading and its rows on hairlines. No table, no new
@@ -80,12 +80,12 @@ colour, no new motion: the heading comes in as on `/review`, the rows with the e
 |---|---|---|---|
 | Amount changed | Total | Rp 32,000 | Rp 25,000 |
 | Amount cleared, or filled in | Discount, or Tax | Rp 34,363, or "none read" | "blank", or Rp 0 |
-| Item changed (renamed too) | Item | 1 MIKA KECIL, Rp 0 | 2 MIKA KECIL, Rp 0 |
-| Item added | Item added | "none read" | 1 KOPI, Rp 5,000 |
+| Item changed (renamed too) | Item | 1 × MIKA KECIL, Rp 0 | 2 × MIKA KECIL, Rp 0 |
+| Item added | Item added | "none read" | 1 × KOPI, Rp 5,000 |
 | Item removed | Item removed | AMOUNT, -Rp 7,800 | "removed" |
 | No name, or no price | | "no name", "no price" in their place | the same |
 | No changes: approve, reject | "Nothing changed" | | |
-| No changes: undo | "Back in the queue, with your edits kept" | | |
+| No changes: undo | "Back in the queue, as you left it" | | |
 
 **The way in:** `/review` says under its intro, in every state: "What you decide is kept in your audit log", with the link. Not in the header: at
 360 px it has no room for a fifth link. On `/review/audit` the header already shows "Review queue" as the way back.

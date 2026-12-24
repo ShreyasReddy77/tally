@@ -110,10 +110,10 @@ export const useSamples = (): Loaded<SampleReceipt[]> => useAnswer("/api/samples
 export const useReports = (): Loaded<SavedReport[]> => useAnswer("/api/reports", ask<SavedReport[]>);
 
 /** The visitor's review queue, the decided receipts included. */
-export const useReviewQueue = (): Loaded<ReviewSummary[]> => useAnswer("/api/review", ask<ReviewSummary[]>);
+export const useReviewQueue = (): Loaded<ReviewSummary[]> => useAnswerOnReturn("/api/review", ask<ReviewSummary[]>);
 
 /** Everything this visitor approved, rejected or undid, newest first. */
-export const useAuditLog = (): Loaded<AuditEvent[]> => useAnswer("/api/review/audit", ask<AuditEvent[]>);
+export const useAuditLog = (): Loaded<AuditEvent[]> => useAnswerOnReturn("/api/review/audit", ask<AuditEvent[]>);
 
 /** One receipt of the review queue. "missing" is the API's 404. */
 export const useReview = (receiptId: string): Loaded<ReviewReceipt> =>
@@ -210,6 +210,21 @@ function useAnswer<T>(path: string, load: (path: string, signal: AbortSignal) =>
   }, [path, load, attempt]);
 
   return { ...answer, retry: () => setAttempt((count) => count + 1) };
+}
+
+/**
+ * The same, asked again when the browser's Back brings the page back as it was left: the visitor may have decided something
+ * since. Not for a receipt: its form would lose what was typed.
+ */
+function useAnswerOnReturn<T>(...asked: Parameters<typeof useAnswer<T>>): Loaded<T> {
+  const answer = useAnswer(...asked);
+  const { retry } = answer;
+  useEffect(() => {
+    const onShow = (event: PageTransitionEvent) => event.persisted && retry();
+    window.addEventListener("pageshow", onShow);
+    return () => window.removeEventListener("pageshow", onShow);
+  }, [retry]);
+  return answer;
 }
 
 async function ask<T>(path: string, signal: AbortSignal): Promise<Answer<T>> {

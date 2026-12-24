@@ -5,7 +5,7 @@ import { useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { type ReviewSummary, undo, useReviewQueue } from "@/lib/api";
 import { money } from "@/lib/reading";
-import { DECISION_LABELS } from "@/lib/review";
+import { ACTION_ICONS, DECISION_LABELS } from "@/lib/review";
 import { buttonsMoved } from "@/lib/second-tap";
 import { Icon } from "./icon";
 import { NoticeCard, TryAgain } from "./notice";
@@ -112,7 +112,7 @@ function Rows({ queue }: { queue: ReviewSummary[] }) {
                   {receipt_id}
                 </Link>
                 <span className="flex items-center gap-2 max-sm:order-last">
-                  <Icon name={decision === "approve" ? "check" : "close"} />
+                  {decision && <Icon name={ACTION_ICONS[decision]} />}
                   {decision && DECISION_LABELS[decision]}
                 </span>
                 <span className="text-right font-display text-ink-soft text-title max-sm:col-span-2">
