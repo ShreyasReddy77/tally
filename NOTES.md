@@ -449,3 +449,15 @@ Remove-Item Env:DATABASE_URL
   1 reading, 2 calls and 1 place used.
 - Also there: a decision saved while the clean-up runs was deleted by it. The clean-up now locks the old reviews first, and the decision stays. SQLite cannot show this.
 - Not checked: Neon, Vercel's cron and time limit, a real phone.
+
+## 24 Dec 2026 - Slice 08 (#9): uploads, the web half
+
+- Built and seen against a faked provider (saved readings of dev-014 and dev-022, answers after about 2, 2 and 9 s), local SQLite, built site, Chromium. No model was called.
+- Did not work: `color-scheme: dark` on the upload box, to keep it dark in the light theme. The build turns `light-dark()` into variables that are worked out once, at
+  the root, so the box stayed light. It names the dark colours again itself.
+- Did not work: scrolling to the box as soon as a photo is chosen. The photo had no height yet, so the page stopped in the wrong place. It has a fixed height now.
+- Did not work: letting the hill of dots rise as high under the mouse as under a held photo. It ran behind the words. It stops below them now.
+- An upload's id is 15 characters, a sample's 7: it broke the columns of the queue and the list, and pushed the receipt page sideways at 360 px. The rows give it more room, and on
+  a phone the printer's header cuts it with "...".
+- Layout shift while `/upload` loads at 1280x800: 0.008 (`PerformanceObserver` on `layout-shift`, one load, empty list).
+- Not checked: real models through the page, Vercel (its time limit and its own limit on a body's size), a real phone, a screen reader, Safari, Firefox.

@@ -5,7 +5,11 @@ type PageProps = { title: string; intro?: string; children: ReactNode };
 /** The frame of the review queue, the audit log and the upload page: their light, their heading, and what the page is for. */
 export function ReviewPage({ title, intro, children }: PageProps) {
   return (
-    <section aria-label={title} className="relative flex flex-1 flex-col bg-linear-to-b from-deep to-[70svh] to-page">
+    <section
+      aria-label={title}
+      // Every row makes room for an upload's id when one is there.
+      className="relative flex flex-1 flex-col bg-linear-to-b from-deep to-[70svh] to-page has-[a[href*='/up-']]:long-ids"
+    >
       <div aria-hidden="true" className="afterglow absolute inset-x-0 top-0 h-72 rotate-180" />
       <div className="relative mx-auto w-full max-w-[860px] px-5 pt-24 lg:pt-28">
         <h1 className="enter horizon-lit font-display text-heading">{title}</h1>

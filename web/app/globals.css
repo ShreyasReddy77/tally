@@ -900,6 +900,25 @@
     column-gap: 12px;
   }
 }
+/* An upload's id is twice as long as a sample's. On a phone both are set smaller, so that the total still stands beside it. */
+@utility long-ids {
+  --id-width: 9.25rem;
+  --id-size: var(--text-mono);
+  --total-size: 1.25rem;
+}
+@utility row-id {
+  font-family: var(--font-mono);
+  white-space: nowrap;
+
+  @media (width < 40rem) {
+    font-size: var(--id-size, var(--text-body));
+  }
+}
+@utility row-total {
+  @media (width < 40rem) {
+    font-size: var(--total-size, var(--text-title));
+  }
+}
 @utility queue-link {
   isolation: isolate;
   border-radius: 2px;
@@ -1413,6 +1432,7 @@
   min-height: 44px;
   padding: 8px 20px 8px 14px;
   border-radius: 22px;
+  text-wrap: balance;
   background: color-mix(in srgb, var(--color-chip) 92%, transparent);
   box-shadow: inset 0 0 0 1px var(--hairline);
   font-weight: 450;

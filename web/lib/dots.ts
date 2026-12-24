@@ -26,11 +26,12 @@ const HUES = ["orb-blue", "orb-sky", "orb-mist", "orb-violet", "orb-orchid", "or
 const HILLS: Record<Mood, { height: number; spread: number; light: number; stray: number }> = {
   idle: { height: 6, spread: 0.23, light: 0.85, stray: 0.1 },
   lifted: { height: 11, spread: 0.19, light: 1, stray: 0.16 },
-  reading: { height: 8, spread: 0.115, light: 1, stray: 0.34 },
+  reading: { height: 7.5, spread: 0.115, light: 1, stray: 0.34 },
   asleep: { height: 2.4, spread: 0.3, light: 0.4, stray: 0.05 },
 };
+const UNDER_THE_WORDS = 10; // dots: the foot of the box that has no words on it
 const SWEEP_SECONDS = 3.4; // from side to side and back
-const STREAKS = 120;
+const STREAKS = 150;
 const POUR_SECONDS = 1.4; // the last streak leaves the photo
 const STREAK_SECONDS = 0.85;
 const ARRIVAL = 1.05; // seconds until enough light is in the pill for the dots to gather
@@ -93,7 +94,7 @@ export function createDots(canvas: HTMLCanvasElement) {
     const rows = Math.ceil(height / PITCH);
     const inset = (width - columns * PITCH + PITCH - DOT) / 2;
     const isLifted = mood === "lifted";
-    const reach = Math.min((height - hill.tip.y) / PITCH - 2, rows * (isLifted ? 0.6 : 0.34)) * hill.peak;
+    const reach = Math.min((height - hill.tip.y) / PITCH - 2, isLifted ? rows * 0.6 : UNDER_THE_WORDS) * hill.peak;
     if (haze.width !== columns || haze.height !== rows) Object.assign(haze, { width: columns, height: rows });
     hazeCtx?.clearRect(0, 0, columns, rows);
 
@@ -186,7 +187,7 @@ export function createDots(canvas: HTMLCanvasElement) {
       for (const [shift, color, strength, thick] of [
         [-1.1, hueAt(0.05), 0.55, 1.6],
         [1.1, hueAt(0.68), 0.55, 1.6],
-        [0, hue.map((channel) => mix(channel, 1, 0.75)), 0.95, 1.1],
+        [0, hue.map((channel) => mix(channel, 1, 0.75)), 0.95, 1.4],
       ] as const) {
         const line = ctx.createLinearGradient(first[0], first[1], last[0], last[1] + 0.01);
         line.addColorStop(0, css([...color], 0));
@@ -217,8 +218,8 @@ export function createDots(canvas: HTMLCanvasElement) {
     ctx.save();
     ctx.globalCompositeOperation = "lighter";
     ctx.translate(pill.x + pill.width / 2, pill.y + pill.height / 2);
-    const across = pill.width / 2 + mix(40, 130, flash);
-    ctx.scale(1, (pill.height / 2 + mix(30, 96, flash)) / across);
+    const across = pill.width / 2 + mix(40, 215, flash);
+    ctx.scale(1, (pill.height / 2 + mix(30, 140, flash)) / across);
     const glow = ctx.createRadialGradient(0, 0, 0, 0, 0, across);
     // It fades like a bell, so that its edge is never seen.
     for (let stop = 0; stop <= 10; stop++) {
@@ -226,7 +227,7 @@ export function createDots(canvas: HTMLCanvasElement) {
       const color = hueAt(0.34 + at * 0.35).map((channel, index) =>
         mix(channel, white[index] ?? 1, 1 - smooth(0, 0.5, at)),
       );
-      glow.addColorStop(at, css(color, strength * (Math.exp(-4.5 * at * at) - 0.011)));
+      glow.addColorStop(at, css(color, strength * (Math.exp(-4.2 * at * at) - 0.015)));
     }
     ctx.fillStyle = glow;
     ctx.fillRect(-across, -across, across * 2, across * 2);

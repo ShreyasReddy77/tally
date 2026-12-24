@@ -31,7 +31,7 @@ export function SiteHeader() {
           <Link
             href={back.href}
             onNavigate={back.href === "/#samples" ? goHome("samples") : undefined}
-            className="inline-flex items-center gap-1.5 text-label"
+            className="inline-flex items-center gap-1.5 whitespace-nowrap text-label max-[22rem]:gap-1"
           >
             <Icon name="back" />
             {back.words}

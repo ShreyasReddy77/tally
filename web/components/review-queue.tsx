@@ -4,16 +4,13 @@ import Link from "next/link";
 import { useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { type ReviewSummary, undo, useReviewQueue } from "@/lib/api";
-import { money } from "@/lib/reading";
+import { breakableMoney } from "@/lib/reading";
 import { ACTION_ICONS, DECISION_LABELS } from "@/lib/review";
 import { buttonsMoved } from "@/lib/second-tap";
 import { Icon } from "./icon";
 import { NoticeCard, TryAgain } from "./notice";
 import { TallyMarks } from "./numbers";
 import { LoadingRows, ReviewPage, RowsTitle } from "./review-list";
-
-/** A total of twelve digits is wider than a phone's row: it may break after a comma, at a space of no width. */
-const breakable = (total: number | null) => money(total).replaceAll(",", ",\u200b");
 
 /** The visitor's review queue: what waits for them, and what they decided, which they can still undo. */
 export function ReviewQueue() {
@@ -78,12 +75,12 @@ function Rows({ queue }: { queue: ReviewSummary[] }) {
             {waiting.map((row) => (
               <li key={row.receipt_id}>
                 <Link href={`/review/${row.receipt_id}`} className="queue-row queue-link">
-                  <span className="font-mono text-body">{row.receipt_id}</span>
+                  <span className="row-id">{row.receipt_id}</span>
                   <span className="flex items-center gap-3 text-ink-soft max-sm:order-last max-sm:col-span-3">
                     <TallyMarks right={0} wrong={0} person={row.doubtful_fields} className="tally-lit" />
                     {row.doubtful_fields} doubtful {row.doubtful_fields === 1 ? "field" : "fields"}
                   </span>
-                  <span className="text-right font-display text-title">{breakable(row.total)}</span>
+                  <span className="row-total text-right font-display text-title">{breakableMoney(row.total)}</span>
                   <Icon name="forward" />
                 </Link>
               </li>
@@ -101,18 +98,15 @@ function Rows({ queue }: { queue: ReviewSummary[] }) {
           <ul className="border-[var(--hairline)] border-b">
             {checked.map(({ receipt_id, decision, total }) => (
               <li key={receipt_id} className="queue-row">
-                <Link
-                  href={`/review/${receipt_id}`}
-                  className="link justify-self-start whitespace-nowrap font-mono text-body"
-                >
+                <Link href={`/review/${receipt_id}`} className="link row-id justify-self-start">
                   {receipt_id}
                 </Link>
                 <span className="flex items-center gap-2 max-sm:order-last">
                   {decision && <Icon name={ACTION_ICONS[decision]} />}
                   {decision && DECISION_LABELS[decision]}
                 </span>
-                <span className="text-right font-display text-ink-soft text-title max-sm:col-span-2">
-                  {breakable(total)}
+                <span className="row-total text-right font-display text-ink-soft text-title max-sm:col-span-2">
+                  {breakableMoney(total)}
                 </span>
                 <button
                   type="button"

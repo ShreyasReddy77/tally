@@ -38,7 +38,7 @@ flowchart LR
     RU -->|"while editing"| REV
     REV <-->|"cookie tally_visitor"| DESK["web/ (Next.js)<br/>/review the visitor's queue,<br/>/review/{id} photo with boxes, their copy, approve or reject,<br/>/review/audit what they decided"]
     API -->|"photo"| DESK
-    VISITOR["a visitor's photo"] -->|"POST /api/uploads, never cached"| UP["upload.read_upload<br/>upright JPEG, claim one of today's 20"]
+    VISITOR["web/ (Next.js)<br/>/upload a visitor's photo and their uploads,<br/>/receipt/up-..., /review/up-..."] -->|"POST /api/uploads, never cached"| UP["upload.read_upload<br/>upright JPEG, claim one of today's 20"]
     UP -->|"uploads, upload_days"| DB
     UP -->|"llm.for_a_visitor:<br/>no cache file, no trace, 100 s"| C
     DB -->|"GET /api/uploads, /{id}, /{id}/image<br/>only their own"| VISITOR

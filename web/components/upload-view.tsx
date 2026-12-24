@@ -6,7 +6,7 @@ import { type Ref, type RefObject, useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { type Upload, useUploads } from "@/lib/api";
 import { focusPart } from "@/lib/focus";
-import { money, OUTCOME_LABELS } from "@/lib/reading";
+import { breakableMoney, OUTCOME_LABELS } from "@/lib/reading";
 import { showTime } from "@/lib/review";
 import { buttonsMoved } from "@/lib/second-tap";
 import {
@@ -72,7 +72,7 @@ export function UploadView() {
         </div>
       )}
       {uploads && uploads.uploads.length > 0 && (
-        <div id="your-uploads" className="mt-12 scroll-mt-6">
+        <div id="your-uploads" className="mt-12 scroll-mt-6 long-ids">
           <RowsTitle count={uploads.uploads.length}>Your uploads</RowsTitle>
           <ul className="border-[var(--hairline)] border-b">
             {uploads.uploads.map((upload) => (
@@ -181,7 +181,9 @@ function DropBox({ answer }: DropBoxProps) {
       {isClosed ? (
         <>
           <h2 className="font-display text-title">{CAP_REACHED}</h2>
-          <p className="mt-2 text-ink-soft">New ones open at {opensAt(opens)}. The samples are always open.</p>
+          <p className="mt-2 text-balance text-ink-soft">
+            New ones open at {opensAt(opens)}. The samples are always open.
+          </p>
           <Link href="/#samples" className="pill pill-solid mt-7">
             See the samples
           </Link>
@@ -194,7 +196,7 @@ function DropBox({ answer }: DropBoxProps) {
             ) : (
               <>
                 <span className="max-sm:hidden">Drop a receipt photo here</span>
-                <span className="sm:hidden">One receipt, one photo</span>
+                <span className="sm:hidden">Add a receipt photo</span>
               </>
             )}
           </h2>
@@ -340,14 +342,14 @@ function useDrop(box: RefObject<HTMLElement | null>, onDrop: (file: File | undef
 function UploadRow({ upload: { receipt_id, outcome, total, at } }: { upload: Upload }) {
   const cells = (
     <>
-      <span className="font-mono text-body">{receipt_id}</span>
+      <span className="row-id">{receipt_id}</span>
       <span className="grid text-ink-soft max-sm:order-last max-sm:col-span-3">
         <span className={outcome ? "text-ink" : ""}>{outcome ? OUTCOME_LABELS[outcome] : "Being read"}</span>
         <time dateTime={at} className="text-label">
           {showTime(at)}
         </time>
       </span>
-      <span className="text-right font-display text-title">{outcome && money(total)}</span>
+      <span className="row-total text-right font-display text-title">{outcome && breakableMoney(total)}</span>
     </>
   );
   if (!outcome) return <div className="queue-row">{cells}</div>;

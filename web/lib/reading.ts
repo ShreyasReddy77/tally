@@ -41,6 +41,9 @@ const rupiah = new Intl.NumberFormat("en", {
 /** "none read" says only what the reading holds: the receipt may still print the amount. */
 export const money = (amount: number | null) => (amount === null ? "none read" : rupiah.format(amount));
 
+/** A total of twelve digits is wider than a phone's row: it may break after a comma, at a space of no width. */
+export const breakableMoney = (total: number | null) => money(total).replaceAll(",", ",\u200b");
+
 export const doubtCount = (receipt: ReadReceipt) => Object.keys(receipt.doubtful).length;
 
 /** Every item, then the amounts that were read or are doubtful, then the total. */

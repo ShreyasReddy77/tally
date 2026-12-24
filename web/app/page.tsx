@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { Hero } from "@/components/hero";
 import { Notice, TryAgain } from "@/components/notice";
 import { Result } from "@/components/result";
@@ -15,7 +16,7 @@ export default function HomePage() {
       <Hero samples={samples} report={reports.state === "ready" ? reports.data[0] : undefined} />
       <Result answer={reports} />
       <section id="samples" aria-label="Sample receipts" className="relative bg-page">
-        <div className="relative z-10 flex min-h-svh flex-col justify-center pt-24 pb-10">
+        <div className="relative z-10 flex min-h-svh flex-col justify-center pt-10 pb-6">
           <div className="px-5 text-center">
             <h2 className="font-display text-title">Sample receipts</h2>
             <p className="mx-auto mt-2 max-w-[44ch] text-balance text-ink-soft">
@@ -45,6 +46,9 @@ export default function HomePage() {
               </TryAgain>
             </Notice>
           )}
+          <Link href="/upload" className="pill pill-rim relative mx-auto mt-5">
+            Upload your own receipt
+          </Link>
         </div>
       </section>
     </>

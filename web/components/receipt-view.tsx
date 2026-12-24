@@ -52,7 +52,7 @@ export function ReceiptView({ receiptId }: { receiptId: string }) {
     );
 
   return (
-    <div className="mx-auto grid w-full max-w-[1240px] flex-1 max-[352px]:grid-cols-1 items-center gap-x-10 gap-y-6 px-3 pt-[72px] pb-10 sm:px-8 md:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_380px_minmax(0,1fr)]">
+    <div className="mx-auto grid w-full max-w-[1240px] flex-1 grid-cols-1 items-center gap-x-10 gap-y-6 px-3 pt-[72px] pb-10 sm:px-8 md:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_380px_minmax(0,1fr)]">
       <div>
         {photo === "failed" && receipt ? (
           <div className="grid justify-items-center">
@@ -72,7 +72,7 @@ export function ReceiptView({ receiptId }: { receiptId: string }) {
           />
         )}
       </div>
-      <div className="relative z-10 grid justify-items-center">
+      <div className="relative z-10 grid grid-cols-1 justify-items-center">
         <Printer receiptId={receiptId} receipt={receipt} start={photo !== "coming"} onPrinted={setPrinted} />
       </div>
       <div
