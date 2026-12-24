@@ -143,6 +143,7 @@ def test_samples_are_served_with_no_model_call(provider: FakeProvider) -> None:
         "/api/samples/dev-001/image",
         "/api/reports",
         "/api/review",
+        "/api/review/audit",
         "/api/review/dev-001",
     ):
         assert client.get(path).status_code == 200

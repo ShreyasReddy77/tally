@@ -1,8 +1,8 @@
 import json
 from concurrent.futures import ThreadPoolExecutor
-from datetime import UTC, datetime
+from datetime import UTC, datetime, tzinfo
 from pathlib import Path
-from typing import Any
+from typing import Any, Self
 
 import pytest
 from conftest import png, real_verdict
@@ -49,6 +49,13 @@ def decide(client: TestClient, decision: str, fields: dict[str, Any]) -> int:
 
 def undo(client: TestClient) -> int:
     return int(client.post("/api/review/dev-001/undo").status_code)
+
+
+def audit_log_of(client: TestClient) -> list[dict[str, Any]]:
+    answer = client.get("/api/review/audit")
+    assert answer.status_code == 200
+    events: list[dict[str, Any]] = answer.json()
+    return events
 
 
 @pytest.mark.parametrize(
@@ -302,6 +309,75 @@ def test_undo_puts_the_receipt_back_with_its_edits(client: TestClient) -> None:
     assert storage.load_reviews(visitor)["dev-008"].decision == "reject"  # only the receipt that was undone
 
 
+def test_one_visitors_audit_log_never_shows_for_another() -> None:
+    first, second = new_visitor(), new_visitor()
+    fields = fields_of(first)
+    assert decide(first, "approve", fields) == 204
+    assert decide(second, "reject", fields) == 204
+
+    assert [event["action"] for event in audit_log_of(first)] == ["approve"]
+    assert [event["action"] for event in audit_log_of(second)] == ["reject"]
+
+
+def test_audit_log_lists_events_newest_first(client: TestClient) -> None:
+    fields = fields_of(client)
+    assert (decide(client, "approve", fields), undo(client), decide(client, "reject", fields)) == (204, 204, 204)
+
+    events = audit_log_of(client)
+
+    assert [event["action"] for event in events] == ["reject", "undo", "approve"]
+    times = [datetime.fromisoformat(event["at"]) for event in events]
+    assert times == sorted(times, reverse=True)
+
+
+def test_events_of_the_same_instant_are_listed_last_saved_first(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    class StoppedClock(datetime):
+        @classmethod
+        def now(cls, tz: tzinfo | None = None) -> Self:
+            return cls(2026, 12, 24, 9, 24, 47, tzinfo=tz)
+
+    monkeypatch.setattr(storage, "datetime", StoppedClock)
+    fields = fields_of(client)
+    assert (decide(client, "approve", fields), undo(client), decide(client, "reject", fields)) == (204, 204, 204)
+
+    events = audit_log_of(client)
+
+    assert len({event["at"] for event in events}) == 1
+    assert [event["action"] for event in events] == ["reject", "undo", "approve"]
+
+
+def test_audit_log_gives_the_receipt_the_changes_the_decision_and_the_time(client: TestClient) -> None:
+    fields = fields_of(client)
+    fields["line_items"].append({"name": "Roti", "quantity": 1, "price": 7_000})
+    before = datetime.now(UTC)
+    assert decide(client, "approve", {**fields, "total": 25_000}) == 204
+
+    [event] = audit_log_of(client)
+
+    at = event.pop("at")
+    assert at.endswith("Z")
+    assert before <= datetime.fromisoformat(at) <= datetime.now(UTC)
+    assert event == {
+        "receipt_id": "dev-001",
+        "action": "approve",
+        "changes": [
+            {"field": "line_items", "old": None, "new": {"name": "Roti", "quantity": 1, "price": 7_000}},
+            {"field": "total", "old": 32_000, "new": 25_000},
+        ],
+    }
+
+
+@pytest.mark.parametrize("cookie", [None, "mine", VISITOR])
+def test_audit_log_of_somebody_who_only_looked_is_empty(client: TestClient, cookie: str | None) -> None:
+    assert decide(new_visitor(), "approve", fields_of(client)) == 204  # somebody else's event
+    answer = client.get("/api/review/audit", headers={"Cookie": f"tally_visitor={cookie}"} if cookie else None)
+
+    assert (answer.status_code, answer.json()) == (200, [])
+    assert "set-cookie" not in answer.headers
+
+
 @pytest.mark.parametrize("total", [None, 0, -5])
 def test_approve_needs_a_total(client: TestClient, total: int | None) -> None:
     fields = {**fields_of(client), "total": total}
@@ -418,6 +494,7 @@ def test_review_answers_are_never_cached(client: TestClient) -> None:
     good = {"decision": "approve", "fields": fields}
     answers = [
         client.get("/api/review"),
+        client.get("/api/review/audit"),
         client.get("/api/review/dev-001"),
         client.get("/api/review/dev-999"),
         client.post("/api/review/check", json=fields),
@@ -428,5 +505,5 @@ def test_review_answers_are_never_cached(client: TestClient) -> None:
         client.post("/api/review/dev-001/undo"),
     ]
 
-    assert [answer.status_code for answer in answers] == [200, 200, 404, 200, 422, 409, 204, 409, 204]
+    assert [answer.status_code for answer in answers] == [200, 200, 200, 404, 200, 422, 409, 204, 409, 204]
     assert {answer.headers.get("cache-control") for answer in answers} == {"private, no-store"}

@@ -15,7 +15,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, model_validator
 
-from tally.receipt import AMOUNT_FIELDS, Decision, DoubtReason, FieldBox, FieldName, Outcome, ReceiptFields
+from tally.receipt import AMOUNT_FIELDS, AuditEvent, Decision, DoubtReason, FieldBox, FieldName, Outcome, ReceiptFields
 from tally.review import changes, doubtful_items
 from tally.rules import broken_rules
 from tally.storage import (
@@ -23,6 +23,7 @@ from tally.storage import (
     SavedReport,
     database_url,
     decide,
+    list_audit_events,
     list_reports,
     list_samples,
     load_boxes,
@@ -216,6 +217,12 @@ def get_review_queue(visitor: Visitor) -> list[ReviewSummary]:
                 )
             )
     return queue
+
+
+@app.get("/api/review/audit")  # above the next route, which would take "audit" for a receipt
+def get_audit_log(visitor: Visitor) -> list[AuditEvent]:
+    """Every decision and undo of this visitor, newest first."""
+    return list_audit_events(visitor) if visitor else []
 
 
 @app.get("/api/review/{receipt_id}")
