@@ -387,3 +387,11 @@ Remove-Item Env:DATABASE_URL
 - Left as it is: the guard drops every press in that half second, so a very quick Enter, Enter on "Hold to reject" asks but does not reject, and a quick click on
   another row's Undo is ignored. The next press works.
 - Layout shift while dev-021 and dev-028 load at 360x740: 0 (`PerformanceObserver` on `layout-shift`, two loads each).
+
+## 24 Dec 2026 - Slice 06 (#7): live
+
+- `main` at c1341c1, CI green, Vercel deployed. `python -m tally.boxes` ran against Neon first: 4 rows, 11 boxes, all from the cache.
+- Seen live with two browser sessions as two visitors: one (1280x800) gave an item of dev-008 a quantity and approved; the other (360x740) still had
+  all 4 waiting, held "Hold to reject" on the same receipt with the mouse, and took it back with Undo. Neon then held 3 audit events of 2 visitors: approve with
+  its one change, reject, undo. No page errors, no sideways scroll at 360 px. `/api/review`: `private, no-store`, never a HIT in 4 requests.
+- Not checked: a real phone, a screen reader. Live only in the dark theme; light was checked on the built site before the merge.
