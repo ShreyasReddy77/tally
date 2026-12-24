@@ -6,6 +6,7 @@ Built in slices 02 (#3) and 03 (#4): the receipt check, saved runs, the report, 
 Slice 04 (#5) adds the sample receipts: seeded by hand from a saved run, served by an API that never calls a model,
 and shown by a Next.js site. Slice 05 (#6) adds the saved report: the command that prints it also puts it in the database.
 Slice 06 (#7) adds the review: each visitor's own copy of the queue, its audit events, and the image boxes, found by hand once.
+Slice 07 (#8) adds the audit log: one more route, which reads those events, and its page.
 
 ```mermaid
 flowchart LR
@@ -32,9 +33,9 @@ flowchart LR
     DB -->|"photo, verdict"| BOX["uv run --env-file .env python -m tally.boxes<br/>doubtful fields of the review queue"]
     BOX -->|"photo on a square canvas"| G
     BOX -->|"boxes, one row per receipt"| DB
-    DB <-->|"reviews, audit_events"| REV["api.py, never cached<br/>GET /api/review, /{id}<br/>POST /check, /{id}/decision, /{id}/undo"]
+    DB <-->|"reviews, audit_events"| REV["api.py, never cached<br/>GET /api/review, /{id}, /audit<br/>POST /check, /{id}/decision, /{id}/undo"]
     RU -->|"while editing"| REV
-    REV <-->|"cookie tally_visitor"| DESK["web/ (Next.js)<br/>/review the visitor's queue,<br/>/review/{id} photo with boxes, their copy, approve or reject"]
+    REV <-->|"cookie tally_visitor"| DESK["web/ (Next.js)<br/>/review the visitor's queue,<br/>/review/{id} photo with boxes, their copy, approve or reject,<br/>/review/audit what they decided"]
     API -->|"photo"| DESK
     API --> WEB["web/ (Next.js)<br/>/ the result and the samples, /method how it was measured,<br/>/receipt/{id} the saved reading, played back"]
 ```

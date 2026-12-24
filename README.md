@@ -76,6 +76,9 @@ has a box. Correct fields, add or remove items, and the validation rules run aga
 "Hold to reject" down; both can be undone. It all works by keyboard: Enter goes to the next lit field. Your copy is yours alone, kept by
 a cookie for 7 days after your last save.
 
+`/review/audit` is your audit log: everything you approved, rejected or undid, newest first, with the old and new value of each field you
+changed. The old value is always what Tally read.
+
 The API's own answers are at http://127.0.0.1:8000/api/samples,
 `/api/samples/dev-021` and `/api/reports`.
 Receipt photos: [CORD v2](https://huggingface.co/datasets/naver-clova-ix/cord-v2),

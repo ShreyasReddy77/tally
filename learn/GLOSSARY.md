@@ -20,6 +20,7 @@ real numbers come only from runs.
 | **Review** | One visitor's own copy of a receipt in the review queue: the fields as they last saved them, and their decision (approve, reject, or none after an undo). Made on the first save. | dev-021 with the discount cleared, approved. |
 | **Sandbox** | Everything one visitor saved, named by a random value in the cookie `tally_visitor`. Nobody else sees it. | Two visitors open dev-021; one rejects it, for the other it still waits. |
 | **Audit event** | One line of the audit log: the receipt, what the reviewer did (approve, reject, undo), every value they changed against what Tally read, and when. Only ever added. | approve dev-021: discount 34,363 to blank. |
+| **Audit log** | One visitor's audit events, newest first, on `/review/audit`. | dev-021 undone, above dev-021 approved with the discount changed from 34,363 to blank. |
 | **Image box** | Where a doubtful field is printed on the photo, as shares of its width and height. Found by a separate small model call; a hint for the reviewer that never changes a field or the outcome. | The line "TAX Rp20,446" on dev-021. |
 | **Freeze** | The point where prompts and validation rules are fixed; the test split stays sealed (never loaded) until then. | After the freeze, changing the reader prompt needs his ok and a full re-run. |
 | **Dev split / test split** | Receipts for tuning (CORD validation) vs receipts read once for the headline (CORD test). | The threshold is picked on dev, then reported on test. |

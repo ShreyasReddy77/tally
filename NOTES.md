@@ -395,3 +395,15 @@ Remove-Item Env:DATABASE_URL
   all 4 waiting, held "Hold to reject" on the same receipt with the mouse, and took it back with Undo. Neon then held 3 audit events of 2 visitors: approve with
   its one change, reject, undo. No page errors, no sideways scroll at 360 px. `/api/review`: `private, no-store`, never a HIT in 4 requests.
 - Not checked: a real phone, a screen reader. Live only in the dark theme; light was checked on the built site before the merge.
+
+## 24 Dec 2026 - Slice 07 (#8): the audit log page
+
+- Built as planned, with one line the plan does not name: "Events" and their count stand above the rows, like "Waiting" on `/review`. The loading state has a
+  title in that place, so without it the rows would jump up when they come in.
+- Did not look right at first: at 360 px a changed item broke in the middle of its new value ("Rp 0" alone on the next line). Now the new value goes under the
+  old one as a whole, with its arrow.
+- Also at first: Tab to a row at the bottom edge of the window cut off the lower side of its focus ring. The link keeps 12 px of distance now.
+- `/review` before and after, compared by script at 1280 and 360 px, light and dark: the same picture above the new line, and the rows are the same 32 px lower.
+- Seen in a browser, built site, local SQLite: approve with and without changes, reject by holding, undo, an item added, changed and removed, all by real presses. Two
+  sessions, two logs. Loading (an API that never answers), empty, failed, and "Try again" by keyboard. No animation with reduced motion.
+- Long content, sent through the API and not typed: a 200-character name without spaces, 12-digit amounts, an event with 98 added items. No sideways scroll at 320, 360 and 1280 px.
