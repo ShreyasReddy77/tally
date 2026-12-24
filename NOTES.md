@@ -428,3 +428,11 @@ Remove-Item Env:DATABASE_URL
   reload. The header fits at 1280, 1024, 768, 767 and 360 px, light and dark.
 - Left as it is: on windows taller than a laptop's the footer still moves a little when the log is slow (0.035 at 820x1180, 13 events, API slowed to 1.5 s,
   `PerformanceObserver` on `layout-shift`). A name changed only by a space at its end is logged, but looks the same before and after.
+
+## 24 Dec 2026 - Slice 07 (#8): live
+
+- `main` at db15701, CI green, Vercel deployed. No new table, nothing seeded.
+- Seen live with two browser sessions as two visitors: one (1280x800) went to the log from the header, gave an item of dev-008 a quantity, approved and undid it, and
+  read both events, newest first; the other (360x740) had an empty log then, approved dev-028, pressed the browser's Back, and read its one event without a reload.
+  No page errors, no sideways scroll at 360 px. `/api/review/audit`: `private, no-store`, never a HIT in 4 requests.
+- Not checked: a real phone, a screen reader, Safari, Firefox. Live only in the dark theme; light was checked on the built site before the merge.
