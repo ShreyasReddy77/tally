@@ -1295,7 +1295,7 @@
 
 /*
  * The box a photo is dropped in: a dark glass panel in both themes, with a hairline rim that lights up where a file is held
- * over it (`--at`). Its own light is the dots on its canvas.
+ * over it (`--at`). Its own light is the waves on its canvas.
  */
 @utility drop-box {
   /* The dark values from the top of this file: the build makes one choice for a whole page out of `light-dark()`. */
@@ -1316,7 +1316,7 @@
   align-items: center;
   justify-content: center;
   min-height: 420px;
-  padding: 32px 16px 88px; /* the dots keep the foot to themselves */
+  padding: 32px 16px 88px; /* the waves keep the foot to themselves */
   overflow: clip;
   border-radius: 32px;
   background: linear-gradient(var(--color-shell), var(--color-card));
@@ -1325,7 +1325,7 @@
   text-align: center;
 
   /* The light falls over the photo and lies under the words. */
-  & > :not(.drop-dots, .drop-photo) {
+  & > :not(.drop-waves, .drop-photo) {
     z-index: 1;
   }
   &::after {
@@ -1357,7 +1357,7 @@
     background-size: auto;
   }
 }
-@utility drop-dots {
+@utility drop-waves {
   position: absolute;
   inset: 0;
   pointer-events: none;

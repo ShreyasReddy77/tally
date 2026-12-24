@@ -171,6 +171,8 @@ the reading runs on, is saved, and is on their list when they come back.
 **Where:** a page of its own, `/upload`. **Found by:** "Upload" in the header from 768 px up ("Audit log" moves to 1024 px, its button on `/review` stays), and at every width
 a pill "Upload your own receipt" under the sample row. A button, not a link in a sentence: that was missed in #8. The approved first screen does not change.
 
+**Changed 24 Dec, his wish:** glowing waves (`waves.tsx`, `lib/waves.ts`) take the place of the dots, with the same moods. Read "dots" below as "waves".
+
 **One light on the page:** the dots. The page frame is `ReviewPage`'s. The drop box is dark glass with a hairline rim, in both themes ref 3's panel in the site's own blues and lilacs.
 
 | State | What is there |
@@ -188,8 +190,8 @@ a pill "Upload your own receipt" under the sample row. A button, not a link in a
 Under the box "Your uploads", when there are any: id, outcome, total, time, each a link; one still being read says so and is asked for again each second. It is the only way back to
 an auto-approved upload.
 
-**The warning:** "Your photo goes to outside AI providers: aicredits.in, which passes it to Google and Anthropic. aicredits.in says it normally keeps what it is sent for 7 days; Google and
-Anthropic have their own rules. Tally keeps the photo and its reading in its database for 7 days, shows them only in this browser, and then deletes them in a nightly clean-up.
+**The warning** (24 Dec: he wants the gateway's name off the page): "Your photo goes through an outside AI gateway to Google and Anthropic. The gateway says it normally keeps
+what it is sent for 7 days; Google and Anthropic have their own rules. Tally keeps the photo and its reading in its database for 7 days, shows them only in this browser, and then deletes them in a nightly clean-up.
 Do not upload anything private."
 
 **Phone (360 px):** the same page in one column, the box full width, no word of dropping; the phone's own picker offers camera or photos. **Keyboard:** a real

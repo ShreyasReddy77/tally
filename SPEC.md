@@ -83,7 +83,7 @@ everything else is on free tiers.
 26. As an employee, I want a clear message when my file is too big (over 2 MB) or not an image, so that I know
     how to fix it.
 27. As an employee, I want to be told before uploading that the image is sent to outside AI providers
-    (aicredits.in, which passes it to Google and Anthropic), so that I don't upload anything private.
+    (an AI gateway, which passes it to Google and Anthropic; the page does not name the gateway), so that I don't upload anything private.
 28. As an employee, I want my uploads visible only in my own browser's sandbox and deleted after 7 days, so that
     strangers never see them.
 29. As an employee, I want a clear message when the day's upload cap is used up, so that I know to try sample
@@ -256,5 +256,5 @@ everything else is on free tiers.
 - The pilot is the first ticket and a real gate: if it says stop, this spec is revisited before more is built.
 - Terms to add to `learn/GLOSSARY.md` when they enter the code (L2): verdict, doubtful field, threshold, curve,
   baseline, freeze, audit log, sandbox, near-duplicate.
-- aicredits.in keeps request content for 7 days and passes it to the model's provider; the upload page says so.
+- aicredits.in keeps request content for 7 days and passes it to the model's provider; the upload page says so without naming it.
 - Every number on the site and in the README comes from a saved run plus the command that produced it.

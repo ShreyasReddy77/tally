@@ -21,10 +21,10 @@ import {
   refusalOf,
   UPLOADS_A_DAY,
 } from "@/lib/upload";
-import { Dots } from "./dots";
 import { Icon } from "./icon";
 import { NoticeCard, TryAgain } from "./notice";
 import { ReviewPage, RowsTitle } from "./review-list";
+import { Waves } from "./waves";
 
 type Chosen = { file: File; url: string };
 type Step =
@@ -49,8 +49,8 @@ export function UploadView() {
     <ReviewPage title="Upload a receipt">
       <div className="mt-4 grid gap-x-10 gap-y-3 text-pretty text-ink-soft sm:grid-cols-2">
         <p>
-          Your photo goes to outside AI providers: aicredits.in, which passes it to Google and Anthropic. aicredits.in
-          says it normally keeps what it is sent for 7 days; Google and Anthropic have their own rules.
+          Your photo goes through an outside AI gateway to Google and Anthropic. The gateway says it normally keeps what
+          it is sent for 7 days; Google and Anthropic have their own rules.
         </p>
         <p>
           Tally keeps the photo and its reading in its database for 7 days, shows them only in this browser, and then
@@ -173,7 +173,7 @@ function DropBox({ answer }: DropBoxProps) {
       data-step={isDragging ? "dragging" : step.name}
       onKeyDown={(event) => event.key === "Escape" && step.name === "chosen" && cancel()}
     >
-      <Dots
+      <Waves
         mood={isClosed ? "asleep" : isReading ? "reading" : isDragging ? "lifted" : "idle"}
         photo={photo}
         pill={pill}
@@ -268,7 +268,7 @@ function DropBox({ answer }: DropBoxProps) {
               </div>
               {!failure && (
                 <p className="mt-4 text-balance text-ink-soft text-label">
-                  This sends it to aicredits.in, Google and Anthropic.
+                  This sends it through an AI gateway to Google and Anthropic.
                 </p>
               )}
             </div>

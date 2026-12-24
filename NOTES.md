@@ -461,3 +461,6 @@ Remove-Item Env:DATABASE_URL
   a phone the printer's header cuts it with "...".
 - Layout shift while `/upload` loads at 1280x800: 0.008 (`PerformanceObserver` on `layout-shift`, one load, empty list).
 - Not checked: real models through the page, Vercel (its time limit and its own limit on a body's size), a real phone, a screen reader, Safari, Firefox.
+- 24 Dec, his wish: waves instead of the grid of dots (`web/lib/waves.ts`). Did not work: making the glow by shrinking the picture 14 times in one step. It skipped most of each thin
+  line and left bright spots; halving it five times gives an even glow. 320 frames a second on the laptop, worst frame 15 ms (4 s while reading, dev server).
+- First real reading through the page (local site, SQLite, the `tally-live` key): dev-034, 6 s, Rs 0.147, both readers agreed, auto-approved, and every field equals the photo.

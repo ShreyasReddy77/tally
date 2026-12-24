@@ -2,8 +2,8 @@ import { pixelRatio, readColors } from "./gl";
 import { css } from "./orb";
 
 /**
- * The light of the upload box, drawn on one canvas: a grid of glowing dots along its foot, and the light that runs once from
- * the photo into the status pill. Hides how the dots get from one mood to the next.
+ * The light of the upload box, drawn on one canvas: glowing waves along its foot, and the light that runs once from
+ * the photo into the status pill. Hides how the waves get from one mood to the next.
  */
 
 export type Mood = "idle" | "lifted" | "reading" | "asleep";
@@ -17,24 +17,31 @@ type Scene = {
   pill: DOMRect | null;
 };
 
-const PITCH = 8; // px from dot to dot
-const DOT = 5;
-/** Along the grid, from colour to colour and round again. */
+/** Two waves, the far one first: how many thin lines from its depth to its crest, where it is in its swing, which way it runs,
+ * how far along the colours it starts, how high it stands and how bright it is. */
+const WAVES = [
+  { strands: 18, phase: 2.4, way: -0.8, hue: 0.42, rise: 1.08, light: 0.6 },
+  { strands: 26, phase: 0, way: 1, hue: 0, rise: 1, light: 1 },
+] as const;
+const HALVINGS = 5; // the glow is the picture halved this many times, and made large again
+const STEP = 6; // px between two points of a line
+/** Along the waves, from colour to colour and round again. */
 const HUES = ["orb-blue", "orb-sky", "orb-mist", "orb-violet", "orb-orchid", "orb-violet"] as const;
 
-/** How the hill stands: its height in dots, its half width as a share of the box, how much light it has, how many dots stray. */
-const HILLS: Record<Mood, { height: number; spread: number; light: number; stray: number }> = {
-  idle: { height: 6, spread: 0.23, light: 0.85, stray: 0.1 },
-  lifted: { height: 11, spread: 0.19, light: 1, stray: 0.16 },
-  reading: { height: 7.5, spread: 0.115, light: 1, stray: 0.34 },
-  asleep: { height: 2.4, spread: 0.3, light: 0.4, stray: 0.05 },
+/** How the sea stands: the height of its hill in px, the hill's half width as a share of the box, how high the water is away
+ * from the hill as a share of it, how much light it has. */
+const SEAS: Record<Mood, { height: number; spread: number; level: number; light: number }> = {
+  idle: { height: 58, spread: 0.24, level: 0.5, light: 0.85 },
+  lifted: { height: 70, spread: 0.2, level: 0.45, light: 1 },
+  reading: { height: 74, spread: 0.13, level: 0.2, light: 1 },
+  asleep: { height: 26, spread: 0.3, level: 0.6, light: 0.4 },
 };
-const UNDER_THE_WORDS = 10; // dots: the foot of the box that has no words on it
+const UNDER_THE_WORDS = 84; // px: the foot of the box that has no words on it
 const SWEEP_SECONDS = 3.4; // from side to side and back
 const STREAKS = 150;
 const POUR_SECONDS = 1.4; // the last streak leaves the photo
 const STREAK_SECONDS = 0.85;
-const ARRIVAL = 1.05; // seconds until enough light is in the pill for the dots to gather
+const ARRIVAL = 1.05; // seconds until enough light is in the pill for the waves to gather
 
 const mix = (from: number, to: number, at: number) => from + (to - from) * at;
 const clamp = (value: number) => Math.min(Math.max(value, 0), 1);
@@ -42,22 +49,19 @@ const smooth = (from: number, to: number, value: number) => {
   const at = clamp((value - from) / (to - from));
   return at * at * (3 - 2 * at);
 };
-/** Always the same number, 0 to 1, for the same dot. */
-const scatter = (column: number, row: number) => {
-  const value = Math.sin(column * 127.1 + row * 311.7) * 43758.5453;
+/** Always the same number, 0 to 1, for the same streak. */
+const scatter = (streak: number, part: number) => {
+  const value = Math.sin(streak * 127.1 + part * 311.7) * 43758.5453;
   return value - Math.floor(value);
 };
 
-export function createDots(canvas: HTMLCanvasElement) {
+export function createWaves(canvas: HTMLCanvasElement) {
   const ctx = canvas.getContext("2d");
-  const haze = document.createElement("canvas"); // one pixel a dot: drawn large, it is the glow around them
-  const hazeCtx = haze.getContext("2d");
-  const far = document.createElement("canvas"); // the same, smaller again: the light that hangs over them
-  const farCtx = far.getContext("2d");
+  const halves = Array.from({ length: HALVINGS }, () => document.createElement("canvas"));
   const colors = readColors([...HUES, "color-white"]);
   const hues = HUES.map((name) => colors[name]);
   const white = colors["color-white"];
-  const hill = { ...HILLS.idle, center: 0.5, peak: 0, tip: { x: 0, y: 0 } };
+  const sea = { ...SEAS.idle, center: 0.5, peak: 0, tip: { x: 0, y: 0 } };
   let time = 0;
   let readingFor: number | null = null; // seconds since the photo was sent
 
@@ -68,86 +72,129 @@ export function createDots(canvas: HTMLCanvasElement) {
     return from.map((channel, index) => mix(channel, to[index] ?? 0, place % 1));
   };
 
-  /** Bring the hill nearer to its mood. `share` of the way in this frame, 1 for a picture that stands still. */
+  /** Bring the sea nearer to its mood. `share` of the way in this frame, 1 for a picture that stands still. */
   function settle(scene: Scene, width: number, elapsed: number) {
     const near = (ms: number) => 1 - Math.exp(-elapsed / ms);
     const isGathered = scene.mood === "reading" && (readingFor ?? 0) > ARRIVAL;
-    const target = scene.mood === "reading" && !isGathered ? HILLS.asleep : HILLS[scene.mood];
-    for (const part of ["height", "spread", "light", "stray"] as const)
-      hill[part] = mix(hill[part], target[part], near(260));
+    const target = scene.mood === "reading" && !isGathered ? SEAS.asleep : SEAS[scene.mood];
+    for (const part of ["height", "spread", "level", "light"] as const)
+      sea[part] = mix(sea[part], target[part], near(260));
     const { pointer } = scene;
     const sweep = 0.5 + 0.47 * Math.sin((((readingFor ?? 0) - ARRIVAL) / SWEEP_SECONDS) * Math.PI * 2);
     const center = isGathered ? sweep : scene.mood === "lifted" && pointer ? pointer.x / width : 0.5;
-    hill.center = mix(hill.center, center, near(isGathered ? 90 : 160));
-    // A mouse nearby draws a few dots up to it, a held photo draws up the whole hill.
+    sea.center = mix(sea.center, center, near(isGathered ? 90 : 160));
+    // A mouse nearby draws up a small wave, a held photo a tall one.
     const pull =
       !pointer || scene.mood === "reading" || scene.mood === "asleep" ? 0 : scene.mood === "lifted" ? 1 : 0.7;
-    hill.peak = mix(hill.peak, pull, near(200));
+    sea.peak = mix(sea.peak, pull, near(200));
     if (pointer) {
-      const follow = hill.peak < 0.05 ? 1 : near(70);
-      hill.tip = { x: mix(hill.tip.x, pointer.x, follow), y: mix(hill.tip.y, pointer.y, follow) };
+      const follow = sea.peak < 0.05 ? 1 : near(70);
+      sea.tip = { x: mix(sea.tip.x, pointer.x, follow), y: mix(sea.tip.y, pointer.y, follow) };
     }
   }
 
-  function drawGrid(ctx: CanvasRenderingContext2D, width: number, height: number, mood: Mood) {
-    const columns = Math.ceil(width / PITCH);
-    const rows = Math.ceil(height / PITCH);
-    const inset = (width - columns * PITCH + PITCH - DOT) / 2;
+  function drawWave(
+    ctx: CanvasRenderingContext2D,
+    width: number,
+    height: number,
+    mood: Mood,
+    wave: (typeof WAVES)[number],
+  ) {
     const isLifted = mood === "lifted";
-    const reach = Math.min((height - hill.tip.y) / PITCH - 2, isLifted ? rows * 0.6 : UNDER_THE_WORDS) * hill.peak;
-    if (haze.width !== columns || haze.height !== rows) Object.assign(haze, { width: columns, height: rows });
-    hazeCtx?.clearRect(0, 0, columns, rows);
+    const reach = Math.max(height - sea.tip.y - 16, 0);
+    const peak = Math.min(reach, isLifted ? height * 0.6 : UNDER_THE_WORDS) * sea.peak;
+    const peakWidth = isLifted ? 74 : 48;
 
-    for (let column = 0; column < columns; column++) {
-      const x = (column + 0.5) / columns;
-      const away = (x - hill.center) / hill.spread;
-      const bars =
-        Math.sin(column * 0.9 + time * 2.3) +
-        Math.sin(column * 0.37 - time * 1.6) +
-        Math.sin(column * 2.3 + time * 3.1);
-      const top = hill.height * Math.exp(-0.5 * away * away) * (0.86 + bars * 0.09);
-      const fromTip = Math.abs(column + 0.5 - hill.tip.x / PITCH) / (isLifted ? 8 : 4.5);
-      const peak = Math.max(reach, 0) * Math.exp(-fromTip);
-      const last = Math.min(Math.ceil(Math.max(top, peak) + 4), rows);
-      for (let row = 0; row < last; row++) {
-        const chance = scatter(column, row);
-        const blink = 0.5 + 0.5 * Math.sin(time * (1.4 + chance * 2.6) + chance * 40);
-        const inside = top - row;
-        let light = 0;
-        if (inside > 0) light = mix(0.5, 1, clamp(inside / 3)) * mix(0.72, 1, blink);
-        else if (chance < 0.42 * (1 + inside / 4)) light = 0.5 * blink; // the hill frays into single dots
-        // The peak is a thin tent of dots: its outline is closer than what is in it.
-        const under = peak - row;
-        if (inside <= 0 && under > 0) {
-          const isEdge = under < Math.max(peak * 0.2, 2);
-          if (chance < (isEdge ? 0.62 : isLifted ? 0.34 : 0.2))
-            light = Math.max(light, mix(0.45, 1, blink) * hill.peak);
-        }
-        if (row < 4 && chance < hill.stray * (1 - row / 5)) light = Math.max(light, blink ** 2 * 0.75);
-        light *= hill.light;
-        if (light < 0.04) continue;
-        // White-hot low in the middle of the hill, in full colour at its edges and its top.
-        const heat = 0.72 * smooth(0.25, 1, inside / hill.height) * hill.light;
-        const color = hueAt(x * 0.85 - time * 0.05 + row * 0.012).map((channel, index) =>
-          mix(channel, white[index] ?? 1, heat),
+    /** How high a line stands above the foot of the box. `depth` is 0 for the deepest line, 1 for the crest. */
+    const heightAt = (x: number, depth: number) => {
+      const away = (x / width - sea.center) / sea.spread;
+      const body = sea.height * mix(sea.level, 1, Math.exp(-0.5 * away * away));
+      // Each line is a little later than the one above it, so they fan out and cross like folds in silk.
+      const run = time * wave.way;
+      const swell =
+        Math.sin(x * 0.0145 + run * 0.95 + depth * 1.7 + wave.phase) +
+        0.6 * Math.sin(x * 0.0247 - run * 0.75 + depth * 2.9 + wave.phase) +
+        0.3 * Math.sin(x * 0.046 + run * 1.6 + depth * 4.2);
+      const deep = 1 - depth;
+      const lean = deep * 46 * Math.sin(time * 0.9 + wave.phase + deep * 2);
+      const fromTip = (x - sea.tip.x - lean) / (peakWidth * mix(1, 1.8, deep));
+      const pulled = Math.max(peak - body * 0.6, 0) * Math.exp(-0.5 * fromTip * fromTip);
+      const own = body * wave.rise * (mix(0.2, 0.86, depth) + 0.22 * swell);
+      return Math.max(own, 0) + pulled * mix(0.15, wave.light, depth ** 1.2);
+    };
+    const line = (depth: number) => {
+      const path = new Path2D();
+      for (let x = -STEP; x <= width + STEP; x += STEP) path.lineTo(x, height - heightAt(x, depth));
+      return path;
+    };
+    /** The colours from side to side, slowly on their way, and whiter where the hill or the held photo is. */
+    const paint = (heat: number) => {
+      const across = ctx.createLinearGradient(0, 0, width, 0);
+      for (let stop = 0; stop <= 16; stop++) {
+        const at = stop / 16;
+        const near = Math.max(
+          Math.exp(-0.5 * ((at - sea.center) / sea.spread) ** 2),
+          sea.peak * Math.exp(-0.5 * ((at - sea.tip.x / width) / 0.09) ** 2),
         );
-        ctx.fillStyle = css(color, light);
-        ctx.fillRect(inset + column * PITCH, height - (row + 1) * PITCH + (PITCH - DOT) / 2, DOT, DOT);
-        if (!hazeCtx) continue;
-        hazeCtx.fillStyle = css(color, light * 0.62);
-        hazeCtx.fillRect(column, rows - 1 - row, 1, 1);
+        const color = hueAt(at * 0.85 + wave.hue - time * 0.05).map((channel, index) =>
+          mix(channel, white[index] ?? 1, heat * near),
+        );
+        across.addColorStop(at, css(color, mix(0.6, 1, near)));
       }
+      return across;
+    };
+
+    const light = sea.light * wave.light;
+    ctx.save();
+    ctx.globalCompositeOperation = "lighter";
+    ctx.lineJoin = "round";
+    // The water: three sheets of light, one behind the other, so it is brightest at the foot.
+    ctx.fillStyle = paint(0.15);
+    for (const [depth, strength] of [
+      [1, 0.11],
+      [0.6, 0.12],
+      [0.2, 0.14],
+    ] as const) {
+      const sheet = line(depth);
+      sheet.lineTo(width + STEP, height);
+      sheet.lineTo(-STEP, height);
+      ctx.globalAlpha = strength * light;
+      ctx.fill(sheet);
     }
+    ctx.strokeStyle = paint(0.35);
+    ctx.lineWidth = 1;
+    for (let index = 0; index < wave.strands - 1; index++) {
+      const depth = index / (wave.strands - 1);
+      ctx.globalAlpha = mix(0.14, 0.6, depth ** 2) * light;
+      ctx.stroke(line(depth));
+    }
+    // The crest: a white-hot line.
+    const crest = line(1);
+    ctx.strokeStyle = paint(0.85);
+    ctx.lineWidth = 2;
+    ctx.globalAlpha = light;
+    ctx.stroke(crest);
+    ctx.restore();
+  }
+
+  /** The glow around all that is drawn so far. Halved step by step, for one big step would skip most of a thin line. */
+  function drawBloom(ctx: CanvasRenderingContext2D, width: number, height: number) {
+    let from = canvas;
+    halves.forEach((half, index) => {
+      const share = 2 ** (index + 1);
+      Object.assign(half, { width: Math.ceil(width / share), height: Math.ceil(height / share) }); // this clears it too
+      half.getContext("2d")?.drawImage(from, 0, 0, half.width, half.height);
+      from = half;
+    });
     ctx.save();
     ctx.globalCompositeOperation = "lighter";
     ctx.imageSmoothingQuality = "high";
-    ctx.globalAlpha = 0.6;
-    ctx.drawImage(haze, inset, height - rows * PITCH, columns * PITCH, rows * PITCH);
-    if (farCtx) {
-      Object.assign(far, { width: Math.ceil(columns / 5), height: Math.ceil(rows / 5) }); // this clears it too
-      farCtx.drawImage(haze, 0, 0, far.width, far.height);
-      ctx.globalAlpha = 0.55;
-      ctx.drawImage(far, inset, height - far.height * PITCH * 5, far.width * PITCH * 5, far.height * PITCH * 5);
+    for (const [half, strength] of [
+      [halves[2], 0.35],
+      [halves[4], 0.45],
+    ] as const) {
+      ctx.globalAlpha = strength;
+      if (half) ctx.drawImage(half, 0, 0, width, height);
     }
     ctx.restore();
   }
@@ -248,7 +295,8 @@ export function createDots(canvas: HTMLCanvasElement) {
       time += elapsed / 1000;
       readingFor = scene.mood === "reading" ? (readingFor ?? 0) + elapsed / 1000 : null;
       settle(scene, width, elapsed);
-      drawGrid(ctx, width, height, scene.mood);
+      for (const wave of WAVES) drawWave(ctx, width, height, scene.mood, wave);
+      drawBloom(ctx, width, height);
       if (readingFor !== null && scene.pill) {
         drawPillGlow(ctx, scene.pill, readingFor);
         if (scene.photo) drawPour(ctx, scene.photo, scene.pill, readingFor);

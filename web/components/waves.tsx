@@ -1,8 +1,8 @@
 "use client";
 
 import { type RefObject, useEffect, useRef } from "react";
-import { createDots, type Mood } from "@/lib/dots";
 import { prefersStill, whileVisible } from "@/lib/gl";
+import { createWaves, type Mood } from "@/lib/waves";
 
 type Props = {
   mood: Mood;
@@ -11,8 +11,8 @@ type Props = {
   pill: RefObject<HTMLElement | null>;
 };
 
-/** The glowing dots along the foot of the box they stand in. With reduced motion they are a low hill that stands still. */
-export function Dots({ mood, photo, pill }: Props) {
+/** The glowing waves along the foot of the box they stand in. With reduced motion they are a low swell that stands still. */
+export function Waves({ mood, photo, pill }: Props) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const now = useRef(mood);
   useEffect(() => {
@@ -23,9 +23,9 @@ export function Dots({ mood, photo, pill }: Props) {
     const element = canvas.current;
     const box = element?.closest("section");
     if (!element || !box) return;
-    const dots = createDots(element);
+    const waves = createWaves(element);
     if (prefersStill()) {
-      const redraw = new ResizeObserver(() => dots.draw({ mood: "idle", pointer: null, photo: null, pill: null }, 0));
+      const redraw = new ResizeObserver(() => waves.draw({ mood: "idle", pointer: null, photo: null, pill: null }, 0));
       redraw.observe(element);
       return () => redraw.disconnect();
     }
@@ -51,7 +51,7 @@ export function Dots({ mood, photo, pill }: Props) {
       return place ? new DOMRect(place.x - frame.x, place.y - frame.y, place.width, place.height) : null;
     };
     const stop = whileVisible(element, (_, elapsed) =>
-      dots.draw({ mood: now.current, pointer, photo: inBox(photo.current), pill: inBox(pill.current) }, elapsed),
+      waves.draw({ mood: now.current, pointer, photo: inBox(photo.current), pill: inBox(pill.current) }, elapsed),
     );
     return () => {
       stop();
@@ -60,7 +60,7 @@ export function Dots({ mood, photo, pill }: Props) {
   }, [photo, pill]);
 
   return (
-    <div aria-hidden="true" className="drop-dots">
+    <div aria-hidden="true" className="drop-waves">
       <canvas ref={canvas} className="size-full" />
     </div>
   );
