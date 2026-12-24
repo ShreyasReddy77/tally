@@ -49,6 +49,15 @@ export function SiteHeader() {
         >
           Review
         </Link>
+        {/* A phone has no room for a third link: there the way in is the button on the review queue. */}
+        <Link
+          href="/review/audit"
+          onNavigate={keepPlace}
+          aria-current={pathname === "/review/audit" ? "page" : undefined}
+          className="link whitespace-nowrap max-md:hidden"
+        >
+          Audit log
+        </Link>
         <Link
           href="/method"
           onNavigate={keepPlace}

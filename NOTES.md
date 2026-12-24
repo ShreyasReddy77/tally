@@ -419,3 +419,5 @@ Remove-Item Env:DATABASE_URL
   tall, because then an empty log pulled the footer up (0.130). Now every state is that tall: 0.000 with 5 events and with none, at 1280x800 and 360x740
   (`PerformanceObserver` on `layout-shift`, built site, one load each, light and dark).
 - Not a bug: `agent-browser fill` with an empty text does not count as an edit. Clearing the discount with real keys (Delete, Backspace, cut) is saved.
+- He tried the page on his laptop and could not find the log: its only way in was a small link in a line of text on `/review`. Now "Audit log" stands in the header from
+  768 px up, and `/review` has a button "Open your audit log" at every width. The local copy he saw also had no saved report, so home and `/method` had no figures.

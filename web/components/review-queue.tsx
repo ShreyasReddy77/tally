@@ -23,13 +23,9 @@ export function ReviewQueue() {
       title="Review queue"
       intro="Tally was not sure of these receipts, so a person decides. This copy of the queue is yours: nobody else sees what you change."
     >
-      <p className="mt-2 text-ink-soft">
-        What you decide is kept in your{" "}
-        <Link href="/review/audit" className="link text-ink">
-          audit log
-        </Link>
-        .
-      </p>
+      <Link href="/review/audit" className="pill pill-line mt-5">
+        Open your audit log
+      </Link>
       <div className="mt-10">
         {answer.state === "ready" && answer.data.length > 0 ? (
           <Rows queue={answer.data} />

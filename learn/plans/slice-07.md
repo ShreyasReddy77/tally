@@ -87,6 +87,7 @@ colour, no new motion: the heading comes in as on `/review`, the rows with the e
 | No changes: approve, reject | "Nothing changed" | | |
 | No changes: undo | "Back in the queue, as you left it" | | |
 
+**The way in** (changed after he could not find it, 24 Dec): "Audit log" in the header from 768 px up, and a button on `/review`. First plan:
 **The way in:** `/review` says under its intro, in every state: "What you decide is kept in your audit log", with the link. Not in the header: at
 360 px it has no room for a fifth link. On `/review/audit` the header already shows "Review queue" as the way back.
 
