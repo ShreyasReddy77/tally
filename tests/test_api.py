@@ -142,6 +142,7 @@ def test_samples_are_served_with_no_model_call(provider: FakeProvider) -> None:
         "/api/samples/dev-001",
         "/api/samples/dev-001/image",
         "/api/reports",
+        "/api/uploads",
         "/api/review",
         "/api/review/audit",
         "/api/review/dev-001",
@@ -158,9 +159,9 @@ def test_missing_database_url_stops_the_api_at_startup(monkeypatch: pytest.Monke
         pass
 
 
-def test_api_starts_without_the_model_gateway_or_pyarrow() -> None:
+def test_api_starts_without_pyarrow() -> None:
     script = "import sys, tally.api; print(*sys.modules)"
     loaded = subprocess.run([sys.executable, "-c", script], capture_output=True, text=True, check=True).stdout.split()
 
     assert "tally.api" in loaded
-    assert not {"tally.llm", "tally.cord", "pyarrow"} & set(loaded)
+    assert not {"tally.cord", "pyarrow"} & set(loaded)

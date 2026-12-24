@@ -1,10 +1,13 @@
 import hashlib
 import json
+import sqlite3
 import struct
 import threading
+import traceback
 import zlib
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import closing
 from datetime import UTC, datetime, timedelta, tzinfo
 from io import BytesIO
 from pathlib import Path
@@ -15,9 +18,12 @@ import httpx
 import pytest
 from conftest import FakeLangfuse, FakeProvider, png
 from fastapi import HTTPException
+from fastapi.testclient import TestClient
 from PIL import ExifTags, Image
+from sqlalchemy.exc import DBAPIError
 
 from tally import llm, storage
+from tally.api import app
 from tally.check import check_receipt
 from tally.reader import FLASH_LITE_READER, GEMINI_VOTER, HAIKU_READER
 from tally.upload import as_photo, read_upload
@@ -70,6 +76,18 @@ def refusal_of(visitor: str, file: bytes) -> tuple[int, str]:
     return refused.value.status_code, refused.value.detail
 
 
+def new_visitor() -> TestClient:
+    """A browser that opened the upload page. Over https, else the client would not send the Secure cookie back."""
+    browser = TestClient(app, base_url="https://testserver", raise_server_exceptions=False)
+    assert browser.get("/api/uploads").status_code == 200
+    return browser
+
+
+@pytest.fixture
+def client() -> TestClient:
+    return new_visitor()
+
+
 def nothing() -> None:
     pass
 
@@ -109,10 +127,9 @@ def test_a_visitors_call_that_may_have_been_paid_is_not_sent_again(
 
 
 def test_an_upload_leaves_no_trace_and_no_cache_file(
-    provider: FakeProvider, langfuse: FakeLangfuse, capsys: pytest.CaptureFixture[str]
+    client: TestClient, langfuse: FakeLangfuse, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    with llm.for_a_visitor(nothing):
-        check_receipt(PHOTO)
+    assert client.post("/api/uploads", content=PHOTO).status_code == 200
 
     assert langfuse.traces == []
     assert not llm.CACHE_DIR.exists()
@@ -327,3 +344,222 @@ def test_a_dead_reading_can_be_sent_again(set_clock: Callable[[datetime], None])
     again = read_upload(VISITOR, PHOTO)
     assert again.receipt_id != dead
     assert (storage.list_uploads(VISITOR), left()) == ([again], 18)  # the dead one may have been paid
+
+
+TOO_LARGE = "This file is over 2 MB. Crop the photo to the receipt, or save it smaller, and try again."
+NOT_A_PHOTO = (
+    "Tally cannot read this file as a photo. Use a JPEG, PNG or WebP. "
+    "An iPhone's HEIC photo has to be saved as JPEG first."
+)
+
+
+def in_pieces(file: bytes) -> Iterator[bytes]:
+    """Sent like this, the request has no Content-Length."""
+    for start in range(0, len(file), 100_000):
+        yield file[start : start + 100_000]
+
+
+@pytest.mark.parametrize("sent_as", [bytes, in_pieces])
+def test_a_file_over_2_mb_is_refused(
+    client: TestClient, provider: FakeProvider, sent_as: Callable[[bytes], Any]
+) -> None:
+    padded = PHOTO + bytes(2 * 1024 * 1024 - len(PHOTO))  # a PNG ends itself: what follows is not read
+
+    answer = client.post("/api/uploads", content=sent_as(padded + b"\0"))
+
+    assert (answer.status_code, answer.json()) == (413, {"detail": TOO_LARGE})
+    assert (provider.calls, client.get("/api/uploads").json()["uploads"]) == ([], [])
+    assert client.post("/api/uploads", content=sent_as(padded)).status_code == 200  # exactly 2 MB
+
+
+@pytest.mark.parametrize(
+    "file",
+    [
+        b"",
+        b"just text, whatever the file is called",
+        b"%PDF-1.7\n",
+        b"\x00\x00\x00\x18ftypheic\x00\x00\x00\x00mif1heic",
+        saved_as("GIF", Image.new("RGB", (40, 60))),
+        *(saved_as(kind, Image.effect_noise((40, 60), 60))[:-900] for kind in ("JPEG", "PNG", "WEBP")),
+    ],
+    ids=["empty", "text", "pdf", "heic", "gif", "cut-off jpeg", "cut-off png", "cut-off webp"],
+)
+def test_a_file_that_is_not_a_photo_is_refused(client: TestClient, provider: FakeProvider, file: bytes) -> None:
+    answer = client.post("/api/uploads", content=file, headers={"Content-Type": "image/jpeg"})
+
+    assert (answer.status_code, answer.json()) == (415, {"detail": NOT_A_PHOTO})
+    mine = client.get("/api/uploads").json()
+    assert (provider.calls, mine["uploads"], mine["left_today"]) == ([], [], 20)
+
+
+def test_an_upload_is_listed_and_opened_like_a_sample(
+    client: TestClient, set_clock: Callable[[datetime], None]
+) -> None:
+    set_clock(NOON)
+    sent = client.post("/api/uploads", content=PHOTO)
+
+    assert sent.status_code == 200
+    summary = sent.json()
+    receipt_id = summary["receipt_id"]
+    assert summary == {
+        "receipt_id": receipt_id,
+        "at": "2026-12-24T12:00:00Z",
+        "calls": 3,
+        "outcome": "review queue",
+        "total": 23_000,
+    }
+    assert client.get("/api/uploads").json() == {
+        "uploads": [summary],
+        "left_today": 19,
+        "opens_at": "2026-12-25T00:00:00Z",
+    }
+    receipt = client.get(f"/api/uploads/{receipt_id}").json()
+    assert receipt == {
+        "receipt_id": receipt_id,
+        "fields": json.loads(fields()),
+        "confidence": {**dict.fromkeys(receipt["confidence"], 1.0), "line_items": 0.75, "total": 0.75},
+        "doubtful": {"line_items": ["disagreement"], "total": ["disagreement"]},
+        "outcome": "review queue",
+        "score": 0.75,
+        "threshold": 1.0,
+    }
+    image = client.get(f"/api/uploads/{receipt_id}/image")
+    assert image.headers["content-type"] == "image/jpeg"
+    with Image.open(BytesIO(image.content)) as photo:
+        assert (photo.format, photo.size) == ("JPEG", (40, 60))
+
+
+def test_one_still_being_read_answers_202(client: TestClient, provider: FakeProvider) -> None:
+    answers: list[Any] = []
+
+    def tap_again() -> None:
+        answers.append(client.post("/api/uploads", content=PHOTO))
+        provider.meanwhile = nothing
+
+    provider.meanwhile = tap_again
+    first = client.post("/api/uploads", content=PHOTO).json()
+
+    [second] = answers
+    assert second.status_code == 202
+    assert second.json() == {**first, "calls": 1, "outcome": None, "total": None}
+
+
+def test_an_upload_shows_only_for_the_visitor_who_sent_it(client: TestClient) -> None:
+    sent = client.post("/api/uploads", content=PHOTO).json()
+    decision = {"decision": "approve", "fields": json.loads(fields())}
+
+    def answers_for(browser: TestClient, receipt_id: str) -> list[tuple[int, str]]:
+        answers = [
+            browser.get(f"/api/uploads/{receipt_id}"),
+            browser.get(f"/api/uploads/{receipt_id}/image"),
+            browser.get(f"/api/review/{receipt_id}"),
+            browser.post(f"/api/review/{receipt_id}/decision", json=decision),
+            browser.post(f"/api/review/{receipt_id}/undo"),
+            browser.get(f"/api/samples/{receipt_id}"),
+            browser.get(f"/api/samples/{receipt_id}/image"),
+        ]
+        return [(answer.status_code, answer.text.replace(receipt_id, "ID")) for answer in answers]
+
+    no_cookie = TestClient(app, base_url="https://testserver")
+    for stranger in (new_visitor(), no_cookie):
+        found = answers_for(stranger, sent["receipt_id"])
+        assert {status for status, _ in found} == {404}
+        assert found == answers_for(stranger, "up-0123456789ab")  # one that never was
+        for path in ("/api/review", "/api/review/audit", "/api/samples"):
+            assert stranger.get(path).json() == []
+        assert stranger.get("/api/uploads").json()["uploads"] == []
+
+    statuses = [status for status, _ in answers_for(client, sent["receipt_id"])]
+    assert statuses == [200, 200, 200, 204, 204, 404, 404]  # it is there, but never among the samples
+
+
+@pytest.mark.usefixtures("samples")
+def test_an_upload_in_the_review_queue_can_be_approved_rejected_and_undone(client: TestClient) -> None:
+    receipt_id = client.post("/api/uploads", content=PHOTO).json()["receipt_id"]
+    path = f"/api/review/{receipt_id}"
+    waiting = {"receipt_id": receipt_id, "total": 23_000, "doubtful_fields": 2, "decision": None}
+    queue = client.get("/api/review").json()
+    assert (queue[0], [row["receipt_id"] for row in queue]) == (waiting, [receipt_id, "dev-001"])
+    receipt = client.get(path).json()
+    assert (receipt["doubtful_items"], receipt["boxes"], receipt["decision"]) == ([0], [], None)
+
+    edited = {**receipt["fields"], "total": 24_000}
+    assert client.post(f"{path}/decision", json={"decision": "approve", "fields": edited}).status_code == 204
+    assert client.get("/api/review").json()[0] == {**waiting, "total": 24_000, "decision": "approve"}
+    assert client.post(f"{path}/undo").status_code == 204
+    assert client.post(f"{path}/decision", json={"decision": "reject", "fields": edited}).status_code == 204
+
+    events = client.get("/api/review/audit").json()
+    assert [(event["receipt_id"], event["action"]) for event in events] == [
+        (receipt_id, "reject"),
+        (receipt_id, "undo"),
+        (receipt_id, "approve"),
+    ]
+    assert events[0]["changes"] == [{"field": "total", "old": 23_000, "new": 24_000}]
+    assert [row["receipt_id"] for row in new_visitor().get("/api/review").json()] == ["dev-001"]
+
+
+def test_an_approved_upload_has_a_receipt_and_is_not_in_the_queue(client: TestClient, provider: FakeProvider) -> None:
+    provider.answers[FLASH_LITE_READER] = fields()
+
+    receipt_id = client.post("/api/uploads", content=PHOTO).json()["receipt_id"]
+
+    assert client.get(f"/api/uploads/{receipt_id}").json()["outcome"] == "auto-approve"
+    assert client.get("/api/review").json() == []
+    assert client.get(f"/api/review/{receipt_id}").status_code == 404
+
+
+def test_upload_answers_are_never_cached(
+    client: TestClient, provider: FakeProvider, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    sent = client.post("/api/uploads", content=PHOTO)
+    receipt_id = sent.json()["receipt_id"]
+    answers = [
+        sent,
+        client.get("/api/uploads"),
+        client.get(f"/api/uploads/{receipt_id}"),
+        client.get(f"/api/uploads/{receipt_id}/image"),
+        client.get("/api/uploads/up-0"),
+        client.get("/api/uploads/up-0/image"),
+        client.post("/api/uploads", content=bytes(2 * 1024 * 1024 + 1)),
+        client.post("/api/uploads", content=b"text"),
+    ]
+    provider.credit = threading.Semaphore(0)
+    answers.append(client.post("/api/uploads", content=png(9, 9)))
+    monkeypatch.setattr(storage, "UPLOADS_A_DAY", 1)
+    answers.append(client.post("/api/uploads", content=png(8, 9)))
+    monkeypatch.delenv("DATABASE_URL")  # a mistake of ours
+    answers.append(client.get("/api/uploads"))
+
+    assert [answer.status_code for answer in answers] == [200, 200, 200, 200, 404, 404, 413, 415, 503, 429, 500]
+    assert {answer.headers.get("cache-control") for answer in answers} == {"private, no-store"}
+    assert answers[-1].json() == {"detail": "Something went wrong at Tally. Try again later."}
+
+
+def test_the_upload_page_makes_the_sandbox_before_anything_is_sent() -> None:
+    browser = TestClient(app, base_url="https://testserver")
+
+    answer = browser.get("/api/uploads")
+
+    visitor = browser.cookies["tally_visitor"]
+    assert answer.headers["set-cookie"] == (
+        f"tally_visitor={visitor}; HttpOnly; Max-Age=604800; Path=/api; SameSite=lax; Secure"
+    )
+    browser.get("/api/uploads")
+    browser.post("/api/uploads", content=PHOTO)
+    assert browser.cookies["tally_visitor"] == visitor
+
+
+def test_a_database_error_never_prints_a_receipt(client: TestClient, tmp_path: Path) -> None:
+    with closing(sqlite3.connect(tmp_path / "tally.db")) as database, database:
+        database.execute(
+            "CREATE TRIGGER full BEFORE UPDATE OF verdict ON uploads BEGIN SELECT RAISE(ABORT, 'full'); END"
+        )
+
+    with pytest.raises(DBAPIError) as error:
+        read_upload(VISITOR, PHOTO)
+
+    printed = "".join(traceback.format_exception(error.value))
+    assert "UPDATE uploads SET verdict" in printed
+    assert "Kopi Susu" not in printed
+    assert (storage.list_uploads(VISITOR), left()) == ([], 19)  # it was paid
