@@ -1,19 +1,25 @@
 import base64
 import json
+import sqlite3
 import sys
 from collections.abc import Callable
+from contextlib import closing
 from dataclasses import dataclass, field
+from datetime import datetime, tzinfo
 from io import BytesIO
 from pathlib import Path
 from threading import Semaphore
+from typing import Any, Self
 
 import httpx
 import pyarrow as pa
 import pyarrow.parquet as pq
 import pytest
+from fastapi.testclient import TestClient
 from PIL import Image
 
-from tally import PROJECT_DIR, cord, llm, score, tracing
+from tally import PROJECT_DIR, cord, llm, score, storage, tracing
+from tally.api import app
 from tally.freeze import setup_hash
 from tally.reader import FLASH_LITE_READER, GEMINI_VOTER, HAIKU_READER
 from tally.receipt import FIELD_NAMES, EvalRecord, LineItem, ReceiptFields, Verdict
@@ -198,3 +204,37 @@ def real_verdict(receipt_id: str) -> Verdict:
 def save_the_report(run: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(sys, "argv", ["tally.score", "dev", str(run), "--save"])
     score.main()
+
+
+@pytest.fixture
+def database(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    monkeypatch.setenv("DATABASE_URL", f"sqlite:///{(tmp_path / 'tally.db').as_posix()}")
+    storage.uploads_left()  # makes the tables, as on the live site: a test's threads would race to make them
+
+
+@pytest.fixture
+def set_clock(monkeypatch: pytest.MonkeyPatch) -> Callable[[datetime], None]:
+    """Stops the database's clock at a moment."""
+
+    def stop_at(moment: datetime) -> None:
+        class StoppedClock(datetime):
+            @classmethod
+            def now(cls, tz: tzinfo | None = None) -> Self:
+                return cls.fromisoformat(moment.isoformat())
+
+        monkeypatch.setattr(storage, "datetime", StoppedClock)
+
+    return stop_at
+
+
+def new_visitor() -> TestClient:
+    """A browser that opened the upload page. Over https, else the client would not send the Secure cookie back."""
+    browser = TestClient(app, base_url="https://testserver", raise_server_exceptions=False)
+    assert browser.get("/api/uploads").status_code == 200
+    return browser
+
+
+def rows(database: Path, *tables: str) -> dict[str, list[Any]]:
+    """Every row of these tables, to compare them before and after. The API has no way to show boxes of any receipt."""
+    with closing(sqlite3.connect(database)) as connection:
+        return {table: connection.execute(f"SELECT * FROM {table} ORDER BY 1, 2").fetchall() for table in tables}

@@ -107,6 +107,13 @@ _uploads = Table(
     Column("at", String, nullable=False),  # ISO text, UTC
     UniqueConstraint("visitor", "content_hash"),
 )
+# No foreign key: both ids may be gone. An upload without a row is not flagged.
+_near_duplicates = Table(
+    "near_duplicates",
+    _metadata,
+    Column("receipt_id", String, primary_key=True),
+    Column("earlier_id", String, nullable=False),
+)
 _upload_days = Table(
     "upload_days",
     _metadata,
@@ -147,6 +154,7 @@ class Upload(BaseModel):
     at: datetime  # UTC
     calls: int  # model calls started
     verdict: Verdict | None  # None while it is read
+    near_duplicate_of: str | None  # the earlier receipt it repeats, which may be past its 7 days by now
 
 
 class UploadsLeft(BaseModel):
@@ -283,11 +291,12 @@ def count_call(receipt_id: str) -> None:
         connection.execute(update(_uploads).where(_uploads.c.id == receipt_id).values(calls=_uploads.c.calls + 1))
 
 
-def finish_upload(receipt_id: str, verdict: Verdict) -> None:
+def finish_upload(receipt_id: str, verdict: Verdict, near_duplicate_of: str | None) -> None:
+    """Save the verdict and the flag, both or neither. Nothing when the upload is gone: its reading took too long."""
+    save_verdict = update(_uploads).where(_uploads.c.id == receipt_id).values(verdict=verdict.model_dump(mode="json"))
     with _engine().begin() as connection:
-        connection.execute(
-            update(_uploads).where(_uploads.c.id == receipt_id).values(verdict=verdict.model_dump(mode="json"))
-        )
+        if connection.execute(save_verdict).rowcount and near_duplicate_of:
+            connection.execute(insert(_near_duplicates).values(receipt_id=receipt_id, earlier_id=near_duplicate_of))
 
 
 def drop_upload(receipt_id: str, *, give_back: bool) -> None:
@@ -298,7 +307,7 @@ def drop_upload(receipt_id: str, *, give_back: bool) -> None:
     this = _uploads.c.id == receipt_id
     with _engine().begin() as connection:
         claimed_at = connection.execute(select(_uploads.c.at).where(this)).scalar_one_or_none()
-        connection.execute(delete(_uploads).where(this))
+        _delete_uploads(connection, this)
         if claimed_at and give_back:
             day = datetime.fromisoformat(claimed_at).date().isoformat()
             used = _upload_days.c.used - 1
@@ -339,7 +348,7 @@ def delete_expired() -> None:
     """Delete what is older than 7 days: uploads with all that belongs to them, audit events, and reviews left with none.
     Readings that died go too, whatever their age.
 
-    It takes no argument and names three tables, so nothing can point it at the samples, their boxes or the reports.
+    It takes no argument and names four tables, so nothing can point it at the samples, their boxes or the reports.
     """
     left_alone = ~exists().where(
         _audit_events.c.visitor == _reviews.c.visitor, _audit_events.c.receipt_id == _reviews.c.receipt_id
@@ -392,7 +401,14 @@ def _is_live(now: datetime) -> ColumnElement[bool]:
 
 def _load_uploads(which: ColumnElement[bool]) -> list[Upload]:
     query = (
-        select(_uploads.c.id.label("receipt_id"), _uploads.c.at, _uploads.c.calls, _uploads.c.verdict)
+        select(
+            _uploads.c.id.label("receipt_id"),
+            _uploads.c.at,
+            _uploads.c.calls,
+            _uploads.c.verdict,
+            _near_duplicates.c.earlier_id.label("near_duplicate_of"),
+        )
+        .select_from(_uploads.outerjoin(_near_duplicates, _near_duplicates.c.receipt_id == _uploads.c.id))
         .where(which & _is_live(datetime.now(UTC)))
         .order_by(_uploads.c.at.desc())
     )
@@ -401,9 +417,11 @@ def _load_uploads(which: ColumnElement[bool]) -> list[Upload]:
 
 
 def _delete_uploads(connection: Connection, which: ColumnElement[bool]) -> None:
-    """Delete these uploads and their audit events, which hold the same amounts. Their reviews go in the clean-up."""
+    """Delete these uploads, their flags and their audit events, which hold the same amounts. Their reviews go in the
+    clean-up."""
     ids = select(_uploads.c.id).where(which)
     connection.execute(delete(_audit_events).where(_audit_events.c.receipt_id.in_(ids)))
+    connection.execute(delete(_near_duplicates).where(_near_duplicates.c.receipt_id.in_(ids)))
     connection.execute(delete(_uploads).where(which))
 
 

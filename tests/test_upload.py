@@ -17,7 +17,7 @@ from typing import Any, Self
 
 import httpx
 import pytest
-from conftest import FakeLangfuse, FakeProvider, png, save_the_report
+from conftest import FakeLangfuse, FakeProvider, new_visitor, png, rows, save_the_report
 from fastapi import HTTPException
 from fastapi.testclient import TestClient
 from PIL import ExifTags, Image, ImageOps
@@ -30,6 +30,7 @@ from tally.reader import FLASH_LITE_READER, GEMINI_VOTER, HAIKU_READER
 from tally.receipt import FieldBox
 from tally.upload import as_photo, read_upload
 
+pytestmark = pytest.mark.usefixtures("database")
 PHOTO = png(40, 60)
 VISITOR, OTHER = "a" * 32, "b" * 32
 
@@ -47,27 +48,6 @@ def readers(provider: FakeProvider) -> None:
     provider.answers = {FLASH_LITE_READER: fields(25_000), HAIKU_READER: fields(), GEMINI_VOTER: fields()}
 
 
-@pytest.fixture(autouse=True)
-def database(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
-    monkeypatch.setenv("DATABASE_URL", f"sqlite:///{(tmp_path / 'tally.db').as_posix()}")
-    storage.uploads_left()  # makes the tables, as on the live site: a test's threads would race to make them
-
-
-@pytest.fixture
-def set_clock(monkeypatch: pytest.MonkeyPatch) -> Callable[[datetime], None]:
-    """Stops the database's clock at a moment."""
-
-    def stop_at(moment: datetime) -> None:
-        class StoppedClock(datetime):
-            @classmethod
-            def now(cls, tz: tzinfo | None = None) -> Self:
-                return cls.fromisoformat(moment.isoformat())
-
-        monkeypatch.setattr(storage, "datetime", StoppedClock)
-
-    return stop_at
-
-
 def left() -> int:
     return storage.uploads_left().left_today
 
@@ -78,22 +58,9 @@ def refusal_of(visitor: str, file: bytes) -> tuple[int, str]:
     return refused.value.status_code, refused.value.detail
 
 
-def new_visitor() -> TestClient:
-    """A browser that opened the upload page. Over https, else the client would not send the Secure cookie back."""
-    browser = TestClient(app, base_url="https://testserver", raise_server_exceptions=False)
-    assert browser.get("/api/uploads").status_code == 200
-    return browser
-
-
 @pytest.fixture
 def client() -> TestClient:
     return new_visitor()
-
-
-def rows(database: Path, *tables: str) -> dict[str, list[Any]]:
-    """Every row of these tables, to compare them before and after. The API has no way to show boxes of any receipt."""
-    with closing(sqlite3.connect(database)) as connection:
-        return {table: connection.execute(f"SELECT * FROM {table} ORDER BY 1, 2").fetchall() for table in tables}
 
 
 def nothing() -> None:

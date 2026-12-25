@@ -14,6 +14,8 @@ from PIL import Image, ImageOps
 
 from tally import llm, storage
 from tally.check import check_receipt
+from tally.duplicates import points_apart, same_items, same_total, similar_photos
+from tally.receipt import ReceiptFields
 
 MAX_PIXELS = 50_000_000
 # Pure noise at this size is 3.6 MB as JPEG: under aicredits.in's 5 MiB for a message and Vercel's 4.5 MB for an answer.
@@ -47,24 +49,39 @@ def read_upload(visitor: str, file: bytes) -> storage.Upload:
         opens = format_datetime(storage.uploads_left().opens_at, usegmt=True)
         raise HTTPException(429, CAP_REACHED, {"Retry-After": opens}) from error
     if receipt_id:
-        _read(receipt_id, photo)
+        _read(visitor, receipt_id, photo)
     upload = storage.find_upload(visitor, content_hash)
     if upload is None:  # a second tap whose first one has just failed
         raise HTTPException(503, NO_ANSWER)
     return upload
 
 
-def _read(receipt_id: str, photo: bytes) -> None:
+def _read(visitor: str, receipt_id: str, photo: bytes) -> None:
     saved = False
     with llm.for_a_visitor(receipt_id, on_call=lambda: storage.count_call(receipt_id)) as visit:
         try:
-            storage.finish_upload(receipt_id, check_receipt(photo))
+            verdict = check_receipt(photo)
+            storage.finish_upload(receipt_id, verdict, _earlier_receipt(visitor, photo, verdict.fields))
             saved = True
         except llm.NoAnswer as error:
             raise HTTPException(503, NO_ANSWER) from error
         finally:
             if not saved:
                 storage.drop_upload(receipt_id, give_back=not visit.maybe_paid)
+
+
+def _earlier_receipt(visitor: str, photo: bytes, fields: ReceiptFields) -> str | None:
+    """The oldest of the visitor's own uploads that this one repeats. Another visitor's is never named: it would tell that
+    somebody else sent it.
+    """
+    # shortcut: two copies read at the same moment in two tabs do not see each other, a lock per visitor if that is seen
+    for earlier in reversed(storage.list_uploads(visitor)):
+        read = earlier.verdict.fields if earlier.verdict else None
+        if read and same_total(read, fields) and same_items(read, fields):
+            image = storage.load_upload_image(visitor, earlier.receipt_id)
+            if image and similar_photos(points_apart(image, photo)):
+                return earlier.receipt_id
+    return None
 
 
 def as_photo(file: bytes) -> bytes:
