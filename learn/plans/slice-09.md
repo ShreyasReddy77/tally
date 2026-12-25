@@ -15,11 +15,11 @@ flowchart LR
 
 ## Questions for him
 
-1. **May a flagged near-duplicate still be auto-approved?** `SPEC.md` (story 25) says only "flagged, so that the same receipt is not claimed twice". **Recommended: no, it goes to the
-   review queue**, whatever its confidence. An approval with a flag on it still pays the claim twice. A person can approve it with one press. The published straight-through rate does not
-   change: it comes from CORD receipts, not uploads. If he says yes: `_outcome` below and its test fall away, and the flag is only words.
-2. **May this ticket go up to Rs 40 instead of 30, if needed?** The measurement is about Rs 20, but one vote can cost Rs 3, and one time in four it passes the Rs 23 where the run has to stop.
-   **Recommended: yes.** It is only spent if the votes are dear. If no: the run stops at Rs 23, and what was read is not paid again.
+1. **May a flagged near-duplicate still be auto-approved?** **No, it goes to the review queue (his answer, 25 Dec).** `SPEC.md` (story 25) says only "flagged, so that the same receipt is not claimed twice". It goes there
+   whatever its confidence. An approval with a flag on it still pays the claim twice. A person can approve it with one press. The published straight-through rate does not
+   change: it comes from CORD receipts, not uploads.
+2. **May this ticket go up to Rs 40 instead of 30, if needed?** **Yes (his answer, 25 Dec).** The measurement is about Rs 20, but one vote can cost Rs 3, and one time in four it passes the Rs 23 where the run has to stop. So it
+   stops at Rs 33 instead, and what was read is not paid again.
 3. **The look** of the flag and of the new part of `/method`: he sees both (desktop, phone, light, dark) before they go live, as always.
 
 Good to know, nothing to decide: a second photo taken anew of the same paper is **not** measured. CORD has no such pair, and `/method` says so.
@@ -178,12 +178,12 @@ After 7 days the earlier one is gone and the link opens the page that says so al
 
 1. `duplicates.py`. 2. Flag in storage, upload, clean-up. 3. API and outcome. 4. The command with its tests, faked. 5. **The paid run**, after its code is committed. 6. Web, then he sees it. 7. Docs.
 
-**The paid run:** `env -u AICREDITS_API_KEY uv run --env-file .env python -m tally.measure_duplicates` in Git Bash. Watch the summed `cost` in `data/cache/calls.jsonl`. **At Rs 23 (Rs 33 if question 2 is
-a yes) stop with Ctrl+C and ask him**; what was read is not paid again. Never publish a part of the 48: leaving out the late ones would be choosing.
+**The paid run:** `env -u AICREDITS_API_KEY uv run --env-file .env python -m tally.measure_duplicates` in Git Bash. Watch the summed `cost` in `data/cache/calls.jsonl`. **At Rs 33 stop
+with Ctrl+C and ask him**; what was read is not paid again. Never publish a part of the 48: leaving out the late ones would be choosing.
 
 ## Going live
 
-1. His ok on the look and on question 1.
+1. His ok on the look.
 2. From the laptop, `--save` with Neon's address (the way is in `PROGRESS.md`). This makes both tables before two cold functions race to, and publishes the counts. The live API does not know the tables and is not touched.
 3. Merge. Old uploads open as before.
 4. Live check, about Rs 1 to 2: one dev receipt, then an altered copy of it: flagged, in the queue, the link opens the first. The copy from a second browser session: not flagged. `/method` shows the command's numbers.
@@ -202,5 +202,5 @@ a yes) stop with Ctrl+C and ask him**; what was read is not paid again. Never pu
 
 **Stays out:** samples as earlier receipts, a photo turned by 90 degrees without the EXIF mark, a "not a duplicate" button (Approve is that), a setting for the limits.
 
-**Risks:** 1. The outcome now has two sources, the verdict and the flag. A place that reads `verdict.outcome` directly would still say auto-approved: grep for it in `api.py`. 2. The paid run may stop for money, question 2.
+**Risks:** 1. The outcome now has two sources, the verdict and the flag. A place that reads `verdict.outcome` directly would still say auto-approved: grep for it in `api.py`. 2. The paid run may stop for money, at Rs 33.
 3. A new photo of the same paper is likely missed when the angle or the background differs much.

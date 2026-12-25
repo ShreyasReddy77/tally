@@ -79,7 +79,7 @@ everything else is on free tiers.
 24. As an employee, I want uploading the same image twice to give me the same result, not a second claim, so that
     a double tap does nothing harmful.
 25. As an employee, I want a near-duplicate receipt (same total, same items, a very similar image) flagged, so
-    that the same receipt is not claimed twice.
+    that the same receipt is not claimed twice. A flagged receipt is never auto-approved: it goes to the review queue.
 26. As an employee, I want a photo over 2 MB made smaller by my browser before it is sent, and a clear message when it is
     still over 2 MB or not an image, so that a phone photo just works and I know how to fix the rest.
 27. As an employee, I want to be told before uploading that the image is sent to outside AI providers
