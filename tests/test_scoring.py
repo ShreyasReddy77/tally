@@ -234,15 +234,29 @@ def printed_report(
     return capsys.readouterr().out.splitlines()
 
 
-def test_report_gives_its_command_and_the_threshold_for_dev_only(
+def test_the_dev_report_gives_its_command_and_the_threshold_it_picks(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     dev = printed_report("dev", [RIGHT], tmp_path, monkeypatch, capsys)
-    test = printed_report("test", [RIGHT], tmp_path, monkeypatch, capsys)
 
     assert dev[0] == f"command: uv run python -m tally.score dev {(tmp_path / 'run.jsonl').as_posix()}"
     assert "threshold: 1.00 (lowest score with auto-approved >= 97% fully correct)" in dev
-    assert [line for line in test if line.startswith(("threshold:", "straight-through"))] == []
+
+
+def test_the_test_report_uses_the_dev_threshold_and_picks_none(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    dev = printed_report("dev", [RIGHT, WRONG_TOTAL], tmp_path, monkeypatch, capsys)
+    test = printed_report("test", [RIGHT, WRONG_TOTAL], tmp_path, monkeypatch, capsys)
+
+    def threshold_lines(report: list[str]) -> list[str]:
+        return [line for line in report if line.startswith(("threshold:", "straight-through"))]
+
+    assert threshold_lines(dev) == ["threshold: none (lowest score with auto-approved >= 97% fully correct)"]
+    assert threshold_lines(test) == [
+        "threshold: 1.00 (picked on dev, unchanged)",
+        "straight-through rate at it: 2/2 (100.0%)",
+    ]
 
 
 def test_a_share_just_under_the_target_is_not_printed_as_97_percent(

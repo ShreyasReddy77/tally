@@ -1,7 +1,7 @@
 """Score a saved run against the labels and print the report.
 
-The report: its own command, the threshold the written rule picks (dev only), reader rates, the curve, both baselines,
-every failure with its Langfuse trace id (a receipt answered from the cache has no trace).
+The report: its own command, the threshold (on dev the one the written rule picks, on test dev's own), reader rates, the
+curve, both baselines, every failure with its Langfuse trace id (a receipt answered from the cache has no trace).
 
 Usage: uv run python -m tally.score dev runs/dev-30.jsonl
 With --save it also puts the report in the database for the site (DATABASE_URL set, a run of the whole split with
@@ -60,6 +60,12 @@ def main() -> None:
             ]
         else:
             out.append(f"threshold: none ({rule})")
+    else:
+        approved = sum(record.verdict.score >= THRESHOLD for record in records)
+        out += [
+            f"threshold: {THRESHOLD:.2f} (picked on dev, unchanged)",
+            f"straight-through rate at it: {share(approved, total)}",
+        ]
     out += [
         f"{model}: {share(correct, total)} fully correct" for model, correct in report.fully_correct_by_reader.items()
     ]
