@@ -3,7 +3,8 @@
 Hides the allowed list (any other model is refused, so a typo can't pick an expensive one), a cache by request hash
 (a re-run costs nothing), pacing to the provider's limit, a log of tokens, cost and latency, and tracing. Every
 model is reached through aicredits.in, an OpenAI-compatible reseller paid from prepaid credit, so spending stops when
-it does. A visitor's upload takes a shorter way through it (`for_a_visitor`): nothing is written down but tokens and cost.
+it does. A visitor's upload takes a shorter way through it (`for_a_visitor`): one log line for
+each call is all that is written down.
 """
 
 import base64
@@ -61,6 +62,7 @@ class NoAnswer(Exception):
 class Visit:
     """The calls made for one visitor's upload."""
 
+    receipt_id: str  # for the log
     on_call: Callable[[], None]
     deadline: float
     maybe_paid: bool = False  # false only while no call can have cost anything
@@ -70,13 +72,13 @@ _visit: ContextVar[Visit | None] = ContextVar("visit", default=None)
 
 
 @contextmanager
-def for_a_visitor(on_call: Callable[[], None]) -> Iterator[Visit]:
+def for_a_visitor(receipt_id: str, on_call: Callable[[], None]) -> Iterator[Visit]:
     """Every `ask` in this block reads a visitor's own photo: no cache file, no trace, and `VISITOR_SECONDS` in all.
 
     `on_call` runs as each model is asked. A context variable, because the frozen receipt check stands between the
     caller and `ask` and cannot hand anything down.
     """
-    visit = Visit(on_call, time.monotonic() + VISITOR_SECONDS)
+    visit = Visit(receipt_id, on_call, time.monotonic() + VISITOR_SECONDS)
     token = _visit.set(visit)
     try:
         yield visit
@@ -162,7 +164,15 @@ def _call_provider(model: str, body: dict[str, object], request_hash: str, cache
 
 
 def _ask_for_a_visitor(visit: Visit, model: str, body: dict[str, object]) -> str:
-    """The raw answer to one call of a visitor's upload, or NoAnswer. Marks the visit when the call may have cost money."""
+    """The raw answer to one call of a visitor's upload, or NoAnswer. Marks the visit when the call may have cost money, and
+    logs one line either way.
+    """
+
+    def log(outcome: str) -> None:
+        # The only record of the call: no answer, no photo, and no hash that could be matched with one.
+        seconds = time.monotonic() - started
+        sys.stderr.write(f"upload {visit.receipt_id}: {model}, {outcome}, {seconds:.1f} s\n")
+
     key = _key()
     visit.on_call()
     paid_before = visit.maybe_paid
@@ -170,6 +180,7 @@ def _ask_for_a_visitor(visit: Visit, model: str, body: dict[str, object]) -> str
         _wait_for_slot()
         started = time.monotonic()
         if started >= visit.deadline:
+            log("no time left")
             raise NoAnswer(f"no time left to ask {model}")
         visit.maybe_paid = True
         try:
@@ -177,6 +188,7 @@ def _ask_for_a_visitor(visit: Visit, model: str, body: dict[str, object]) -> str
             # provider can pass the deadline, a limit on the whole call when that is seen to happen
             response = _post(key, body, visit.deadline - started)
         except httpx.HTTPError as error:
+            log(type(error).__name__)
             if isinstance(error, httpx.ConnectError | httpx.ConnectTimeout):
                 visit.maybe_paid = paid_before  # nothing was sent
             raise NoAnswer(f"{model} did not answer") from error
@@ -192,9 +204,9 @@ def _ask_for_a_visitor(visit: Visit, model: str, body: dict[str, object]) -> str
         usage = reply["usage"]
         tokens, cost = usage["total_tokens"], usage.get("cost")
     except (httpx.HTTPStatusError, ValueError, KeyError, IndexError, TypeError, AttributeError) as error:
+        log(type(error).__name__ if response.is_success else str(response.status_code))
         raise NoAnswer(f"{model} refused, or answered in an unknown form") from error
-    # The only record of the call: no answer, no photo, and no hash that could be matched with one.
-    sys.stderr.write(f"upload: {model}, {tokens} tokens, Rs {cost}, {time.monotonic() - started:.1f} s\n")
+    log(f"{tokens} tokens, Rs {cost}")
     return answer
 
 

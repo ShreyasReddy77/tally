@@ -102,7 +102,7 @@ _uploads = Table(
     Column("visitor", String, nullable=False),
     Column("content_hash", String, nullable=False),  # SHA-256 of the file as it was sent
     Column("image", LargeBinary, nullable=False),  # JPEG
-    Column("verdict", JSON(none_as_null=True)),  # null while it is read
+    Column("verdict", JSON),  # null while it is read
     Column("calls", Integer, nullable=False),  # model calls started
     Column("at", String, nullable=False),  # ISO text, UTC
     UniqueConstraint("visitor", "content_hash"),
@@ -150,8 +150,9 @@ class Upload(BaseModel):
 
 
 class UploadsLeft(BaseModel):
-    """What is left of the daily cap."""
+    """The daily cap and what is left of it."""
 
+    cap: int  # uploads a day, for the whole site
     left_today: int
     opens_at: datetime  # the next UTC midnight, when the count starts again
 
@@ -290,12 +291,15 @@ def finish_upload(receipt_id: str, verdict: Verdict) -> None:
 
 
 def drop_upload(receipt_id: str, *, give_back: bool) -> None:
-    """Remove an upload whose reading failed. `give_back` returns its place in the cap of the day it was claimed."""
+    """Remove an upload whose reading failed. `give_back` returns its place in the cap of the day it was claimed.
+
+    One that is gone already took so long that it counted as dead: its place stays used.
+    """
     this = _uploads.c.id == receipt_id
     with _engine().begin() as connection:
-        claimed_at = connection.execute(select(_uploads.c.at).where(this)).scalar_one()
+        claimed_at = connection.execute(select(_uploads.c.at).where(this)).scalar_one_or_none()
         connection.execute(delete(_uploads).where(this))
-        if give_back:
+        if claimed_at and give_back:
             day = datetime.fromisoformat(claimed_at).date().isoformat()
             used = _upload_days.c.used - 1
             connection.execute(update(_upload_days).where(_upload_days.c.day == day).values(used=used))
@@ -328,11 +332,12 @@ def uploads_left() -> UploadsLeft:
     with _engine().connect() as connection:
         used = connection.execute(select(_upload_days.c.used).where(_upload_days.c.day == today.isoformat())).scalar()
     opens_at = datetime.combine(today + timedelta(days=1), time(), UTC)
-    return UploadsLeft(left_today=UPLOADS_A_DAY - (used or 0), opens_at=opens_at)
+    return UploadsLeft(cap=UPLOADS_A_DAY, left_today=UPLOADS_A_DAY - (used or 0), opens_at=opens_at)
 
 
 def delete_expired() -> None:
     """Delete what is older than 7 days: uploads with all that belongs to them, audit events, and reviews left with none.
+    Readings that died go too, whatever their age.
 
     It takes no argument and names three tables, so nothing can point it at the samples, their boxes or the reports.
     """
@@ -340,7 +345,7 @@ def delete_expired() -> None:
         _audit_events.c.visitor == _reviews.c.visitor, _audit_events.c.receipt_id == _reviews.c.receipt_id
     )
     with _engine().begin() as connection:
-        _delete_uploads(connection, _is_expired())
+        _delete_uploads(connection, ~_is_live(datetime.now(UTC)))
         connection.execute(delete(_audit_events).where(_audit_events.c.at <= _seven_days_ago()))
         # A review has no time of its own, but each decision and undo writes an event with it: the last one is its age.
         # Locked first, for Postgres: a decision saved at this very moment is then seen by the delete and not lost.

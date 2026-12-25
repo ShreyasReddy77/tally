@@ -113,7 +113,7 @@ def test_a_visitors_check_gives_up_in_time(provider: FakeProvider, monkeypatch: 
     provider.meanwhile = lambda: seconds.append(48)  # each call takes 48 seconds
     provider.busy_answers = 1
 
-    with pytest.raises(llm.NoAnswer), llm.for_a_visitor(nothing):
+    with pytest.raises(llm.NoAnswer), llm.for_a_visitor("up-1", nothing):
         check_receipt(PHOTO)
 
     # Busy until 48, asked again at 51, answered at 99. The second reader has 1 second left, the vote is never asked.
@@ -123,12 +123,12 @@ def test_a_visitors_check_gives_up_in_time(provider: FakeProvider, monkeypatch: 
 
 
 @pytest.mark.parametrize("error", [httpx.ReadTimeout, httpx.RemoteProtocolError, httpx.ConnectError])
-def test_a_visitors_call_that_may_have_been_paid_is_not_sent_again(
+def test_a_visitors_call_that_got_no_answer_is_not_sent_again(
     provider: FakeProvider, error: type[httpx.TransportError]
 ) -> None:
     provider.lost_calls = [error("no answer")]
 
-    with pytest.raises(llm.NoAnswer), llm.for_a_visitor(nothing):
+    with pytest.raises(llm.NoAnswer), llm.for_a_visitor("up-1", nothing):
         check_receipt(PHOTO)
 
     assert len(provider.calls) == 1
@@ -142,8 +142,33 @@ def test_an_upload_leaves_no_trace_and_no_cache_file(
     assert langfuse.traces == []
     assert not llm.CACHE_DIR.exists()
     first, *others = capsys.readouterr().err.splitlines()
-    assert first == f"upload: {FLASH_LITE_READER}, 9088 tokens, Rs 3.22, 0.0 s"
+    receipt_id = client.get("/api/uploads").json()["uploads"][0]["receipt_id"]
+    assert first == f"upload {receipt_id}: {FLASH_LITE_READER}, 9088 tokens, Rs 3.22, 0.0 s"
     assert len(others) == 2
+    assert all(line.startswith(f"upload {receipt_id}: ") for line in others)
+
+
+@pytest.mark.parametrize(
+    ("trouble", "reason"),
+    [
+        ({"busy_answers": 1, "busy_status": 401}, "401"),
+        ({"credit": threading.Semaphore(0)}, "402"),
+        ({"busy_answers": 2}, "503"),
+        ({"lost_calls": [httpx.ReadTimeout("slow")]}, "ReadTimeout"),
+        ({"no_usage": True}, "KeyError"),
+    ],
+    ids=["wrong key", "no credit", "busy", "timeout", "unknown form"],
+)
+def test_a_failed_call_leaves_one_line_that_says_why(
+    provider: FakeProvider, capsys: pytest.CaptureFixture[str], trouble: dict[str, Any], reason: str
+) -> None:
+    for name, value in trouble.items():
+        setattr(provider, name, value)
+
+    with pytest.raises(llm.NoAnswer), llm.for_a_visitor("up-1", nothing):
+        check_receipt(PHOTO)
+
+    assert capsys.readouterr().err == f"upload up-1: {FLASH_LITE_READER}, {reason}, 0.0 s\n"
 
 
 def saved_as(kind: str, image: Image.Image, **options: Any) -> bytes:
@@ -398,6 +423,70 @@ def test_a_missing_key_keeps_nothing_and_spends_nothing(monkeypatch: pytest.Monk
     assert (storage.list_uploads(VISITOR), left()) == ([], 20)
 
 
+def test_a_reading_that_fails_after_midnight_gives_its_place_back_to_the_day_before(
+    provider: FakeProvider, set_clock: Callable[[datetime], None]
+) -> None:
+    before, after = NOON.replace(hour=23, minute=59), NOON + timedelta(hours=12)
+    set_clock(after)
+    read_upload(OTHER, PHOTO)
+    set_clock(before)
+    provider.meanwhile = lambda: set_clock(after)
+    provider.lost_calls = [httpx.ConnectError("no route")]
+
+    assert refusal_of(VISITOR, PHOTO) == NO_ANSWER
+
+    assert left() == 19  # the other visitor's
+    set_clock(before)
+    assert left() == 20
+
+
+def test_a_second_tap_whose_first_reading_dies_meanwhile_gets_the_words_of_a_failed_one(
+    monkeypatch: pytest.MonkeyPatch, set_clock: Callable[[datetime], None]
+) -> None:
+    set_clock(NOON)
+    storage.claim_upload(VISITOR, hashlib.sha256(PHOTO).hexdigest(), b"photo")
+    looks = iter([NOON + timedelta(minutes=4, seconds=59), NOON + timedelta(minutes=5)])
+
+    class LastSeconds(datetime):
+        """The first look still finds the reading alive, the second does not."""
+
+        @classmethod
+        def now(cls, tz: tzinfo | None = None) -> Self:
+            return cls.fromisoformat(next(looks).isoformat())
+
+    monkeypatch.setattr(storage, "datetime", LastSeconds)
+
+    assert refusal_of(VISITOR, PHOTO) == NO_ANSWER
+
+
+def test_a_reading_that_ends_after_it_was_sent_again_leaves_the_new_one_alone(
+    provider: FakeProvider, set_clock: Callable[[datetime], None]
+) -> None:
+    set_clock(NOON)
+    newer: list[storage.Upload] = []
+
+    def send_again() -> None:
+        provider.meanwhile = nothing
+        set_clock(NOON + timedelta(minutes=5))
+        newer.append(read_upload(VISITOR, PHOTO))
+        provider.lost_calls = [httpx.ConnectError("no route")]  # for the first one
+
+    provider.meanwhile = send_again
+
+    assert refusal_of(VISITOR, PHOTO) == NO_ANSWER
+
+    assert (storage.list_uploads(VISITOR), left()) == (newer, 18)
+
+
+def test_uploads_are_listed_newest_first(set_clock: Callable[[datetime], None]) -> None:
+    sent = []
+    for minute in range(5):
+        set_clock(NOON + timedelta(minutes=minute))
+        sent.append(read_upload(VISITOR, png(9 + minute, 9)))
+
+    assert storage.list_uploads(VISITOR) == sent[::-1]
+
+
 def test_a_dead_reading_can_be_sent_again(set_clock: Callable[[datetime], None]) -> None:
     content_hash = hashlib.sha256(PHOTO).hexdigest()
     set_clock(NOON)
@@ -479,6 +568,7 @@ def test_an_upload_is_listed_and_opened_like_a_sample(
     }
     assert client.get("/api/uploads").json() == {
         "uploads": [summary],
+        "cap": 20,
         "left_today": 19,
         "opens_at": "2026-12-25T00:00:00Z",
     }
@@ -667,6 +757,23 @@ def test_uploads_older_than_7_days_are_deleted(
     for _ in range(2):  # the second one has nothing to do
         assert client.get("/api/cleanup").status_code == 204
         assert rows(tmp_path / "tally.db", *held) == {table: [] for table in held}
+
+
+def test_the_clean_up_deletes_readings_that_died_and_no_other(
+    set_clock: Callable[[datetime], None], tmp_path: Path
+) -> None:
+    def photos_kept() -> int:
+        storage.delete_expired()
+        return len(rows(tmp_path / "tally.db", "uploads")["uploads"])
+
+    set_clock(NOON)
+    read_upload(OTHER, PHOTO)
+    storage.claim_upload(VISITOR, "hash", b"photo")  # and the function is killed here
+    set_clock(NOON + timedelta(minutes=4, seconds=59))
+    assert photos_kept() == 2  # it may still be read
+
+    set_clock(NOON + timedelta(minutes=5))
+    assert photos_kept() == 1
 
 
 @pytest.mark.usefixtures("samples")

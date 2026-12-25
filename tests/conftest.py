@@ -47,6 +47,7 @@ class FakeProvider:
     prompts: list[str] = field(default_factory=list)  # the text sent with each call, in order
     images: list[bytes] = field(default_factory=list)  # the image sent with each call, in order
     no_content: bool = False  # answers with a message that has no `content` key at all
+    no_usage: bool = False  # answers without the `usage` that every answer has
     busy_answers: int = 0  # how many calls answer `busy_status` before the provider answers normally
     busy_status: int = 503
     lost_calls: list[httpx.TransportError] = field(default_factory=list)  # raised one per call before it answers
@@ -80,6 +81,8 @@ def provider(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> FakeProvider:
             return httpx.Response(402, json={"error": {"message": "insufficient balance"}})
         fake.answered.append((model, image))
         message = {"role": "assistant"} if fake.no_content else {"role": "assistant", "content": fake.answers[model]}
+        if fake.no_usage:
+            return httpx.Response(200, json={"choices": [{"index": 0, "message": message}]})
         return httpx.Response(
             200,
             json={

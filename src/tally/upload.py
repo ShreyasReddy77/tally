@@ -54,7 +54,7 @@ def read_upload(visitor: str, file: bytes) -> storage.Upload:
 
 def _read(receipt_id: str, photo: bytes) -> None:
     saved = False
-    with llm.for_a_visitor(on_call=lambda: storage.count_call(receipt_id)) as visit:
+    with llm.for_a_visitor(receipt_id, on_call=lambda: storage.count_call(receipt_id)) as visit:
         try:
             storage.finish_upload(receipt_id, check_receipt(photo))
             saved = True
