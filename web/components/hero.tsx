@@ -7,7 +7,7 @@ import { focusPart } from "@/lib/focus";
 import { onTheme, prefersStill, type Quad, runQuad, whileVisible } from "@/lib/gl";
 import { CANVAS_SCALE, curveUniforms, followPointer, HORIZON_SHADER, horizonColors, restingCurve } from "@/lib/horizon";
 import { doubtCount } from "@/lib/reading";
-import { share } from "@/lib/report";
+import { reachesTarget, share } from "@/lib/report";
 import { ReceiptLink } from "./receipt-link";
 
 let entered = false; // the entrance is for the first visit, not for each way back from a receipt
@@ -74,7 +74,10 @@ export function Hero({ samples, report }: Props) {
           ))}
         </dl>
         <p className="mt-3 mb-[17svh] min-h-5 text-figure-soft text-label">
-          {figures && report.split === "dev" && "Dev split: receipts used for tuning"}
+          {figures &&
+            (report.split === "dev"
+              ? "Dev split: receipts used for tuning"
+              : `Test split, read once. Target ${share(report.target, 1)}: ${reachesTarget(report) ? "reached" : "missed"}`)}
         </p>
       </div>
     </section>
