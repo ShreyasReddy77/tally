@@ -18,7 +18,9 @@ from tally.check import check_receipt
 MAX_PIXELS = 50_000_000
 # Pure noise at this size is 3.6 MB as JPEG: under aicredits.in's 5 MiB for a message and Vercel's 4.5 MB for an answer.
 MAX_SIDE = 2000
-_decoding = threading.Lock()  # one 50 megapixel photo takes hundreds of MB while it is decoded: never two at once
+# One 50 megapixel photo takes hundreds of MB while it is decoded, so one at a time.
+# shortcut: per process only, a lower MAX_PIXELS if a Vercel function runs out of memory
+_decoding = threading.Lock()
 
 NOT_A_PHOTO = (
     "Tally cannot read this file as a photo. Use a JPEG, PNG or WebP. "

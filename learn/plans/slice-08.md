@@ -2,7 +2,7 @@
 
 **What:** a visitor drops a receipt photo on `/upload`, the real readers read it, and it opens on the receipt page the samples have: approved, or waiting in
 their own review queue. **Why:** it is the only part of the site where a visitor sees the models work on something Tally has never seen. Budget Rs 5:
-the trial used Rs 0.68, the live check needs about Rs 1.50.
+the trial used Rs 0.68, the live check needs about Rs 2.
 
 ```mermaid
 flowchart LR
@@ -170,7 +170,7 @@ the reading runs on, is saved, and is on their list when they come back.
 | Not a photo | "Tally cannot read this file as a photo. Use a JPEG, PNG or WebP. An iPhone's HEIC photo has to be saved as JPEG first." |
 | Too many pixels | "This photo is over 50 megapixels. Save it smaller and try again." |
 | Cap | "All 20 uploads of today are used." The page adds "New ones open at {time}. The samples are always open." |
-| Readers fail | "The AI readers did not answer. Tally kept nothing of your photo. Try again later, or open a sample receipt." The same for busy, no credit and timeout: which of them it was does not help a visitor |
+| Readers fail | "The AI readers did not answer. Tally kept nothing of your photo. Try again later, or open a sample receipt." The same for busy, no credit and timeout: which of them it was does not help a visitor. When the page only sees the reading disappear, it says "The AI readers did not finish. Try again later, or open a sample receipt.": a killed one keeps its photo until the night |
 
 ## Approach, part B: web
 
@@ -234,7 +234,7 @@ keyboard, 360 px, reduced motion, docs. Then he sees it.
    laptop, so by the dashboard. **No** `LANGFUSE_` keys there. `DATABASE_URL` is there already.
 3. From the laptop, one read through `storage` with Neon's address, so the two tables exist before two cold functions race to create them.
 4. Merge. In Vercel's dashboard the cron job is listed.
-5. Live check, about Rs 1.50: one new photo of a dev receipt whose readers differ; read the fields against the photo, the seconds, the Rs from the log line (Hobby logs are short-lived:
+5. Live check, about Rs 2 (three readings, at most the trial's Rs 0.68 each): one new photo of a dev receipt whose readers differ; read the fields against the photo, the seconds, the Rs from the log line (Hobby logs are short-lived:
    read them at once); send it again (nothing spent); approve and undo it; a second browser profile gets a 404; `X-Vercel-Cache` never HIT; a 3 MB and a 6 MB photo are made smaller and read.
 6. The next day: the cron ran. Its first real work is on 31 Dec, on the test visitors' rows from the live checks of #7 and #8.
 7. Wrong: Vercel's instant rollback. The new tables harm nothing.

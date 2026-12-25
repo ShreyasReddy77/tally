@@ -13,6 +13,7 @@ import {
   askUploads,
   capReached,
   fitted,
+  LOST,
   NOT_A_PHOTO,
   nextPoll,
   opensAt,
@@ -155,6 +156,7 @@ function DropBox({ answer }: DropBoxProps) {
     flushSync(() => setStep({ name: "reading", file, url: chosen.url, calls: 0 }));
     if (box.current) focusPart(box.current); // the button is gone
     const photo = await fitted(file);
+    if (!isHere.current) return; // the visitor left before anything was sent
     const reading =
       "refusal" in photo
         ? photo
@@ -264,7 +266,7 @@ function DropBox({ answer }: DropBoxProps) {
                     Choose another photo
                   </ChoosePill>
                 )}
-                {(!failure || left > 0) && (
+                {(!failure || left > 0 || failure === LOST) && ( // a photo that did arrive needs no upload of today
                   <button type="button" data-read className="pill pill-solid" onClick={() => read(step)}>
                     {failure ? "Try again" : "Read it"}
                   </button>

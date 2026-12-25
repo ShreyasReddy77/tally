@@ -8,8 +8,7 @@ process.env.TZ = "Asia/Kolkata"; // the visitor's clock
 const TOO_LARGE = "This file is over 2 MB. Crop the photo to the receipt, or save it smaller, and try again.";
 const NOT_A_PHOTO =
   "Tally cannot read this file as a photo. Use a JPEG, PNG or WebP. An iPhone's HEIC photo has to be saved as JPEG first.";
-const NO_ANSWER =
-  "The AI readers did not answer. Tally kept nothing of your photo. Try again later, or open a sample receipt.";
+const NO_RESULT = "The AI readers did not finish. Try again later, or open a sample receipt.";
 const LOST = "Tally did not answer. Try again: a photo that did arrive is not read a second time.";
 
 test("only JPEG, PNG and WebP are taken", () => {
@@ -132,13 +131,13 @@ test("the same photo while it is still being read waits for that reading", async
   assert.deepEqual(seen, [2, 2]);
 });
 
-test("a reading that fails while it is waited for ends in the words of a failed one", async () => {
+test("a reading that fails while it is waited for does not promise that nothing was kept", async () => {
   const reading = row("up-1", 1);
   post = Promise.resolve(json(reading, 202));
   lists = [list(reading), list()];
   const { answer } = read([reading]);
   await pass(1);
-  assert.deepEqual(await answer, { failure: NO_ANSWER });
+  assert.deepEqual(await answer, { failure: NO_RESULT });
 });
 
 test("the API's refusals are shown in its own words", async () => {
@@ -247,4 +246,10 @@ test("a file over 2 MB that the browser cannot decode is refused", async () => {
   fakeBrowser(1);
   Object.assign(globalThis, { createImageBitmap: () => Promise.reject(new DOMException("", "InvalidStateError")) });
   assert.deepEqual(await fitted(new Blob([new Uint8Array(LIMIT + 1)])), { refusal: NOT_A_PHOTO });
+});
+
+test("a good photo that the browser cannot draw smaller is called too large, not unreadable", async () => {
+  fakeBrowser(1);
+  Object.assign(globalThis, { OffscreenCanvas: undefined }); // as in an older browser
+  assert.deepEqual(await fitted(new Blob([new Uint8Array(LIMIT + 1)])), { refusal: TOO_LARGE });
 });

@@ -493,3 +493,13 @@ Remove-Item Env:DATABASE_URL
   same photo is read again and takes one more of the 20.
 - A very long, thin photo loses most of its width at 2,000 px: 700 x 16,000 becomes 88 x 2,000. The API does the same to a small file, so this is not new.
 - Not checked: Safari, Firefox, a real phone and its memory.
+
+## 25 Dec 2026 - Slice 08 (#9): what the second review found
+
+- A good photo over 2 MB was called "not a photo" on a browser that cannot draw it smaller: one `catch` stood round everything. Only a photo that does not decode is called that now.
+- Leaving the page while a photo was made smaller still sent it, and spent one of the 20. Nothing is sent now once the visitor has left.
+- After a reading that was killed the page could say "Tally kept nothing of your photo" while the photo waited for the nightly clean-up. It no longer says so there.
+- "Try again" stood in the words but not on a button, when the answer was lost and the day's last upload was used.
+- A see-through photo was black on the dark box before sending. It lies on white there too now.
+- When the server took the question but never answered, a page stayed empty without end. Every page that loads its data now says after 30 s that it did not load.
+- Left as it is: a 16-bit grey PNG with a see-through colour still comes out black; a very long photo is unreadable at 2,000 px and nothing warns of it.

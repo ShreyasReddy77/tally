@@ -39,7 +39,7 @@ def database(monkeypatch: pytest.MonkeyPatch) -> Iterator[Connection]:
 
 
 def wait_until_blocked(database: Connection, sessions: int) -> None:
-    """Until so many sessions of this schema wait for a lock that another one holds."""
+    """Until so many sessions of the whole server wait for a lock that another one holds."""
     blocked = text(
         "SELECT count(DISTINCT pid) FROM pg_locks JOIN pg_stat_activity USING (pid) WHERE NOT granted"
         " AND state = 'active' AND query LIKE '%audit_events%'"

@@ -13,9 +13,9 @@ const TOO_LARGE = "This file is over 2 MB. Crop the photo to the receipt, or sav
 export const NOT_A_PHOTO =
   "Tally cannot read this file as a photo. Use a JPEG, PNG or WebP. An iPhone's HEIC photo has to be saved as JPEG first.";
 export const capReached = (cap: number) => `All ${cap} uploads of today are used.`;
-const NO_ANSWER =
-  "The AI readers did not answer. Tally kept nothing of your photo. Try again later, or open a sample receipt.";
-const LOST = "Tally did not answer. Try again: a photo that did arrive is not read a second time.";
+/** A reading that ended with no result. Not "kept nothing": one that was killed leaves its photo until the nightly clean-up. */
+const NO_RESULT = "The AI readers did not finish. Try again later, or open a sample receipt.";
+export const LOST = "Tally did not answer. Try again: a photo that did arrive is not read a second time.";
 
 /** Why this file is not worth sending, null when it is. */
 export function refusalOf({ type }: { type: string }): string | null {
@@ -32,11 +32,13 @@ export function smallerSize({ width, height }: { width: number; height: number }
 /** The file as it is up to 2 MB. A larger one is drawn again as a smaller JPEG, upright and on white, or refused. */
 export async function fitted(file: Blob): Promise<Blob | { refusal: string }> {
   if (file.size <= MAX_BYTES) return file;
+  const photo = await createImageBitmap(file).catch(() => null); // turned upright by the browser
+  if (!photo) return { refusal: NOT_A_PHOTO };
   try {
-    const photo = await createImageBitmap(file); // turned upright by the browser
     const { width, height } = smallerSize(photo);
     const canvas = new OffscreenCanvas(width, height);
     // Not on the graphics card, so that the same file gives the same bytes: the API knows a repeat by its hash.
+    // shortcut: another browser may give other bytes, so there the photo is read again, send the file's own hash if that matters
     const pen = canvas.getContext("2d", { willReadFrequently: true });
     if (!pen) return { refusal: TOO_LARGE };
     pen.fillStyle = "white";
@@ -47,7 +49,7 @@ export async function fitted(file: Blob): Promise<Blob | { refusal: string }> {
     const smaller = await canvas.convertToBlob({ type: "image/jpeg", quality: JPEG_QUALITY });
     return smaller.size <= MAX_BYTES ? smaller : { refusal: TOO_LARGE };
   } catch {
-    return { refusal: NOT_A_PHOTO };
+    return { refusal: TOO_LARGE }; // a good photo that this browser cannot make smaller
   }
 }
 
@@ -69,7 +71,7 @@ export type Reading = { receiptId: string } | { refusal: string } | { failure: s
 
 const POLL_MS = 1000;
 const MOST_MISSES = 5; // lists in a row that did not come, before the page stops waiting for them
-/** The API gives its readers 100 seconds (`VISITOR_SECONDS` in `llm.py`). A reading that takes longer than this was cut off. */
+/** The API gives its readers 100 seconds (`VISITOR_SECONDS` in `llm.py`). These start before the photo is sent. */
 const GIVE_UP_MS = 110_000;
 export const nextPoll = () => new Promise<void>((next) => setTimeout(next, POLL_MS));
 
@@ -126,7 +128,7 @@ export async function readPhoto(
   for (let misses = 0; misses < MOST_MISSES && !signal.aborted; await nextPoll()) {
     const seen = await look();
     if (!seen) misses++;
-    else if (!seen.row) return { failure: own ? NO_ANSWER : LOST };
+    else if (!seen.row) return { failure: own ? NO_RESULT : LOST };
     else if (seen.row.outcome) return { receiptId: seen.row.receipt_id };
     else misses = 0;
   }

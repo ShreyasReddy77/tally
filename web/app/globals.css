@@ -1387,6 +1387,7 @@
     max-width: min(100%, 560px); /* a wider one would turn out of the box */
     max-height: 300px;
     border-radius: 5px;
+    background: white; /* behind a see-through photo, as Tally keeps it */
     box-shadow: 0 22px 44px -12px var(--photo-shadow);
     animation:
       appear 700ms var(--ease-out) backwards,

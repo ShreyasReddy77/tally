@@ -221,7 +221,9 @@ export function useSumCheck(fields: ReceiptFields | null, known: Doubts | null):
   return { doubts: answer.doubts, state, retry: () => setFailed(null) };
 }
 
-/** Load `path`; `retry` asks again. */
+const MOST_WAIT_MS = 30_000;
+
+/** Load `path`; `retry` asks again. No answer after `MOST_WAIT_MS` is an error. */
 function useAnswer<T>(path: string, load: (path: string, signal: AbortSignal) => Promise<Answer<T>>): Loaded<T> {
   const [answer, setAnswer] = useState<Answer<T>>({ state: "loading" });
   const [attempt, setAttempt] = useState(0);
@@ -230,11 +232,20 @@ function useAnswer<T>(path: string, load: (path: string, signal: AbortSignal) =>
   useEffect(() => {
     const abort = new AbortController();
     setAnswer({ state: "loading" });
-    load(path, abort.signal).then(
-      (next) => setAnswer(next),
-      () => abort.signal.aborted || setAnswer({ state: "error" }), // no network, or an answer that is not JSON
-    );
-    return () => abort.abort();
+    const late = setTimeout(() => {
+      abort.abort();
+      setAnswer({ state: "error" });
+    }, MOST_WAIT_MS);
+    load(path, abort.signal)
+      .then(
+        (next) => setAnswer(next),
+        () => abort.signal.aborted || setAnswer({ state: "error" }), // no network, or an answer that is not JSON
+      )
+      .finally(() => clearTimeout(late));
+    return () => {
+      clearTimeout(late);
+      abort.abort();
+    };
   }, [path, load, attempt]);
 
   const update = useCallback((data: T) => setAnswer({ state: "ready", data }), []);
