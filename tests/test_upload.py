@@ -3,6 +3,7 @@ import json
 import sqlite3
 import struct
 import threading
+import time
 import traceback
 import zlib
 from collections.abc import Callable, Iterator
@@ -19,7 +20,7 @@ import pytest
 from conftest import FakeLangfuse, FakeProvider, png, save_the_report
 from fastapi import HTTPException
 from fastapi.testclient import TestClient
-from PIL import ExifTags, Image
+from PIL import ExifTags, Image, ImageOps
 from sqlalchemy.exc import DBAPIError
 
 from tally import llm, storage
@@ -168,6 +169,67 @@ def test_a_phone_photo_is_turned_upright_and_loses_its_metadata() -> None:
         assert kept.convert("RGB").getpixel((37, 30)) == pytest.approx((254, 0, 0), abs=6)
         assert dict(kept.getexif()) == {}
     assert b"secret" not in photo
+
+
+@pytest.mark.parametrize("kind", ["JPEG", "PNG", "WEBP"])
+def test_a_photo_lying_on_its_side_is_turned_in_every_format(kind: str) -> None:
+    exif = Image.Exif()
+    exif[ExifTags.Base.Orientation] = 6
+
+    photo = as_photo(saved_as(kind, Image.new("RGB", (60, 40)), exif=exif))
+
+    with Image.open(BytesIO(photo)) as kept:
+        assert kept.size == (40, 60)
+
+
+@pytest.mark.parametrize("kind", ["PNG", "WEBP", "PNG with a palette", "PNG in grey"])
+def test_a_see_through_photo_is_laid_on_white(kind: str) -> None:
+    ink = (0, 0, 60, 10)  # along the top
+    exif = Image.Exif()
+    exif[ExifTags.Base.Orientation] = 6  # turned a quarter clockwise, the ink is on the right
+    if kind in ("PNG", "WEBP"):
+        see_through = Image.new("RGBA", (60, 40), (0, 0, 0, 0))
+        see_through.paste((0, 0, 0, 255), ink)
+        file = saved_as(kind, see_through, exif=exif)
+    else:  # one colour of the file is said to be see-through
+        see_through = Image.new("L" if kind == "PNG in grey" else "P", (60, 40), 0)
+        if see_through.mode == "P":
+            see_through.putpalette([0, 0, 0, 2, 2, 2])
+        see_through.paste(1, ink)
+        file = saved_as("PNG", see_through, transparency=0, exif=exif)
+
+    with Image.open(BytesIO(as_photo(file))) as kept:
+        assert kept.size == (40, 60)
+        assert kept.getpixel((10, 30)) == pytest.approx((255, 255, 255), abs=6)
+        assert kept.getpixel((37, 30)) == pytest.approx((0, 0, 0), abs=6)
+
+
+def test_a_photo_in_16_bit_grey_keeps_its_greys() -> None:
+    grey = Image.new("I;16", (60, 40), 200 * 257)
+    grey.paste(50 * 257, (0, 0, 60, 10))
+
+    with Image.open(BytesIO(as_photo(saved_as("PNG", grey)))) as kept:
+        assert kept.getpixel((30, 30)) == pytest.approx((200, 200, 200), abs=6)
+        assert kept.getpixel((30, 3)) == pytest.approx((50, 50, 50), abs=6)
+
+
+def test_photos_are_decoded_one_at_a_time(monkeypatch: pytest.MonkeyPatch) -> None:
+    at_work, most = [0], [0]
+    turn = ImageOps.exif_transpose
+
+    def slowly(image: Image.Image) -> Image.Image:
+        at_work[0] += 1
+        most[0] = max(most[0], at_work[0])
+        time.sleep(0.05)
+        at_work[0] -= 1
+        return turn(image)
+
+    monkeypatch.setattr(ImageOps, "exif_transpose", slowly)
+
+    with ThreadPoolExecutor(4) as visitors:
+        list(visitors.map(as_photo, [PHOTO] * 4))
+
+    assert most == [1]
 
 
 def test_a_camera_with_odd_metadata_is_no_reason_to_refuse_a_photo() -> None:

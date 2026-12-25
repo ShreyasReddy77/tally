@@ -5,6 +5,7 @@ a failed reading costs. A file it does not take is an HTTPException with the wor
 """
 
 import hashlib
+import threading
 from email.utils import format_datetime
 from io import BytesIO
 
@@ -17,6 +18,7 @@ from tally.check import check_receipt
 MAX_PIXELS = 50_000_000
 # Pure noise at this size is 3.6 MB as JPEG: under aicredits.in's 5 MiB for a message and Vercel's 4.5 MB for an answer.
 MAX_SIDE = 2000
+_decoding = threading.Lock()  # one 50 megapixel photo takes hundreds of MB while it is decoded: never two at once
 
 NOT_A_PHOTO = (
     "Tally cannot read this file as a photo. Use a JPEG, PNG or WebP. "
@@ -64,18 +66,28 @@ def _read(receipt_id: str, photo: bytes) -> None:
 
 
 def as_photo(file: bytes) -> bytes:
-    """The photo as Tally keeps it and shows it to the readers: an upright JPEG with none of the file's metadata."""
+    """The photo as Tally keeps it and shows it to the readers: an upright JPEG with none of the file's metadata, and white
+    where the file is see-through."""
     jpeg = BytesIO()
     try:
         # The content decides, not the name, and no decoder but these three can be reached.
-        with Image.open(BytesIO(file), formats=("JPEG", "PNG", "WEBP")) as image:
+        with _decoding, Image.open(BytesIO(file), formats=("JPEG", "PNG", "WEBP")) as image:
             if image.width * image.height > MAX_PIXELS:  # known from the header: nothing is decoded yet
                 raise HTTPException(415, TOO_MANY_PIXELS)
             image.load()
             image.getexif()  # Pillow keeps what it read here, so the photo can still be turned
+            see_through = image.info.get("transparency")
             image.info.clear()  # else a comment is saved again, and an odd camera's EXIF stops the turning
-            photo = ImageOps.exif_transpose(image).convert("RGB")
-        photo.thumbnail((MAX_SIDE, MAX_SIDE))
+            if see_through is not None:
+                image.info["transparency"] = see_through  # which colour of a PNG is not to be seen
+            photo = ImageOps.exif_transpose(image)
+            if photo.mode == "I;16":  # 16-bit grey: Pillow would make everything above 255 white
+                photo = photo.point(lambda grey: grey / 256)
+            elif photo.has_transparency_data:  # else black ink on nothing becomes black on black
+                photo = photo.convert("RGBA")
+                photo = Image.alpha_composite(Image.new("RGBA", photo.size, "white"), photo)
+            photo = photo.convert("RGB")
+            photo.thumbnail((MAX_SIDE, MAX_SIDE))
         photo.save(jpeg, "JPEG", quality=llm.JPEG_QUALITY)
     except HTTPException:
         raise
