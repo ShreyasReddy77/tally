@@ -53,7 +53,12 @@ export function ReceiptView({ receiptId }: { receiptId: string }) {
     );
 
   return (
-    <div className="mx-auto grid w-full max-w-[1240px] flex-1 grid-cols-1 items-center gap-x-10 gap-y-6 px-3 pt-[72px] pb-10 sm:px-8 md:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_380px_minmax(0,1fr)]">
+    <div
+      className={`mx-auto grid w-full max-w-[1240px] flex-1 grid-cols-1 items-center gap-x-10 gap-y-6 px-3 pt-[72px] pb-10 sm:px-8 md:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_380px_minmax(0,1fr)] ${
+        // The pair makes the outcome the tallest part: centred, the photo would move down when it comes.
+        receipt?.near_duplicate_of ? "xl:items-start" : ""
+      }`}
+    >
       <div>
         {photo === "failed" && receipt ? (
           <div className="grid justify-items-center">
@@ -73,7 +78,7 @@ export function ReceiptView({ receiptId }: { receiptId: string }) {
           />
         )}
       </div>
-      <div className="relative z-10 grid grid-cols-1 justify-items-center">
+      <div className="relative z-10 grid grid-cols-1 content-center justify-items-center xl:min-h-[min(calc(100svh-190px),640px)]">
         <Printer receiptId={receiptId} receipt={receipt} start={photo !== "coming"} onPrinted={setPrinted} />
       </div>
       <div
@@ -100,12 +105,16 @@ function OutcomeMoment({ receipt }: { receipt: ReadReceipt }) {
       {receipt.outcome === "review queue" && (
         <div className="appear mt-5 [animation-delay:1000ms]">
           <h3 className="font-medium">Why a person checks it</h3>
-          <dl className="mt-2 flex flex-col gap-3">
+          <dl className="mt-2 flex flex-col gap-4">
             {receipt.near_duplicate_of && (
               <div className="text-balance">
                 <dt className="font-mono text-mono">near-duplicate</dt>
                 <dd className="text-ink-soft">
-                  <NearDuplicate of={receipt.near_duplicate_of} />
+                  <NearDuplicate
+                    receiptId={receipt.receipt_id}
+                    of={receipt.near_duplicate_of}
+                    className="[--late:1100ms]" // the words around it come first
+                  />
                 </dd>
               </div>
             )}

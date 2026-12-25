@@ -175,9 +175,11 @@ function Desk({ review, reload }: { review: ReviewReceipt; reload: () => void })
       <ReviewPhoto receiptId={receiptId} boxes={boxes.filter(isLit)} active={active} />
       <Shell ref={desk} receiptId={receiptId}>
         {earlier && (
-          <p className="text-pretty px-3.5 pt-1 pb-4 text-ink-soft">
-            <NearDuplicate of={earlier} />
-          </p>
+          <NearDuplicate
+            receiptId={receiptId}
+            of={earlier}
+            className="px-3.5 pb-5 text-balance text-ink-soft max-sm:text-center sm:grid-cols-[auto_1fr] sm:items-center"
+          />
         )}
         <ReviewForm
           draft={draft}
