@@ -2,6 +2,7 @@
 
 Usage: uv run --env-file .env python -m tally.run dev --limit 30
 After a stop (no credit left, 503, Ctrl+C), the same command resumes: every answer already given comes from the cache.
+The test split opens only after the freeze, and only whole: --limit is then the number of its receipts.
 """
 
 import argparse
@@ -32,7 +33,10 @@ def main() -> None:
 
     records = []
     setup = setup_hash()
-    receipts = load_split(args.split)[: args.limit]
+    receipts = load_split(args.split)
+    if args.split == "test" and args.limit != len(receipts):  # so a test run has one file name, saved once (T1)
+        sys.exit(f"The test split is read whole or not at all: --limit must be all {len(receipts)} receipts.")
+    receipts = receipts[: args.limit]
     with ThreadPoolExecutor(RECEIPTS_AT_ONCE) as pool:
         verdicts = pool.map(check_receipt, [receipt.image for receipt in receipts])
         for receipt, verdict in zip(receipts, verdicts, strict=True):

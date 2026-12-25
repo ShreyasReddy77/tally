@@ -76,12 +76,25 @@ def test_test_split_opens_only_with_a_marker_for_this_setup(folder: Path, monkey
 
     marker.write_text("0" * 64 + "\n", encoding="utf-8")
     with pytest.raises(ValueError, match="sealed until the freeze"):
-        start_run(monkeypatch, "test", "--limit", "1")
-    assert not (folder / "test-1.jsonl").exists()
+        start_run(monkeypatch, "test", "--limit", "3")
+    assert not (folder / "test-3.jsonl").exists()
 
     marker.write_text(setup_hash() + "\n", encoding="utf-8")
-    start_run(monkeypatch, "test", "--limit", "1")
-    assert (folder / "test-1.jsonl").exists()
+    start_run(monkeypatch, "test", "--limit", "3")
+    assert (folder / "test-3.jsonl").exists()
+
+
+@pytest.mark.parametrize("limit", ["1", "4"])
+def test_the_test_split_is_read_whole_or_not_at_all(
+    limit: str, folder: Path, monkeypatch: pytest.MonkeyPatch, provider: FakeProvider
+) -> None:
+    (folder / "freeze.txt").write_text(setup_hash() + "\n", encoding="utf-8")
+
+    with pytest.raises(SystemExit, match="all 3 receipts"):
+        start_run(monkeypatch, "test", "--limit", limit)
+
+    assert provider.calls == []
+    assert list(folder.glob("*.jsonl")) == []
 
 
 def test_run_saves_the_setup_hash_on_every_record(folder: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -91,17 +104,19 @@ def test_run_saves_the_setup_hash_on_every_record(folder: Path, monkeypatch: pyt
     assert [EvalRecord.model_validate_json(line).setup_hash for line in lines] == [setup_hash()] * 3
 
 
+@pytest.mark.parametrize("split", ["dev", "test"])
 def test_run_stopped_by_no_credit_resumes_without_repeat_calls(
-    folder: Path, monkeypatch: pytest.MonkeyPatch, provider: FakeProvider
+    split: str, folder: Path, monkeypatch: pytest.MonkeyPatch, provider: FakeProvider
 ) -> None:
+    (folder / "freeze.txt").write_text(setup_hash() + "\n", encoding="utf-8")
     provider.credit = Semaphore(3)
     with pytest.raises(httpx.HTTPStatusError, match="402"):
-        start_run(monkeypatch, "dev", "--limit", "3")
-    assert not (folder / "dev-3.jsonl").exists()
+        start_run(monkeypatch, split, "--limit", "3")
+    assert not (folder / f"{split}-3.jsonl").exists()
     assert len(provider.answered) == 3
 
     provider.credit = Semaphore(100)  # topped up
-    start_run(monkeypatch, "dev", "--limit", "3")
+    start_run(monkeypatch, split, "--limit", "3")
 
-    assert len((folder / "dev-3.jsonl").read_text(encoding="utf-8").splitlines()) == 3
+    assert len((folder / f"{split}-3.jsonl").read_text(encoding="utf-8").splitlines()) == 3
     assert len(provider.answered) == len(set(provider.answered)) == 6  # two readers, three receipts

@@ -14,8 +14,10 @@ from tally.receipt import LineItem, Receipt, ReceiptFields, Split
 
 CORD_DIR = DATA_DIR / "cord"
 REVISION = "7f0115a4b758a71d6473b8d085751692da2fef98"
-# Only dev is listed: the test file is never downloaded before the freeze (T1). #11 adds its name.
-SPLIT_FILES = {"dev": "data/validation-00000-of-00001-cc3c5779fe22e8ca.parquet"}
+SPLIT_FILES: dict[Split, str] = {
+    "dev": "data/validation-00000-of-00001-cc3c5779fe22e8ca.parquet",
+    "test": "data/test-00000-of-00001-9c204eb3f4e11791.parquet",
+}
 DOWNLOAD_TIMEOUT_SECONDS = 600
 
 _CENTS = re.compile(r"[.,](\d{2})$")  # "8000.00": thousands groups have 3 digits, so 2 after the mark are cents
