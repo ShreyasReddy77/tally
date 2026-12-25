@@ -31,6 +31,8 @@ approve with no human at >= 97% fully correct. The rest go to a review screen wi
 | `learn/plans/` | Saved slice plans | Writing the next plan | Otherwise |
 | `learn/LEARNING.md` | His quiz answers and corrections | `drill` | Building |
 | `INTERVIEW.md` | Likely interview questions (questions only) | Ship gate, `drill` | Building |
+| `learn/STUDY-GUIDE.md` | One page to revise before interviews | `drill` | Building |
+| `docs/VIDEO-SHOT-LIST.md` | Shots for his 60-90 s video | He records it | Otherwise |
 | `C:\My-Portfolio\CLAUDE.md` | Portfolio-wide rules: learning loop, ship gate, data ethics, schedule | Slice steps, ship gate | Routine coding |
 | `C:\My-Portfolio\DECISIONS.md` D65-D67 | Full grill decisions for Tally | A short form in `learn/DECISIONS.md` is unclear | Otherwise |
 

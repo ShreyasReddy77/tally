@@ -600,3 +600,9 @@ failures by type (Tally's fields):
 - Three lines could be broken with every test still green: the test report's straight-through rate, a 502 counted as unpaid, the cookie renewed by an upload. Each has a test now that was seen to fail.
 - The dev run's call log was only in a GitHub artifact that goes on 22 March 2027. It is `runs/dev-100-calls.jsonl` now, and the command in MODELS.md gives the same Rs 26.09 and medians from it.
 - The README named two scoring rules as later than the dev run. The way a label with several numbers is read came later too (65e5590), and it says so now.
+
+## 25 Dec 2026 - Ship gate: secrets, and the words
+
+- Every commit and file in the git history (1,164 objects) and the live site's 18 scripts and styles, searched by a script that is not in the repo for the keys in
+  `.env` and for the usual key shapes: no secret found. The only hits are throwaway `localhost` test databases. The keys replaced on 24 Dec were searched by shape only.
+- README has a screenshot, "Design decisions" and "What didn't work". New: `learn/STUDY-GUIDE.md`, `docs/VIDEO-SHOT-LIST.md`, and `INTERVIEW.md` has its 15 questions.

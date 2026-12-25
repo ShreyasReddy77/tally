@@ -6,6 +6,8 @@ The target was at least 97%, so it is **missed**.
 
 Live: https://tally-eight-flame.vercel.app (8 sample receipts, a review queue, and your own photo if you like; no sign-in)
 
+![Tally's first page: 70% approved with no human, 87.1% of those fully correct, target 97% missed](docs/screenshot.png)
+
 ## How a receipt is scored
 
 A receipt is **fully correct** when every field matches CORD v2's label. Two of these rules, marked *, were added
@@ -72,6 +74,31 @@ beside its photo, is in `NOTES.md` (25 Dec, "the test run").
 
 The two * rules were chosen after seeing these receipts, and without them no threshold reaches 97%. The margin is thin
 too: one more wrong receipt among the 63 (61/63, 96.8%) would miss the target. The test split is the real check: above.
+
+## Design decisions
+
+All of them, with what was given up, are in `learn/DECISIONS.md`. The five that shape Tally:
+
+- **Two readers from different model families** (Gemini 3.5 Flash-Lite and Claude Haiku 5.5). Their agreement and the receipt's own sums make
+  the confidence, because the models give no probabilities. Gemini 3.8 Flash votes only where they differ. (T2, T7, T9)
+- **A freeze before the test.** A hash covers the model requests, the rules and the comparison. Any change to them fails a test and keeps the
+  test split shut. The threshold came from dev by a written rule. (T11, T18)
+- **The strict number stands beside the result.** Two scoring rules were loosened after the dev run, so both counts are always printed. (T12)
+- **Samples are saved results.** Opening one never calls a model, so the demo works when a provider is down and costs nothing. (T13)
+- **The database settles uploads.** One transaction saves the photo and takes one of the day's 20 places, so two quick taps don't pay twice. A
+  near-duplicate always goes to a person. (T16, T17)
+
+## What didn't work
+
+The full log is `NOTES.md`.
+
+- **Agreement as confidence has a blind spot.** In all 9 wrong approvals on test both readers gave the same answer and the sums passed. In 4 Tally
+  broke its own rule, in 2 it took the item code into the name, and in 3 the label differs from the print.
+- **Dev was too kind.** 62/63 there, 61/70 on test. The pilot before it was kinder still: 17 of 17.
+- **The first dev run reached no threshold.** 59 of 63 (93.7%) by the strict rule. Loosening two rules fixed dev, not test.
+- **Free model tiers.** Outages and a limit of 20 requests a day stopped the pilot at 15 of 30 receipts. A small prepaid credit replaced them.
+- **Finding a field on a tall photo.** Some boxes sat a line off. Putting the photo on a square canvas first helped.
+- **Near-duplicates:** 4 of 48 altered copies were missed, 2 of them because one reading had extra items at Rp 0. The rule was not changed afterwards.
 
 ## Run the sample receipts
 
