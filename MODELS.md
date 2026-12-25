@@ -14,13 +14,12 @@ paces calls, logs tokens, cost and latency, and refuses any model not in this ta
 - The dev run's column and its Rs 26.09, in PowerShell (the pilot's comes from the laptop's own `calls.jsonl`, which is not in the repo):
 
   ```powershell
-  gh run download 51052961767 --name dev-100 --dir $env:TEMP/dev-run
-  uv run python -c "import json, os, statistics as s; calls = [json.loads(line) for line in open(os.environ['TEMP'] + '/dev-run/data/cache/calls.jsonl')]; [print(m, len(c), 'calls, Rs', round(s.mean(x['cost'] for x in c), 2), 'each, median', s.median(x['latency_seconds'] for x in c), 's, max', max(x['latency_seconds'] for x in c)) for m in sorted({x['model'] for x in calls}) for c in [[x for x in calls if x['model'] == m]]]; print('Rs', round(sum(x['cost'] for x in calls), 2))"
+  uv run python -c "import json, statistics as s; calls = [json.loads(line) for line in open('runs/dev-100-calls.jsonl', encoding='utf-8')]; [print(m, len(c), 'calls, Rs', round(s.mean(x['cost'] for x in c), 2), 'each, median', s.median(x['latency_seconds'] for x in c), 's, max', max(x['latency_seconds'] for x in c)) for m in sorted({x['model'] for x in calls}) for c in [[x for x in calls if x['model'] == m]]]; print('Rs', round(sum(x['cost'] for x in calls), 2))"
   ```
 - "Usually about 6 seconds. A vote makes it about 16, sometimes a minute." on the upload page is these medians added up, since the models are asked one
   after the other: 2.9 + 3.4 = 6.3 s, and 15.8 s with the vote's 9.5. The slowest vote took 66.8 s.
 - Pilot total: Rs 16.17 for 30 receipts (70 calls). Full dev run: Rs 26.09 for the other 70 (162 calls, from
-  `calls.jsonl` in the artifact of Actions run 51052961767). So Rs 42.26 per 100 receipts, about two thirds of it votes.
+  `runs/dev-100-calls.jsonl`, saved from Actions run 51052961767). So Rs 42.26 per 100 receipts, about two thirds of it votes.
 - Test run (#11), 25 Dec 2026: Rs 49.32 for 100 receipts, 227 calls: Flash-Lite 100 for Rs 9.67, Haiku 100 for Rs 4.73, 27 votes for Rs 34.93 (Rs 0.24 to 3.32 each). In PowerShell:
 
   ```powershell
