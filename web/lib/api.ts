@@ -28,6 +28,7 @@ export type ReadReceipt = {
   score: number;
   threshold: number;
   mismatched_fields?: FieldName[]; // against CORD's label, which an upload does not have
+  near_duplicate_of?: string | null; // the visitor's earlier upload it repeats, which a sample does not have
 };
 export type SampleReceipt = ReadReceipt & { mismatched_fields: FieldName[] };
 
@@ -38,6 +39,7 @@ export type Upload = {
   calls: number; // model calls started
   outcome: Outcome | null;
   total: number | null;
+  near_duplicate_of: string | null;
 };
 
 /** All visitors share the daily cap: `cap` uploads, of which `left_today` are left until `opens_at`. */
@@ -49,6 +51,7 @@ export type ReviewSummary = {
   receipt_id: string;
   total: number | null; // the visitor's own once they saved one
   doubtful_fields: number;
+  near_duplicate_of: string | null; // null for every sample
   decision: Decision | null;
 };
 
@@ -70,6 +73,7 @@ export type ReviewReceipt = {
   doubtful: Doubts;
   doubtful_items: number[];
   boxes: FieldBox[];
+  near_duplicate_of: string | null; // null for every sample
   decision: Decision | null;
 };
 
@@ -107,6 +111,17 @@ export type SavedReport = {
   curve: CurvePoint[];
 };
 
+/** Of one set of receipt pairs: how many each condition of the near-duplicate check would flag alone, and all three. */
+export type DuplicateCounts = { pairs: number; by_total: number; by_items: number; by_photo: number; flagged: number };
+
+/** How well the near-duplicate check did, on receipts of the dev split. */
+export type DuplicateReport = {
+  command: string;
+  copies: DuplicateCounts; // a receipt and its altered copy
+  same_total: DuplicateCounts; // two different receipts with the same total
+  repeats: DuplicateCounts; // two photos of one receipt that CORD v2 itself holds
+};
+
 /** Uploads and samples have the same pages. Their ids tell them apart. */
 export const isUpload = (receiptId: string) => receiptId.startsWith("up-");
 
@@ -136,6 +151,9 @@ export const useUploads = (): Loaded<Uploads> => useAnswerOnReturn("/api/uploads
 
 /** The saved reports, test before dev: the first one is the headline. Empty until one is saved. */
 export const useReports = (): Loaded<SavedReport[]> => useAnswer("/api/reports", ask<SavedReport[]>);
+
+/** The measured near-duplicate check. "missing" until it is saved. */
+export const useDuplicates = (): Loaded<DuplicateReport> => useAnswer("/api/duplicates", ask<DuplicateReport>);
 
 /** The visitor's review queue, the decided receipts included. */
 export const useReviewQueue = (): Loaded<ReviewSummary[]> => useAnswerOnReturn("/api/review", ask<ReviewSummary[]>);

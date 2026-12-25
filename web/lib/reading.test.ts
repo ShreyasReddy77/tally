@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import type { SampleReceipt } from "./api.ts";
-import { linesOf, money, whyChecked } from "./reading.ts";
+import { linesOf, money, whyChecked, whyQueued } from "./reading.ts";
 
 // The saved dev run itself, so the page is checked on the readings it shows.
 const saved = new Map(
@@ -61,4 +61,12 @@ test("each kind of doubt is explained once", () => {
   assert.deepEqual(shortWords("dev-021"), ["readers differ", "sum fails"]);
   assert.deepEqual(shortWords("dev-008"), ["no two agree", "readers differ"]);
   assert.deepEqual(shortWords("dev-000"), []);
+});
+
+test("a row of the queue says why it waits: the doubtful fields, the near-duplicate or both", () => {
+  const near_duplicate_of = "up-1a2b3c4d5e6f";
+  assert.equal(whyQueued({ doubtful_fields: 1, near_duplicate_of: null }), "1 doubtful field");
+  assert.equal(whyQueued({ doubtful_fields: 3, near_duplicate_of: null }), "3 doubtful fields");
+  assert.equal(whyQueued({ doubtful_fields: 0, near_duplicate_of }), "Near-duplicate");
+  assert.equal(whyQueued({ doubtful_fields: 1, near_duplicate_of }), "Near-duplicate, 1 doubtful field");
 });

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { type ReviewSummary, undo, useReviewQueue } from "@/lib/api";
-import { breakableMoney } from "@/lib/reading";
+import { breakableMoney, whyQueued } from "@/lib/reading";
 import { ACTION_ICONS, DECISION_LABELS } from "@/lib/review";
 import { buttonsMoved } from "@/lib/second-tap";
 import { Icon } from "./icon";
@@ -18,7 +18,7 @@ export function ReviewQueue() {
   return (
     <ReviewPage
       title="Review queue"
-      intro="Tally was not sure of these receipts, so a person decides. This copy of the queue is yours: nobody else sees what you change."
+      intro="Tally did not approve these receipts by itself, so a person decides. This copy of the queue is yours: nobody else sees what you change."
     >
       <Link href="/review/audit" className="pill pill-line mt-5">
         Open your audit log
@@ -77,8 +77,10 @@ function Rows({ queue }: { queue: ReviewSummary[] }) {
                 <Link href={`/review/${row.receipt_id}`} className="queue-row queue-link">
                   <span className="row-id">{row.receipt_id}</span>
                   <span className="flex items-center gap-3 text-ink-soft max-sm:order-last max-sm:col-span-3">
-                    <TallyMarks right={0} wrong={0} person={row.doubtful_fields} className="tally-lit" />
-                    {row.doubtful_fields} doubtful {row.doubtful_fields === 1 ? "field" : "fields"}
+                    {row.doubtful_fields > 0 && (
+                      <TallyMarks right={0} wrong={0} person={row.doubtful_fields} className="tally-lit" />
+                    )}
+                    {whyQueued(row)}
                   </span>
                   <span className="row-total text-right font-display text-title">{breakableMoney(row.total)}</span>
                   <Icon name="forward" />

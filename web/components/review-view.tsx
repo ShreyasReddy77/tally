@@ -22,6 +22,7 @@ import { ACTION_ICONS, DECISION_LABELS, draftOf, fieldsOf, knownDoubts, nextWait
 import { buttonsMoved } from "@/lib/second-tap";
 import { HoldToReject } from "./hold-to-reject";
 import { Icon } from "./icon";
+import { NearDuplicate } from "./near-duplicate";
 import { Notice, TryAgain } from "./notice";
 import { ReviewForm } from "./review-form";
 import { ReviewPhoto } from "./review-photo";
@@ -34,7 +35,7 @@ export function ReviewView({ receiptId }: { receiptId: string }) {
   if (answer.state === "missing")
     return (
       <Notice title="Not in the queue">
-        <p>{receiptId} is not in the review queue. It holds only the receipts Tally was not sure of.</p>
+        <p>{receiptId} is not in the review queue. It holds only the receipts that a person has to check.</p>
         <Link className="pill pill-ink" href="/review">
           Open the queue
         </Link>
@@ -69,7 +70,7 @@ export function ReviewView({ receiptId }: { receiptId: string }) {
 }
 
 function Desk({ review, reload }: { review: ReviewReceipt; reload: () => void }) {
-  const { receipt_id: receiptId, boxes } = review;
+  const { receipt_id: receiptId, boxes, near_duplicate_of: earlier } = review;
   const [draft, setDraft] = useState(() => draftOf(review));
   const [known] = useState(() => knownDoubts(review));
   const [decision, setDecision] = useState(review.decision);
@@ -173,8 +174,18 @@ function Desk({ review, reload }: { review: ReviewReceipt; reload: () => void })
     <>
       <ReviewPhoto receiptId={receiptId} boxes={boxes.filter(isLit)} active={active} />
       <Shell ref={desk} receiptId={receiptId}>
+        {earlier && (
+          <p className="text-pretty px-3.5 pt-1 pb-4 text-ink-soft">
+            <NearDuplicate of={earlier} />
+          </p>
+        )}
         <ReviewForm
           draft={draft}
+          task={
+            Object.keys(review.doubtful).length > 0
+              ? "Check the lit lines against the photo."
+              : "Compare it with the earlier receipt." // a near-duplicate that Tally is sure of has no lit line
+          }
           notes={notes}
           isLocked={isSaving}
           onChange={(next) => {

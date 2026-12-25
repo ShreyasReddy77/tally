@@ -366,12 +366,15 @@ function useDrop(box: RefObject<HTMLElement | null>, onDrop: (file: File | undef
   return isOver;
 }
 
-function UploadRow({ upload: { receipt_id, outcome, total, at } }: { upload: Upload }) {
+function UploadRow({ upload: { receipt_id, outcome, total, at, near_duplicate_of } }: { upload: Upload }) {
   const cells = (
     <>
       <span className="row-id">{receipt_id}</span>
       <span className="grid text-ink-soft max-sm:order-last max-sm:col-span-3">
-        <span className={outcome ? "text-ink" : ""}>{outcome ? OUTCOME_LABELS[outcome] : "Being read"}</span>
+        <span className={outcome ? "text-ink" : ""}>
+          {outcome ? OUTCOME_LABELS[outcome] : "Being read"}
+          {near_duplicate_of && ", near-duplicate"}
+        </span>
         <time dateTime={at} className="text-label">
           {showTime(at)}
         </time>

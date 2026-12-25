@@ -12,6 +12,8 @@ const MAX_NAME_LENGTH = 200;
 
 type Props = {
   draft: Draft;
+  /** What the person has to look at. */
+  task: string;
   notes: Notes;
   /** While a decision is saved: what is shown stays what was sent. */
   isLocked: boolean;
@@ -24,7 +26,7 @@ type Props = {
 };
 
 /** The visitor's copy of a receipt, on the same paper as Tally's reading, with every line open for a correction. */
-export function ReviewForm({ draft, notes, isLocked, onChange, onEnter, onLeave, onDone }: Props) {
+export function ReviewForm({ draft, task, notes, isLocked, onChange, onEnter, onLeave, onDone }: Props) {
   const form = useRef<HTMLFormElement>(null);
 
   const changeItem = (key: number, change: Partial<DraftItem>) =>
@@ -67,7 +69,7 @@ export function ReviewForm({ draft, notes, isLocked, onChange, onEnter, onLeave,
     >
       <div className="px-5 pt-4 pb-2 text-center">
         <h2 className="font-semibold uppercase tracking-[0.17em]">Your copy</h2>
-        <p className="mt-1 text-balance text-paper-soft">Check the lit lines against the photo.</p>
+        <p className="mt-1 text-balance text-paper-soft">{task}</p>
       </div>
       <fieldset>
         <legend className="float-left w-full">

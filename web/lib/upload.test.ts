@@ -48,6 +48,7 @@ const row = (receipt_id: string, calls: number, outcome: Upload["outcome"] = nul
   calls,
   outcome,
   total: null,
+  near_duplicate_of: null,
 });
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
 const list = (...uploads: Upload[]) =>

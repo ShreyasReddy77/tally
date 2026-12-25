@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { isUpload, type ReadReceipt, useReceipt, wayBack } from "@/lib/api";
 import { OUTCOME_LABELS, whyChecked } from "@/lib/reading";
+import { NearDuplicate } from "./near-duplicate";
 import { Notice, NoticeCard, TryAgain } from "./notice";
 import { Orb } from "./orb";
 import { Photo } from "./photo";
@@ -100,6 +101,14 @@ function OutcomeMoment({ receipt }: { receipt: ReadReceipt }) {
         <div className="appear mt-5 [animation-delay:1000ms]">
           <h3 className="font-medium">Why a person checks it</h3>
           <dl className="mt-2 flex flex-col gap-3">
+            {receipt.near_duplicate_of && (
+              <div className="text-balance">
+                <dt className="font-mono text-mono">near-duplicate</dt>
+                <dd className="text-ink-soft">
+                  <NearDuplicate of={receipt.near_duplicate_of} />
+                </dd>
+              </div>
+            )}
             {whyChecked(receipt).map((doubt) => (
               <div key={doubt.long} className="text-balance">
                 <dt className="font-mono text-mono">{doubt.short}</dt>

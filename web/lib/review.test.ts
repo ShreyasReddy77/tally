@@ -41,6 +41,7 @@ const queue = new Map(
         doubtful: verdict.doubtful,
         doubtful_items: DOUBTFUL_ITEMS[receipt_id] ?? [],
         boxes: [],
+        near_duplicate_of: null,
         decision: null,
       },
     ]),
@@ -205,6 +206,7 @@ test("the next receipt is the next one still waiting, from the top again after t
     receipt_id,
     total: 1,
     doubtful_fields: 1,
+    near_duplicate_of: null,
     decision,
   });
   const rows = [waiting("dev-008"), waiting("dev-021", "reject"), waiting("dev-028"), waiting("dev-095")];

@@ -1,4 +1,4 @@
-import type { DoubtReason, FieldName, Outcome, ReadReceipt } from "./api.ts";
+import type { DoubtReason, FieldName, Outcome, ReadReceipt, ReviewSummary } from "./api.ts";
 
 /** One printed line of the paper. `note` is set on the last line of a doubtful field. */
 export type Line = {
@@ -86,6 +86,13 @@ export function whyChecked(receipt: ReadReceipt): Doubt[] {
     doubtsOf(reasons, receipt.confidence[field]),
   );
   return [...new Map(doubts.map((doubt) => [doubt.long, doubt])).values()];
+}
+
+/** The same for a row of the review queue, in a few words. */
+export function whyQueued(row: Pick<ReviewSummary, "doubtful_fields" | "near_duplicate_of">): string {
+  const doubts = `${row.doubtful_fields} doubtful ${row.doubtful_fields === 1 ? "field" : "fields"}`;
+  if (!row.near_duplicate_of) return doubts;
+  return row.doubtful_fields > 0 ? `Near-duplicate, ${doubts}` : "Near-duplicate";
 }
 
 type Doubt = { short: string; long: string };
