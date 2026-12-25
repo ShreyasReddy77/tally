@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import type { SavedReport } from "./api.ts";
-import { chartOf, outOf, reachesTarget, share, tallyGroups } from "./report.ts";
+import type { DuplicateReport, SavedReport } from "./api.ts";
+import { chartOf, duplicateWords, outOf, reachesTarget, share, tallyGroups } from "./report.ts";
 
 // A made-up run, so no number here can be mistaken for the measured one.
 const madeUp: SavedReport = {
@@ -81,4 +81,45 @@ test("the tally has one mark per receipt, in fives, the right ones first", () =>
     ["right", "right", "right", "right", "wrong"],
     ["wrong", "person"],
   ]);
+});
+
+// Made up too. The totals alone flag every pair, as they do in the real counts.
+const duplicates = (copies: number[], sameTotal: number[], repeats: number[]): DuplicateReport => {
+  const counts = ([pairs = 0, by_items = 0, by_photo = 0, flagged = 0]: number[]) => ({
+    pairs,
+    by_total: pairs,
+    by_items,
+    by_photo,
+    flagged,
+  });
+  return { command: "made up", copies: counts(copies), same_total: counts(sameTotal), repeats: counts(repeats) };
+};
+
+test("the near-duplicate counts become sentences, with recall and precision", () => {
+  assert.deepEqual(duplicateWords(duplicates([40, 37, 38, 36], [30, 2, 5, 1], [2, 1, 2, 1])), {
+    result:
+      "Of 40 altered copies of dev receipts, 36 were flagged (recall 90%). " +
+      "Of 30 pairs of different receipts with the same total, 1 was flagged. " +
+      "So 36 of 37 flags were right (precision 97.3%).",
+    pairs: "The pairs are easy: their items alone would have flagged 2, their photos alone 5.",
+    repeats: "Some receipts really are in the dev split twice: 1 of the 2 was flagged.",
+  });
+});
+
+test("a check that flags nothing has no precision, and none is claimed", () => {
+  const { result, repeats } = duplicateWords(duplicates([40, 0, 0, 0], [30, 0, 0, 0], [2, 0, 0, 0]));
+  assert.equal(
+    result,
+    "Of 40 altered copies of dev receipts, 0 were flagged (recall 0%). " +
+      "Of 30 pairs of different receipts with the same total, 0 were flagged.",
+  );
+  assert.equal(repeats, "Some receipts really are in the dev split twice: 0 of the 2 were flagged.");
+});
+
+test("the pairs are called easy only when one condition alone tells most of them apart", () => {
+  const pairs = (by_items: number, by_photo: number) =>
+    duplicateWords(duplicates([40, 40, 40, 40], [30, by_items, by_photo, 0], [2, 2, 2, 2])).pairs;
+  assert.match(pairs(1, 29), /^The pairs are easy: /);
+  assert.match(pairs(29, 1), /^The pairs are easy: /);
+  assert.equal(pairs(20, 16), "The items of the pairs alone would have flagged 20, their photos alone 16.");
 });

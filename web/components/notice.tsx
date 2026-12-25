@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import type { Loaded, SavedReport } from "@/lib/api";
+import type { Loaded } from "@/lib/api";
 import { focusPart } from "@/lib/focus";
 import { ShellPanel } from "./printer";
 
@@ -46,8 +46,8 @@ export function TryAgain({ onPress, children }: { onPress: () => void; children:
   );
 }
 
-/** What stands where a saved report would, while there is none. */
-export function ReportNotice({ answer }: { answer: Loaded<SavedReport[]> }) {
+/** What stands where a saved result would, while there is none. */
+export function ReportNotice({ answer }: { answer: Pick<Loaded<unknown>, "state" | "retry"> }) {
   if (answer.state === "loading")
     return (
       // Comes in late: an answer that is already in the browser's cache arrives before it shows.

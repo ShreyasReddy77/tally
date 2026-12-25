@@ -1,4 +1,4 @@
-import type { CurvePoint, SavedReport } from "./api.ts";
+import type { CurvePoint, DuplicateReport, SavedReport } from "./api.ts";
 
 /** Hides how the saved counts become the shares, sentences and dots a visitor sees. */
 
@@ -17,6 +17,30 @@ export const outOf = (count: number, of: number) =>
 /** Goes by the counts. A run that approved nothing has no share, so it does not reach the target. */
 export const reachesTarget = ({ auto_approved, auto_approved_fully_correct, target }: SavedReport) =>
   auto_approved > 0 && auto_approved_fully_correct / auto_approved >= target;
+
+const were = (count: number) => (count === 1 ? "was" : "were");
+
+/** The measured near-duplicate check in sentences. Precision: the flags on altered copies, out of all flags. */
+export function duplicateWords({ copies, same_total: pairs, repeats }: DuplicateReport) {
+  const flags = copies.flagged + pairs.flagged;
+  const precision = share(copies.flagged, flags);
+  const areEasy = Math.min(pairs.by_items, pairs.by_photo) < pairs.pairs / 2;
+  return {
+    result:
+      `Of ${copies.pairs} altered copies of dev receipts, ${copies.flagged} ${were(copies.flagged)} flagged ` +
+      `(recall ${share(copies.flagged, copies.pairs)}). Of ${pairs.pairs} pairs of different receipts with the same ` +
+      `total, ${pairs.flagged} ${were(pairs.flagged)} flagged.` +
+      (precision
+        ? ` So ${copies.flagged} of ${flags} flags ${were(copies.flagged)} right (precision ${precision}).`
+        : ""),
+    pairs:
+      `${areEasy ? "The pairs are easy: their items" : "The items of the pairs"} alone would have flagged ` +
+      `${pairs.by_items}, their photos alone ${pairs.by_photo}.`,
+    repeats:
+      "Some receipts really are in the dev split twice: " +
+      `${repeats.flagged} of the ${repeats.pairs} ${were(repeats.flagged)} flagged.`,
+  };
+}
 
 export type Mark = "right" | "wrong" | "person";
 

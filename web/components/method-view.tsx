@@ -1,11 +1,13 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { useReports } from "@/lib/api";
+import { useDuplicates, useReports } from "@/lib/api";
+import { duplicateWords } from "@/lib/report";
 import { ReportNotice } from "./notice";
 import { Numbers } from "./numbers";
 
-/** The method page. Every measured number stands in its first block, so the words below can be read without the API. */
+/** The method page. The measured numbers stand in its first block and in the near-duplicates chapter, so the other words can be
+ * read without the API. */
 export function MethodView() {
   const answer = useReports();
   const reports = answer.state === "ready" ? answer.data : [];
@@ -74,6 +76,9 @@ export function MethodView() {
             all, and sends the doubtful receipts to a person.
           </p>
         </Chapter>
+        <Chapter title="Near-duplicates">
+          <NearDuplicates />
+        </Chapter>
         <Chapter title="The weak spot">
           <Lead>The shop name and the date are blurred in CORD v2, so Tally does not read them.</Lead>
           <p>It cannot say how well it would.</p>
@@ -93,6 +98,47 @@ export function MethodView() {
         </Chapter>
       </div>
     </article>
+  );
+}
+
+/** How well a photo that is sent again is found. Without the saved counts its words still say what was tested. */
+function NearDuplicates() {
+  const answer = useDuplicates();
+  const report = answer.state === "ready" ? answer.data : null;
+  const words = report && duplicateWords(report);
+  return (
+    <>
+      <Lead>
+        An upload is flagged when it has the same total, the same items and a very similar photo as one you sent before.
+      </Lead>
+      <p>
+        {words?.result ??
+          "The check is measured on altered copies of dev receipts, and on pairs of different receipts with the same total."}
+        {answer.state === "missing" && " No result is saved yet."}
+      </p>
+      {(answer.state === "loading" || answer.state === "error") && (
+        <div className="py-5">
+          <ReportNotice answer={answer} />
+        </div>
+      )}
+      <p>
+        This test is synthetic. Tally made the copies itself: turned, cropped, lighter or darker, smaller and saved
+        again. The pairs are real receipts that Tally put together.
+      </p>
+      <p>
+        {words?.pairs} The same order at the same shop on another day is not among {words ? "them" : "the pairs"}, and
+        neither is a second photo taken anew of the same paper.
+      </p>
+      <p>
+        {words?.repeats} The copies are of one half of the dev receipts, and the limits were picked on the other half.
+      </p>
+      {report && (
+        <>
+          <p className="pt-3 text-label">The command that gives these numbers</p>
+          <code className="wrap-anywhere block font-mono text-mono">{report.command}</code>
+        </>
+      )}
+    </>
   );
 }
 
