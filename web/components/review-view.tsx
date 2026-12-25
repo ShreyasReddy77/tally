@@ -186,7 +186,7 @@ function Desk({ review, reload }: { review: ReviewReceipt; reload: () => void })
           task={
             Object.keys(review.doubtful).length > 0
               ? "Check the lit lines against the photo."
-              : "Compare it with the earlier receipt." // a near-duplicate that Tally is sure of has no lit line
+              : "Make sure it is not claimed twice." // a near-duplicate that Tally is sure of has no lit line
           }
           notes={notes}
           isLocked={isSaving}

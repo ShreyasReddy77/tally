@@ -33,7 +33,7 @@ export function NearDuplicate({ receiptId, of, className = "" }: Props) {
       </div>
       <p>
         Same total, same items and a very similar photo as the one you sent before.
-        {isGone && " Its photo is not here: uploads are kept for 7 days."}
+        {isGone && " Its photo did not load. Uploads are kept for 7 days."}
       </p>
     </div>
   );

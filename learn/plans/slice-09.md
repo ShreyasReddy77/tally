@@ -101,7 +101,7 @@ are the same-total pairs that are not both odd. To be honest about it: the trial
 | Earlier one gone | `test_an_expired_upload_is_no_earlier_receipt`; and a flagged one stays flagged after the earlier one is deleted |
 | Uploads from before this ticket | `test_an_upload_from_before_the_flag_opens_and_is_compared`: drop the new tables, open the database again: the old upload opens, and a copy of it is flagged |
 | Clean-up | `test_the_clean_up_deletes_the_flag_with_its_upload`; `duplicate_reports` joins `test_the_clean_up_never_touches_samples_reports_or_boxes` |
-| Sent again meanwhile | `test_a_reading_that_ends_after_it_was_sent_again_leaves_the_new_one_alone` also finds no flag row |
+| Deleted meanwhile | `test_a_reading_that_ends_after_its_upload_is_gone_saves_no_flag` |
 | Who is measured | `test_only_even_receipts_are_measured_and_no_repeat` |
 | Nothing frozen moved | `test_setup_is_still_the_frozen_one` passes untouched |
 
@@ -121,8 +121,8 @@ changes, nothing is migrated, and uploads already on Neon are compared like new 
 | `near_duplicates` | `receipt_id` (key), `earlier_id`. No row: not flagged, which is every upload of today |
 | `duplicate_reports` | `command` (key), `report` JSON. One row, replaced by each `--save`. Not in `reports`: the live API reads every row there as a split's report |
 
-**`duplicates.py`** (new). Hides how two receipts are found to be the same claim: `same_total`, `same_items` (two `ReceiptFields`), `similar_photos` (two JPEGs), the three limits as named constants.
-Three functions, because the measurement counts each one alone. `normalise_text` comes from `matching.py`, unchanged.
+**`duplicates.py`** (new). Hides how two receipts are found to be the same claim: `same_total`, `same_items` (two `ReceiptFields`), `similar_photos` (the points two photos differ by, from `points_apart`), the three limits as named constants.
+Each is its own function, because the measurement counts each one alone. `normalise_text` comes from `matching.py`, unchanged.
 
 **`upload.py`:** after `check_receipt`, `_earlier_receipt(visitor, photo, fields)` goes through `list_uploads` from the oldest on, skips those still being read, and gives the first match's id or none.
 It compares what Tally read, not what the visitor corrected. `shortcut:` two copies read at the same moment in two tabs do not see each other, a lock per visitor if that is seen.
@@ -132,7 +132,7 @@ It compares what Tally read, not what the visitor corrected. `shortcut:` two cop
 
 **`api.py`:**
 - `near_duplicate_of: str | None` on the upload's receipt page, `UploadSummary`, `ReviewSummary` and `ReviewReceipt`. A sample's page does not get it.
-- `_outcome(receipt)`: "review queue" when flagged, else the verdict's. The **one** place, used by the receipt page, the list, the queue and `_load_queued`. The saved verdict and `check.py` stay as they are.
+- `_outcome(verdict, near_duplicate_of)`: "review queue" when flagged, else the verdict's. The **one** place, used by the receipt page, the list, the queue and `_load_queued`. The saved verdict and `check.py` stay as they are.
 - `GET /api/duplicates`: the saved counts, cached like `/api/reports`; 404 and not cached before the first save.
 
 **`measure_duplicates.py`** (new, T14's way: one command prints and publishes). Needs the CORD loader, so the API never imports it.
@@ -146,6 +146,10 @@ It compares what Tally read, not what the visitor corrected. `shortcut:` two cop
 **`scoring.py`:** only the `shortcut:` comment that waits for #10. Equal labels are exactly the two known repeats in dev, so nothing is built; it now says "compare the photos (`duplicates.py`) when #11's test run has equal labels".
 
 ## Approach: web
+
+**Changed 25 Dec, his wish** ("too boxy or table format and too plain"); the table, the counts as sentences and "no new component" below are the first version. Now: both lists are paper slips with their
+photos behind them (`slip.tsx`), a near-duplicate is a pair of photos joined by a line, the earlier one being the link (`near-duplicate.tsx`), and `/method` draws the counts as tally marks. Words and API are the same but for
+"as the one you sent before": the id stands on the photo. Approved by him the same day.
 
 | Where | What the visitor sees |
 |---|---|

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { imageUrl } from "@/lib/api";
+import { breakableMoney } from "@/lib/reading";
 
 type Props = {
   receiptId: string;
@@ -17,6 +18,8 @@ type Props = {
   action?: ReactNode;
 };
 
+const SHORT_TOTAL = breakableMoney(999_999).length; // a longer one is printed smaller, to stay on one line
+
 /** One receipt in a list: a slip of paper with the photo behind it, which comes up when the slip is pointed at. */
 export function Slip({ receiptId, href, earlier, total, isDecided = false, children, action }: Props) {
   const slip = (
@@ -28,7 +31,9 @@ export function Slip({ receiptId, href, earlier, total, isDecided = false, child
       <span className="paper slip-paper" data-cut="true">
         <span className="font-mono text-mono">{receiptId}</span>
         {children}
-        <span className="slip-total font-display">{total ?? <Blank />}</span>
+        <span className="slip-total font-display" data-long={(total?.length ?? 0) > SHORT_TOTAL}>
+          {total ?? <Blank />}
+        </span>
       </span>
     </>
   );
