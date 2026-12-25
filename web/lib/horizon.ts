@@ -32,6 +32,9 @@ export function horizonColors() {
 /** The canvas is this much taller than the hero, so the body of the curve ends inside it. */
 export const CANVAS_SCALE = 1.3;
 
+/** The first screen's least height in px. Its words need it: in a lower one their last line runs into the horizon. */
+export const MIN_HERO_HEIGHT = 640;
+
 export type Curve = { center: number; crest: number; rise: number; spread: number; unit: number };
 
 /** The curve as the shader's uniforms. `scale` is screen pixels per CSS pixel. */

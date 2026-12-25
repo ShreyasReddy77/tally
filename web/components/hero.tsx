@@ -5,7 +5,15 @@ import { type CSSProperties, useEffect, useRef, useState } from "react";
 import { imageUrl, type SampleReceipt, type SavedReport } from "@/lib/api";
 import { focusPart } from "@/lib/focus";
 import { onTheme, prefersStill, type Quad, runQuad, whileVisible } from "@/lib/gl";
-import { CANVAS_SCALE, curveUniforms, followPointer, HORIZON_SHADER, horizonColors, restingCurve } from "@/lib/horizon";
+import {
+  CANVAS_SCALE,
+  curveUniforms,
+  followPointer,
+  HORIZON_SHADER,
+  horizonColors,
+  MIN_HERO_HEIGHT,
+  restingCurve,
+} from "@/lib/horizon";
 import { doubtCount } from "@/lib/reading";
 import { share, targetWord } from "@/lib/report";
 import { ReceiptLink } from "./receipt-link";
@@ -32,9 +40,12 @@ export function Hero({ samples, report }: Props) {
   }, []);
 
   return (
-    <section className="relative flex h-svh min-h-[560px] flex-col items-center">
+    <section
+      className="relative flex h-(--hero) flex-col items-center"
+      style={{ "--hero": `max(100svh, ${MIN_HERO_HEIGHT}px)` } as CSSProperties}
+    >
       <Horizon />
-      <div className="relative z-10 flex flex-1 flex-col items-center px-4 pt-[21svh] text-center">
+      <div className="relative z-10 flex flex-1 flex-col items-center px-4 pt-[calc(var(--hero)*0.21)] text-center">
         <h1 className={`${enter} horizon-lit text-balance font-display text-display`}>
           Receipts approved
           <br />
@@ -73,7 +84,7 @@ export function Hero({ samples, report }: Props) {
             </div>
           ))}
         </dl>
-        <p className="mt-3 mb-[17svh] min-h-5 text-figure-soft text-label">
+        <p className="mt-3 mb-[calc(var(--hero)*0.17)] min-h-5 text-figure-soft text-label">
           {figures &&
             (report.split === "dev"
               ? "Dev split: receipts used for tuning"

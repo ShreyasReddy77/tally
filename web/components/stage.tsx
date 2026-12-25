@@ -5,7 +5,15 @@ import { createContext, type ReactNode, use, useEffect, useLayoutEffect, useMemo
 import { imageUrl } from "@/lib/api";
 import { mix, smooth } from "@/lib/blend";
 import { onTheme, prefersStill, type Quad, runQuad } from "@/lib/gl";
-import { CANVAS_SCALE, type Curve, curveUniforms, HORIZON_SHADER, horizonColors, restingCurve } from "@/lib/horizon";
+import {
+  CANVAS_SCALE,
+  type Curve,
+  curveUniforms,
+  HORIZON_SHADER,
+  horizonColors,
+  MIN_HERO_HEIGHT,
+  restingCurve,
+} from "@/lib/horizon";
 
 const RISE_MS = 1400;
 const LEAVE_MS = 1080; // by now the wave hides the old page, so the next one is asked for
@@ -158,7 +166,7 @@ function createScene(host: HTMLElement, quad: Quad) {
     new Promise<void>((end) => steps.add({ elapsed: 0, ms, step, end }));
 
   function curveNow(width: number, height: number, time: number): Curve {
-    const home = restingCurve(width, height, time);
+    const home = restingCurve(width, Math.max(height, MIN_HERO_HEIGHT), time);
     // From the hero the wave is its own horizon; from further down the page it comes up from under the screen.
     const from = scrollY < height * HERO_SHARE ? home.crest - scrollY : height * 1.25;
     const rise = Math.min(height * 0.5, width * 0.72);

@@ -100,11 +100,12 @@ export function Curve({ report }: { report: SavedReport }) {
             )}
           </Dot>
         ))}
-        {/* Baselines close together: the words around their dots keep clear of both. */}
+        {/* Baselines close together: the words around their dots keep clear of both, and each name shows its own dot. */}
         <span
           className={`absolute right-0 whitespace-nowrap pt-1 ${areClose ? "pr-3" : "pr-1.5"}`}
           style={{ top: `${acceptAll.top}%` }}
         >
+          {areClose && <KeyDot className={DOTS.acceptAll} />}
           Accept all, {share(accept_all, receipts)}
         </span>
         <Dot
@@ -117,6 +118,7 @@ export function Curve({ report }: { report: SavedReport }) {
           className="absolute right-3 -translate-y-1/2 whitespace-nowrap"
           style={{ top: `max(${oneReader.top}%, ${acceptAll.top}% + 36px)` }}
         >
+          {areClose && <KeyDot className={DOTS.oneReader} />}
           One reader, no checks, {share(one_reader_no_checks, receipts)}
         </span>
       </div>
@@ -131,6 +133,11 @@ function Lines({ className, children }: { className: string; children: ReactNode
       {children}
     </svg>
   );
+}
+
+/** The dot that a name belongs to, as in the table below. */
+function KeyDot({ className }: { className: string }) {
+  return <span className={`mr-2 inline-block rounded-full ${className}`} />;
 }
 
 type DotProps = { left: number; top: number; className: string; title: string; children?: ReactNode };
