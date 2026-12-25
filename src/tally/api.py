@@ -31,6 +31,7 @@ from tally.receipt import (
 from tally.review import changes, doubtful_items
 from tally.rules import broken_rules
 from tally.storage import (
+    DuplicateReport,
     Sample,
     SavedReport,
     Upload,
@@ -43,6 +44,7 @@ from tally.storage import (
     list_samples,
     list_uploads,
     load_boxes,
+    load_duplicate_report,
     load_image,
     load_reviews,
     load_sample,
@@ -137,6 +139,10 @@ class SampleReceipt(ReadReceipt):
     mismatched_fields: list[FieldName]  # wrong against CORD's label
 
 
+class UploadReceipt(ReadReceipt):
+    near_duplicate_of: str | None  # the earlier upload it repeats
+
+
 class UploadSummary(BaseModel):
     """One of the visitor's uploads. Without an outcome it is still being read."""
 
@@ -145,6 +151,7 @@ class UploadSummary(BaseModel):
     calls: int  # model calls started
     outcome: Outcome | None
     total: int | None  # whole Rupiah
+    near_duplicate_of: str | None
 
 
 class Uploads(UploadsLeft):
@@ -157,6 +164,7 @@ class ReviewSummary(BaseModel):
     receipt_id: str
     total: int | None  # whole Rupiah, with the visitor's edit
     doubtful_fields: int
+    near_duplicate_of: str | None  # None for every sample
     decision: Decision | None
 
 
@@ -169,6 +177,7 @@ class ReviewReceipt(BaseModel):
     doubtful: dict[FieldName, list[DoubtReason]]
     doubtful_items: list[int]  # places in `read.line_items`, from 0
     boxes: list[FieldBox]
+    near_duplicate_of: str | None  # None for every sample
     decision: Decision | None
 
 
@@ -205,7 +214,7 @@ def get_samples(response: Response) -> list[SampleSummary]:
     return [
         SampleSummary(
             receipt_id=sample.receipt_id,
-            outcome=sample.verdict.outcome,
+            outcome=_outcome(sample.verdict, near_duplicate_of=None),
             total=sample.verdict.fields.total,
             doubtful_fields=len(sample.verdict.doubtful),
         )
@@ -219,7 +228,7 @@ def get_sample(receipt_id: str, response: Response) -> SampleReceipt:
     if sample is None:
         raise _unknown(receipt_id)
     response.headers.update(CACHED)
-    read = _read_receipt(receipt_id, sample.verdict)
+    read = _read_receipt(receipt_id, sample.verdict, near_duplicate_of=None)
     return SampleReceipt(**read.model_dump(), mismatched_fields=sample.mismatched_fields)
 
 
@@ -237,6 +246,16 @@ def get_reports(response: Response) -> list[SavedReport]:
     if reports:  # an empty list kept for a day would hide the first save
         response.headers.update(CACHED)
     return reports
+
+
+@app.get("/api/duplicates")
+def get_duplicates(response: Response) -> DuplicateReport:
+    """How well the near-duplicate check did when it was measured."""
+    report = load_duplicate_report()
+    if report is None:
+        raise HTTPException(404, "The near-duplicate check has no saved measurement yet.")
+    response.headers.update(CACHED)
+    return report
 
 
 @app.get("/api/uploads")
@@ -272,11 +291,12 @@ def post_upload(file: Annotated[bytes, Depends(_sent_file)], visitor: Visitor, r
 
 
 @app.get("/api/uploads/{receipt_id}")
-def get_upload(receipt_id: str, visitor: Visitor) -> ReadReceipt:
+def get_upload(receipt_id: str, visitor: Visitor) -> UploadReceipt:
     upload = load_upload(visitor, receipt_id) if visitor else None
     if upload is None or upload.verdict is None:
         raise _unknown_upload(receipt_id)
-    return _read_receipt(receipt_id, upload.verdict)
+    read = _read_receipt(receipt_id, upload.verdict, upload.near_duplicate_of)
+    return UploadReceipt(**read.model_dump(), near_duplicate_of=upload.near_duplicate_of)
 
 
 @app.get("/api/uploads/{receipt_id}/image")
@@ -300,14 +320,15 @@ def get_review_queue(visitor: Visitor) -> list[ReviewSummary]:
     receipts: list[Upload | Sample] = [*(list_uploads(visitor) if visitor else []), *list_samples()]
     queue = []
     for receipt in receipts:
-        verdict = receipt.verdict
-        if verdict and verdict.outcome == "review queue":
+        verdict, near_duplicate_of = receipt.verdict, _near_duplicate_of(receipt)
+        if verdict and _outcome(verdict, near_duplicate_of) == "review queue":
             review = reviews.get(receipt.receipt_id)
             queue.append(
                 ReviewSummary(
                     receipt_id=receipt.receipt_id,
                     total=(review or verdict).fields.total,
                     doubtful_fields=len(verdict.doubtful),
+                    near_duplicate_of=near_duplicate_of,
                     decision=review.decision if review else None,
                 )
             )
@@ -322,7 +343,7 @@ def get_audit_log(visitor: Visitor) -> list[AuditEvent]:
 
 @app.get("/api/review/{receipt_id}")
 def get_review_receipt(receipt_id: str, visitor: Visitor) -> ReviewReceipt:
-    verdict = _load_queued(receipt_id, visitor)
+    verdict, near_duplicate_of = _load_queued(receipt_id, visitor)
     review = load_reviews(visitor).get(receipt_id) if visitor else None
     return ReviewReceipt(
         receipt_id=receipt_id,
@@ -331,6 +352,7 @@ def get_review_receipt(receipt_id: str, visitor: Visitor) -> ReviewReceipt:
         doubtful=verdict.doubtful,
         doubtful_items=doubtful_items(verdict),
         boxes=load_boxes(receipt_id),
+        near_duplicate_of=near_duplicate_of,
         decision=review.decision if review else None,
     )
 
@@ -344,7 +366,7 @@ def check_edited_fields(fields: EditedFields) -> dict[FieldName, list[DoubtReaso
 @app.post("/api/review/{receipt_id}/decision", status_code=204)
 def post_decision(receipt_id: str, review: ReviewDecision, visitor: Visitor, response: Response) -> None:
     """Approve or reject with the visitor's fields. Their first save makes their sandbox."""
-    verdict = _load_queued(receipt_id, visitor)
+    verdict, _ = _load_queued(receipt_id, visitor)
     # The rules may still fail: a shop's own sums can be wrong. But a claim with no amount is no claim.
     if review.decision == "approve" and "malformed" in broken_rules(review.fields).get("total", []):
         raise HTTPException(422, "A receipt needs a total above 0 to be approved.")
@@ -364,21 +386,35 @@ def post_undo(receipt_id: str, visitor: Visitor, response: Response) -> None:
     _remember(visitor, response)
 
 
-def _load_queued(receipt_id: str, visitor: str | None) -> Verdict:
-    """The verdict on a sample or on this visitor's own upload. Another visitor's is as unknown as one that never was."""
+def _load_queued(receipt_id: str, visitor: str | None) -> tuple[Verdict, str | None]:
+    """The verdict on a sample or on this visitor's own upload, and the earlier upload it repeats. Another visitor's is as
+    unknown as one that never was."""
     receipt = load_sample(receipt_id) or (load_upload(visitor, receipt_id) if visitor else None)
-    if receipt is None or receipt.verdict is None or receipt.verdict.outcome != "review queue":
-        raise HTTPException(404, f"{receipt_id} is not in the review queue.")
-    return receipt.verdict
+    if receipt and receipt.verdict:
+        near_duplicate_of = _near_duplicate_of(receipt)
+        if _outcome(receipt.verdict, near_duplicate_of) == "review queue":
+            return receipt.verdict, near_duplicate_of
+    raise HTTPException(404, f"{receipt_id} is not in the review queue.")
 
 
-def _read_receipt(receipt_id: str, verdict: Verdict) -> ReadReceipt:
+def _near_duplicate_of(receipt: Sample | Upload) -> str | None:
+    """A sample is nobody's claim, so it repeats none."""
+    return receipt.near_duplicate_of if isinstance(receipt, Upload) else None
+
+
+def _outcome(verdict: Verdict, near_duplicate_of: str | None) -> Outcome:
+    """What becomes of a receipt: a near-duplicate waits for a person however sure Tally is of its fields, since an approval
+    would pay the claim twice. Every route takes the outcome from here, never from the verdict."""
+    return "review queue" if near_duplicate_of else verdict.outcome
+
+
+def _read_receipt(receipt_id: str, verdict: Verdict, near_duplicate_of: str | None) -> ReadReceipt:
     return ReadReceipt(
         receipt_id=receipt_id,
         fields=verdict.fields,
         confidence=verdict.confidence,
         doubtful=verdict.doubtful,
-        outcome=verdict.outcome,
+        outcome=_outcome(verdict, near_duplicate_of),
         score=verdict.score,
         threshold=THRESHOLD,
     )
@@ -390,8 +426,9 @@ def _summary(upload: Upload) -> UploadSummary:
         receipt_id=upload.receipt_id,
         at=upload.at,
         calls=upload.calls,
-        outcome=verdict.outcome if verdict else None,
+        outcome=_outcome(verdict, upload.near_duplicate_of) if verdict else None,
         total=verdict.fields.total if verdict else None,
+        near_duplicate_of=upload.near_duplicate_of,
     )
 
 

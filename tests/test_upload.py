@@ -535,6 +535,7 @@ def test_an_upload_is_listed_and_opened_like_a_sample(
         "calls": 3,
         "outcome": "review queue",
         "total": 23_000,
+        "near_duplicate_of": None,
     }
     assert client.get("/api/uploads").json() == {
         "uploads": [summary],
@@ -551,6 +552,7 @@ def test_an_upload_is_listed_and_opened_like_a_sample(
         "outcome": "review queue",
         "score": 0.75,
         "threshold": 1.0,
+        "near_duplicate_of": None,
     }
     image = client.get(f"/api/uploads/{receipt_id}/image")
     assert image.headers["content-type"] == "image/jpeg"
@@ -606,7 +608,13 @@ def test_an_upload_shows_only_for_the_visitor_who_sent_it(client: TestClient) ->
 def test_an_upload_in_the_review_queue_can_be_approved_rejected_and_undone(client: TestClient) -> None:
     receipt_id = client.post("/api/uploads", content=PHOTO).json()["receipt_id"]
     path = f"/api/review/{receipt_id}"
-    waiting = {"receipt_id": receipt_id, "total": 23_000, "doubtful_fields": 2, "decision": None}
+    waiting = {
+        "receipt_id": receipt_id,
+        "total": 23_000,
+        "doubtful_fields": 2,
+        "near_duplicate_of": None,
+        "decision": None,
+    }
     queue = client.get("/api/review").json()
     assert (queue[0], [row["receipt_id"] for row in queue]) == (waiting, [receipt_id, "dev-001"])
     receipt = client.get(path).json()
@@ -788,11 +796,15 @@ def test_the_clean_up_never_touches_samples_reports_or_boxes(
 ) -> None:
     save_the_report(saved_run, monkeypatch)
     storage.save_boxes("dev-001", [FieldBox(field="total", item=None, left=0.1, top=0.2, width=0.3, height=0.4)])
+    counts = storage.DuplicateCounts(pairs=1, by_total=1, by_items=1, by_photo=1, flagged=1)
+    storage.save_duplicate_report(
+        storage.DuplicateReport(command="measure", copies=counts, same_total=counts, repeats=counts)
+    )
     client.post("/api/uploads", content=PHOTO)
     approve(client, "dev-001")
-    tables = ("receipts", "verdicts", "reports", "boxes")
+    tables = ("receipts", "verdicts", "reports", "boxes", "duplicate_reports")
     before = rows(tmp_path / "tally.db", *tables)
-    assert [len(before[table]) for table in tables] == [2, 2, 1, 1]
+    assert [len(before[table]) for table in tables] == [2, 2, 1, 1, 1]
 
     set_clock(datetime.now(UTC) + timedelta(days=3650))
     assert client.get("/api/cleanup").status_code == 204

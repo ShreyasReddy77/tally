@@ -114,6 +114,13 @@ _near_duplicates = Table(
     Column("receipt_id", String, primary_key=True),
     Column("earlier_id", String, nullable=False),
 )
+# Not in `reports`: the live API reads every row there as a split's report.
+_duplicate_reports = Table(
+    "duplicate_reports",
+    _metadata,
+    Column("command", String, primary_key=True),
+    Column("report", JSON, nullable=False),  # the whole DuplicateReport
+)
 _upload_days = Table(
     "upload_days",
     _metadata,
@@ -137,6 +144,28 @@ class SavedReport(RunCounts):
     command: str
     target: float  # share of the auto-approved that must be fully correct
     threshold: float  # the receipt score the run was auto-approved at
+
+
+class DuplicateCounts(BaseModel):
+    """One set of receipt pairs: how many each condition of the near-duplicate check would flag alone, and all three."""
+
+    pairs: int
+    by_total: int
+    by_items: int
+    by_photo: int
+    flagged: int  # by all three, as an upload is
+
+
+class DuplicateReport(BaseModel):
+    """The measured near-duplicate check, with the command that prints the same numbers.
+
+    Recall is `flagged` of the copies. Precision is that same number out of all flags, of copies and of same-total pairs.
+    """
+
+    command: str
+    copies: DuplicateCounts  # a dev receipt and its altered copy
+    same_total: DuplicateCounts  # two different dev receipts with the same total
+    repeats: DuplicateCounts  # two photos of one receipt that CORD itself holds
 
 
 class Review(BaseModel):
@@ -375,6 +404,22 @@ def list_reports() -> list[SavedReport]:
         # Going down the alphabet, "test" comes before "dev".
         rows = connection.execute(select(_reports.c.report).order_by(_reports.c.split.desc())).scalars()
         return [SavedReport(**report) for report in rows]
+
+
+def save_duplicate_report(report: DuplicateReport) -> None:
+    """Save the measurement, replacing the one before."""
+    with _engine().begin() as connection:
+        connection.execute(delete(_duplicate_reports))
+        connection.execute(
+            insert(_duplicate_reports).values(command=report.command, report=report.model_dump(mode="json"))
+        )
+
+
+def load_duplicate_report() -> DuplicateReport | None:
+    """None before the first save."""
+    with _engine().connect() as connection:
+        report = connection.execute(select(_duplicate_reports.c.report)).scalar()
+    return DuplicateReport(**report) if report else None
 
 
 def database_url() -> str:

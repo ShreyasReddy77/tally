@@ -7,7 +7,8 @@ from io import BytesIO
 from pathlib import Path
 
 import pytest
-from conftest import FakeProvider, real_verdict, rows
+from conftest import FakeProvider, new_visitor, real_verdict, rows
+from fastapi.testclient import TestClient
 from PIL import Image
 from sqlalchemy.exc import DBAPIError
 
@@ -17,7 +18,7 @@ from tally.reader import FLASH_LITE_READER, HAIKU_READER
 from tally.receipt import LineItem, ReceiptFields
 from tally.upload import read_upload
 
-VISITOR, OTHER = "a" * 32, "b" * 32
+VISITOR = "a" * 32
 NOON = datetime(2026, 12, 25, 12, tzinfo=UTC)
 
 
@@ -118,12 +119,100 @@ def they_read(provider: FakeProvider, database: None) -> Callable[[ReceiptFields
     return read
 
 
-@pytest.mark.usefixtures("they_read")
-def test_the_second_of_two_alike_uploads_names_the_first() -> None:
-    first, second = read_upload(VISITOR, PHOTO), read_upload(VISITOR, ALTERED)
+def send(browser: TestClient, photo: bytes) -> str:
+    sent = browser.post("/api/uploads", content=photo)
+    assert sent.status_code == 200
+    receipt_id: str = sent.json()["receipt_id"]
+    return receipt_id
 
-    assert (first.near_duplicate_of, second.near_duplicate_of) == (None, first.receipt_id)
-    assert storage.list_uploads(VISITOR) == [second, first]
+
+@pytest.mark.usefixtures("they_read")
+def test_an_altered_copy_of_an_earlier_upload_is_flagged() -> None:
+    browser = new_visitor()
+
+    first, second = send(browser, PHOTO), send(browser, ALTERED)
+
+    uploads = browser.get("/api/uploads").json()["uploads"]
+    named = {upload["receipt_id"]: upload["near_duplicate_of"] for upload in uploads}
+    assert named == {second: first, first: None}
+    assert browser.get(f"/api/uploads/{first}").json()["near_duplicate_of"] is None
+    assert browser.get(f"/api/uploads/{second}").json()["near_duplicate_of"] == first
+    [waiting] = browser.get("/api/review").json()
+    assert (waiting["receipt_id"], waiting["near_duplicate_of"], waiting["doubtful_fields"]) == (second, first, 0)
+    assert browser.get(f"/api/review/{second}").json()["near_duplicate_of"] == first
+
+
+@pytest.mark.usefixtures("they_read")
+def test_a_near_duplicate_is_never_auto_approved() -> None:
+    browser = new_visitor()
+    first = send(browser, PHOTO)
+    sent = browser.post("/api/uploads", content=ALTERED).json()
+    path = f"/api/review/{sent['receipt_id']}"
+
+    receipt = browser.get(f"/api/uploads/{sent['receipt_id']}").json()
+    assert (receipt["score"], receipt["doubtful"], receipt["outcome"]) == (1.0, {}, "review queue")
+    assert [sent["outcome"], *(row["outcome"] for row in browser.get("/api/uploads").json()["uploads"])] == [
+        "review queue",
+        "review queue",
+        "auto-approve",
+    ]
+    assert browser.get(f"/api/review/{first}").status_code == 404
+    screen = browser.get(path).json()
+    assert (screen["doubtful"], screen["doubtful_items"], screen["decision"]) == ({}, [], None)
+    for decision in ("approve", "reject"):
+        body = {"decision": decision, "fields": screen["fields"]}
+        assert browser.post(f"{path}/decision", json=body).status_code == 204
+        assert browser.get("/api/review").json()[0]["decision"] == decision
+        assert browser.post(f"{path}/undo").status_code == 204
+    assert browser.get("/api/review").json()[0]["decision"] is None
+
+
+def test_a_receipt_with_the_same_total_and_other_items_is_not_flagged(
+    they_read: Callable[[ReceiptFields], None],
+) -> None:
+    browser = new_visitor()
+    they_read(reading(("Kopi Susu", 1, 23_000)))
+    send(browser, PHOTO)
+    they_read(reading(("Es Teh Manis", 1, 23_000)))
+
+    receipt = browser.get(f"/api/uploads/{send(browser, ALTERED)}").json()
+
+    assert (receipt["near_duplicate_of"], receipt["outcome"]) == (None, "auto-approve")
+    assert browser.get("/api/review").json() == []
+
+
+@pytest.mark.usefixtures("they_read")
+def test_another_visitors_receipt_is_never_named() -> None:
+    first = send(new_visitor(), PHOTO)
+    browser = new_visitor()
+
+    second = browser.post("/api/uploads", content=ALTERED)
+
+    receipt_id = second.json()["receipt_id"]
+    answers = [second, *(browser.get(path) for path in ("/api/uploads", f"/api/uploads/{receipt_id}", "/api/review"))]
+    assert [answer.status_code for answer in answers] == [200] * 4
+    assert not any(first in answer.text for answer in answers)
+    assert (second.json()["near_duplicate_of"], second.json()["outcome"]) == (None, "auto-approve")
+
+
+@pytest.mark.usefixtures("database")
+def test_the_site_gets_the_saved_counts_and_only_those_are_cached() -> None:
+    browser = new_visitor()
+    before = browser.get("/api/duplicates")
+    assert (before.status_code, before.headers.get("cache-control")) == (404, None)
+
+    report = storage.DuplicateReport(
+        command="uv run python -m tally.measure_duplicates",
+        copies=storage.DuplicateCounts(pairs=4, by_total=4, by_items=3, by_photo=3, flagged=2),
+        same_total=storage.DuplicateCounts(pairs=5, by_total=5, by_items=1, by_photo=0, flagged=0),
+        repeats=storage.DuplicateCounts(pairs=2, by_total=2, by_items=1, by_photo=2, flagged=1),
+    )
+    storage.save_duplicate_report(report.model_copy(update={"copies": report.repeats}))
+    storage.save_duplicate_report(report)
+
+    after = browser.get("/api/duplicates")
+    assert after.json() == report.model_dump()
+    assert after.headers["cache-control"] == "public, max-age=300, s-maxage=86400"
 
 
 @pytest.mark.parametrize(
@@ -240,10 +329,3 @@ def test_the_verdict_and_the_flag_are_saved_together_and_dropped_together(tmp_pa
     storage.finish_upload(receipt_id, real_verdict("dev-000"), near_duplicate_of="up-1")
     storage.drop_upload(receipt_id, give_back=False)  # as when the answer to the save was lost on its way
     assert rows(tmp_path / "tally.db", "near_duplicates") == {"near_duplicates": []}
-
-
-@pytest.mark.usefixtures("they_read")
-def test_the_same_receipt_from_another_visitor_is_not_flagged() -> None:
-    read_upload(VISITOR, PHOTO)
-
-    assert read_upload(OTHER, ALTERED).near_duplicate_of is None

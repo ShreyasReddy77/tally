@@ -109,7 +109,15 @@ def test_review_queue_lists_only_receipts_not_auto_approved(client: TestClient) 
     answer = client.get("/api/review")
 
     assert answer.status_code == 200
-    assert answer.json() == [{"receipt_id": "dev-001", "total": 32_000, "doubtful_fields": 2, "decision": None}]
+    assert answer.json() == [
+        {
+            "receipt_id": "dev-001",
+            "total": 32_000,
+            "doubtful_fields": 2,
+            "near_duplicate_of": None,
+            "decision": None,
+        }
+    ]
     assert client.get("/api/review/dev-000").status_code == 404  # auto-approved
     assert client.get("/api/review/dev-999").status_code == 404
     unlisted = {"decision": "reject", "fields": fields_of(client)}
@@ -143,6 +151,7 @@ def test_review_receipt_gives_reasons_and_the_items_the_readers_differ_on(client
         "doubtful": {"line_items": ["disagreement"], "discount": ["disagreement"]},
         "doubtful_items": [1, 2],
         "boxes": [],
+        "near_duplicate_of": None,
         "decision": None,
     }
 
