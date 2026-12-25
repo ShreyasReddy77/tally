@@ -1,5 +1,6 @@
 import base64
 import json
+import random
 import sqlite3
 import sys
 from collections.abc import Callable
@@ -238,3 +239,21 @@ def rows(database: Path, *tables: str) -> dict[str, list[Any]]:
     """Every row of these tables, to compare them before and after. The API has no way to show boxes of any receipt."""
     with closing(sqlite3.connect(database)) as connection:
         return {table: connection.execute(f"SELECT * FROM {table} ORDER BY 1, 2").fetchall() for table in tables}
+
+
+def reading(*items: tuple[str, int | None, int | None], total: int | None = 23_000) -> ReceiptFields:
+    """A reading of these line items (name, quantity, price) and the total, with nothing else printed."""
+    return ReceiptFields(
+        line_items=[LineItem(name=name, quantity=quantity, price=price) for name, quantity, price in items],
+        subtotal=None,
+        tax=None,
+        service_charge=None,
+        discount=None,
+        total=total,
+    )
+
+
+def drawn(seed: int) -> Image.Image:
+    """A photo with a pattern of its own: blank ones are all alike to the image hash."""
+    blocks = random.Random(seed).randbytes(10 * 14)
+    return Image.frombytes("L", (10, 14), blocks).resize((500, 700), Image.Resampling.BICUBIC).convert("RGB")

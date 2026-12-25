@@ -23,6 +23,10 @@ from tally.threshold import THRESHOLD
 from tally.tracing import trace_id
 
 
+def share(count: int, of: int) -> str:
+    return f"{count}/{of} ({count / of:.1%})" if of else f"{count}/0"
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("split", choices=["dev", "test"])
@@ -35,9 +39,6 @@ def main() -> None:
     receipts = {receipt.id: receipt for receipt in load_split(args.split)}
     labels = {receipt.id: receipt.label for receipt in receipts.values()}
     report = score_run(records, labels)
-
-    def share(count: int, of: int) -> str:
-        return f"{count}/{of} ({count / of:.1%})" if of else f"{count}/0"
 
     total = report.receipts
     setups = {record.setup_hash or "none (saved before the freeze)" for record in records}

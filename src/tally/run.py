@@ -6,7 +6,9 @@ After a stop (no credit left, 503, Ctrl+C), the same command resumes: every answ
 
 import argparse
 import sys
+from collections.abc import Sequence
 from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
 
 from tally import PROJECT_DIR
 from tally.check import check_receipt
@@ -28,23 +30,28 @@ def main() -> None:
     if path.exists():
         sys.exit(f"{path} is a saved run and is never overwritten (V8); move it away to run again.")
 
-    lines = []
+    records = []
     setup = setup_hash()
     receipts = load_split(args.split)[: args.limit]
     with ThreadPoolExecutor(RECEIPTS_AT_ONCE) as pool:
         verdicts = pool.map(check_receipt, [receipt.image for receipt in receipts])
         for receipt, verdict in zip(receipts, verdicts, strict=True):
             record = EvalRecord(receipt_id=receipt.id, verdict=verdict, setup_hash=setup)
-            lines.append(record.model_dump_json() + "\n")
+            records.append(record)
             sys.stdout.write(f"{receipt.id}  {verdict.outcome}  score {verdict.score}\n")
 
-    RUNS_DIR.mkdir(exist_ok=True)
+    save_run(path, records)
+    sys.stdout.write(f"saved {len(records)} records to {path}\n")
+
+
+def save_run(path: Path, records: Sequence[EvalRecord]) -> None:
+    """Save a finished run, one record per line. Never over another one (V8)."""
+    path.parent.mkdir(exist_ok=True)
     partial = path.with_suffix(".part")
-    partial.write_text("".join(lines), encoding="utf-8")
+    partial.write_text("".join(record.model_dump_json() + "\n" for record in records), encoding="utf-8")
     if path.exists():  # another run of the same command finished first
         sys.exit(f"{path} was saved by another run meanwhile; this run's records are in {partial}.")
     partial.replace(path)  # a run cut short leaves no saved records, only the cache to resume from
-    sys.stdout.write(f"saved {len(lines)} records to {path}\n")
 
 
 if __name__ == "__main__":

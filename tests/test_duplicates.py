@@ -1,4 +1,3 @@
-import random
 import sqlite3
 from collections.abc import Callable
 from contextlib import closing
@@ -7,7 +6,7 @@ from io import BytesIO
 from pathlib import Path
 
 import pytest
-from conftest import FakeProvider, new_visitor, real_verdict, rows
+from conftest import FakeProvider, drawn, new_visitor, reading, real_verdict, rows
 from fastapi.testclient import TestClient
 from PIL import Image
 from sqlalchemy.exc import DBAPIError
@@ -15,22 +14,11 @@ from sqlalchemy.exc import DBAPIError
 from tally import storage
 from tally.duplicates import points_apart, same_items, similar_photos
 from tally.reader import FLASH_LITE_READER, HAIKU_READER
-from tally.receipt import LineItem, ReceiptFields
+from tally.receipt import ReceiptFields
 from tally.upload import read_upload
 
 VISITOR = "a" * 32
 NOON = datetime(2026, 12, 25, 12, tzinfo=UTC)
-
-
-def reading(*items: tuple[str, int | None, int | None], total: int | None = 23_000) -> ReceiptFields:
-    return ReceiptFields(
-        line_items=[LineItem(name=name, quantity=quantity, price=price) for name, quantity, price in items],
-        subtotal=None,
-        tax=None,
-        service_charge=None,
-        discount=None,
-        total=total,
-    )
 
 
 WATER, RICE = ("MINERAL 600 ML", 1, 8_000), ("Nasi Goreng", 1, 15_000)
@@ -88,12 +76,6 @@ def test_photos_are_similar_at_76_of_256_points_and_no_more() -> None:
     assert points_apart(stripes(0), stripes(256)) == 256
     assert similar_photos(points_apart(stripes(0), stripes(76)))
     assert not similar_photos(points_apart(stripes(0), stripes(77)))
-
-
-def drawn(seed: int) -> Image.Image:
-    """A photo with a pattern of its own: blank ones are all alike to the image hash."""
-    blocks = random.Random(seed).randbytes(10 * 14)
-    return Image.frombytes("L", (10, 14), blocks).resize((500, 700), Image.Resampling.BICUBIC).convert("RGB")
 
 
 def file_of(photo: Image.Image, quality: int = 90) -> bytes:
