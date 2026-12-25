@@ -4,6 +4,9 @@ import type { Upload, Uploads } from "./api.ts";
 
 export const PHOTO_TYPES = ["image/jpeg", "image/png", "image/webp"];
 const MAX_BYTES = 2 * 1024 * 1024; // the API's own limit
+/** As in `upload.py`, which makes every photo this small anyway. */
+const MAX_SIDE = 2000;
+const JPEG_QUALITY = 0.9;
 
 /** The same words as in `api.py` and `upload.py`, for what the page finds out by itself. */
 const TOO_LARGE = "This file is over 2 MB. Crop the photo to the receipt, or save it smaller, and try again.";
@@ -15,9 +18,37 @@ const NO_ANSWER =
 const LOST = "Tally did not answer. Try again: a photo that did arrive is not read a second time.";
 
 /** Why this file is not worth sending, null when it is. */
-export function refusalOf({ size, type }: { size: number; type: string }): string | null {
-  if (size > MAX_BYTES) return TOO_LARGE;
+export function refusalOf({ type }: { type: string }): string | null {
   return PHOTO_TYPES.includes(type) ? null : NOT_A_PHOTO;
+}
+
+/** The size of a photo once its longest side is `MAX_SIDE` or less. */
+export function smallerSize({ width, height }: { width: number; height: number }) {
+  const scale = Math.min(MAX_SIDE / Math.max(width, height), 1);
+  const scaled = (side: number) => Math.max(Math.round(side * scale), 1);
+  return { width: scaled(width), height: scaled(height) };
+}
+
+/** The file as it is up to 2 MB. A larger one is drawn again as a smaller JPEG, upright and on white, or refused. */
+export async function fitted(file: Blob): Promise<Blob | { refusal: string }> {
+  if (file.size <= MAX_BYTES) return file;
+  try {
+    const photo = await createImageBitmap(file); // turned upright by the browser
+    const { width, height } = smallerSize(photo);
+    const canvas = new OffscreenCanvas(width, height);
+    // Not on the graphics card, so that the same file gives the same bytes: the API knows a repeat by its hash.
+    const pen = canvas.getContext("2d", { willReadFrequently: true });
+    if (!pen) return { refusal: TOO_LARGE };
+    pen.fillStyle = "white";
+    pen.fillRect(0, 0, width, height);
+    pen.imageSmoothingQuality = "high";
+    pen.drawImage(photo, 0, 0, width, height);
+    photo.close();
+    const smaller = await canvas.convertToBlob({ type: "image/jpeg", quality: JPEG_QUALITY });
+    return smaller.size <= MAX_BYTES ? smaller : { refusal: TOO_LARGE };
+  } catch {
+    return { refusal: NOT_A_PHOTO };
+  }
 }
 
 /** What the pill says once `calls` models were asked. */

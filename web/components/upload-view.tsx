@@ -12,6 +12,7 @@ import { buttonsMoved } from "@/lib/second-tap";
 import {
   askUploads,
   capReached,
+  fitted,
   NOT_A_PHOTO,
   nextPoll,
   opensAt,
@@ -153,11 +154,15 @@ function DropBox({ answer }: DropBoxProps) {
     const { file } = chosen;
     flushSync(() => setStep({ name: "reading", file, url: chosen.url, calls: 0 }));
     if (box.current) focusPart(box.current); // the button is gone
-    const reading = await readPhoto(file, uploads, (list, own) => {
-      if (!isHere.current) return;
-      answer.update(list);
-      if (own) setStep((last) => (last.name === "reading" ? { ...last, calls: own.calls } : last));
-    });
+    const photo = await fitted(file);
+    const reading =
+      "refusal" in photo
+        ? photo
+        : await readPhoto(photo, uploads, (list, own) => {
+            if (!isHere.current) return;
+            answer.update(list);
+            if (own) setStep((last) => (last.name === "reading" ? { ...last, calls: own.calls } : last));
+          });
     if (!isHere.current) return; // it is read to its end, and waits in the list
     if ("receiptId" in reading) return router.push(`/receipt/${reading.receiptId}`);
     if ("refusal" in reading) go({ name: "idle", refusal: reading.refusal }, "input");
@@ -213,7 +218,7 @@ function DropBox({ answer }: DropBoxProps) {
             Choose a photo
           </ChoosePill>
           <div className={`mt-4 grid gap-1 text-ink-soft text-label ${isDragging ? "invisible" : ""}`}>
-            <p id="photo-rules">JPEG, PNG or WebP, up to 2 MB</p>
+            <p id="photo-rules">JPEG, PNG or WebP. A photo over 2 MB is made smaller before it is sent.</p>
             <p>
               {left} of {cap} uploads left today
             </p>

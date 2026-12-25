@@ -80,8 +80,8 @@ everything else is on free tiers.
     a double tap does nothing harmful.
 25. As an employee, I want a near-duplicate receipt (same total, same items, a very similar image) flagged, so
     that the same receipt is not claimed twice.
-26. As an employee, I want a clear message when my file is too big (over 2 MB) or not an image, so that I know
-    how to fix it.
+26. As an employee, I want a photo over 2 MB made smaller by my browser before it is sent, and a clear message when it is
+    still over 2 MB or not an image, so that a phone photo just works and I know how to fix the rest.
 27. As an employee, I want to be told before uploading that the image is sent to outside AI providers
     (an AI gateway, which passes it to Google and Anthropic; the page does not name the gateway), so that I don't upload anything private.
 28. As an employee, I want my uploads visible only in my own browser's sandbox and deleted after 7 days, so that
@@ -172,7 +172,7 @@ everything else is on free tiers.
   kept out of git.
 - **API (FastAPI, a Python function on Vercel).** Endpoints for sample receipts (from saved results), upload,
   receipt detail, review queue, review edit and approve/reject, the audit log and the report. Uploads are checked
-  at the edge (<= 2 MB, images only), deduplicated by content hash (idempotent), checked for near-duplicates
+  at the edge (<= 2 MB, images only; the page makes a larger photo smaller first), deduplicated by content hash (idempotent), checked for near-duplicates
   (same total + same items + a close image hash), kept in a per-visitor cookie sandbox, deleted after 7 days, and
   limited by a daily upload cap. The sandbox also holds the visitor's own copy of the sample review queue and the
   audit log, so one visitor's edits never show for another.

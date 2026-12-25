@@ -16,9 +16,9 @@ flowchart LR
 
 ## Questions for him
 
-1. **May the browser make a photo over 2 MB smaller before it is sent?** The spec (story 26) says such a file is refused. But a phone photo is often over 2 MB, so
-   a visitor on a phone may meet a refusal first. Recommended: **yes**. The browser redraws it at 2,000 px, about 20 lines, no dependency; the server's 2 MB limit
-   stays. Until he answers, it is built as the spec says: refused, with words that say what to do.
+1. **May the browser make a photo over 2 MB smaller before it is sent?** **Yes (his answer, 25 Dec).** A phone photo is often over 2 MB, so a visitor on a phone would
+   have met a refusal first. `fitted` in `web/lib/upload.ts` draws it again at most 2,000 px long, as JPEG, upright and on white, without a dependency. A file of 2 MB
+   or less is sent as it is, and the server's 2 MB limit stays.
 2. **The look** of `/upload`: he sees it (desktop, phone, light, dark, and a recording of the reading) before it goes live, as always.
 
 Good to know, nothing to decide: 20 uploads every day at the dev run's average (Rs 42.26 per 100 receipts) is Rs 8.45 a day, so somebody who uses the whole cap
@@ -48,7 +48,7 @@ upright and saved as JPEG the way this plan does it, then `check_receipt`. No tr
 | Question | Found (24 Dec 2026) | So |
 |---|---|---|
 | Time | Hobby: 300 s, default and maximum ([docs](https://vercel.com/docs/functions/limitations)). `services.api.functions."**/*.py".maxDuration` can set less ([docs](https://vercel.com/docs/services/config-reference)) | `vercel.json` needs no duration. The gateway gives up after 100 s by itself |
-| Request size | 4.5 MB, then Vercel's own 413, before our code | The page checks the size first, and shows our words for any 413 |
+| Request size | 4.5 MB, then Vercel's own 413, before our code | The page makes a photo over 2 MB smaller first, and shows our words for any 413 |
 | Bundle | 500 MB for Python. Our packages for Linux: 61 MB. Vercel installs with `uv sync --no-dev` ([source](https://github.com/vercel/vercel/blob/main/packages/python/src/uv.ts)), so no pyarrow. `httpx` and `pillow` are deployed already | No new package. `python-multipart` is not needed: the file is sent as the request body |
 | Disk | Read-only; `llm.py` writes `data/cache` | A visitor's call writes no file |
 | Tracing | `trace_call` sends the whole answer: every item and amount, and an id made from the image | A visitor's call is never traced, in code, not only because the keys are missing on Vercel |
@@ -64,7 +64,7 @@ upright and saved as JPEG the way this plan does it, then `check_receipt`. No tr
 
 | Acceptance criterion | Check | Expected |
 |---|---|---|
-| 1. Over 2 MB | `test_a_file_over_2_mb_is_refused`: 2 MB + 1 byte, once with and once without a `Content-Length` | 413 and the words below; no call, no row. Exactly 2 MB passes the size check |
+| 1. Over 2 MB | `test_a_file_over_2_mb_is_refused`: 2 MB + 1 byte, once with and once without a `Content-Length` | 413 and the words below; no call, no row. Exactly 2 MB passes the size check. The page makes a larger photo smaller first (`upload.test.ts`, and `agent-browser` for the drawing itself) |
 | 1. Not an image | `test_a_file_that_is_not_a_photo_is_refused`: text named .jpg, PDF, GIF, HEIC header, empty, a cut-off JPEG, PNG and WebP | 415 and the words; no call, no row, still 20 left |
 | 2. Same image twice | `test_the_same_image_again_gives_the_same_receipt` | Same id, one row, 2 calls in all, 19 left |
 | 2. Double tap | `test_a_second_tap_while_the_first_is_read_spends_nothing`: the fake provider holds the first call | Second answer 202 with the same id; 2 calls in all |
@@ -166,7 +166,7 @@ the reading runs on, is saved, and is on their list when they come back.
 
 | When | Words |
 |---|---|
-| Over 2 MB | "This file is over 2 MB. Crop the photo to the receipt, or save it smaller, and try again." |
+| Over 2 MB, also after the browser made it smaller | "This file is over 2 MB. Crop the photo to the receipt, or save it smaller, and try again." |
 | Not a photo | "Tally cannot read this file as a photo. Use a JPEG, PNG or WebP. An iPhone's HEIC photo has to be saved as JPEG first." |
 | Too many pixels | "This photo is over 50 megapixels. Save it smaller and try again." |
 | Cap | "All 20 uploads of today are used." The page adds "New ones open at {time}. The samples are always open." |
@@ -183,7 +183,7 @@ a pill "Upload your own receipt" under the sample row. A button, not a link in a
 
 | State | What is there |
 |---|---|
-| Idle | Title "Upload a receipt". The warning. The box: "Drop a receipt photo here", pill "Choose a photo", "JPEG, PNG or WebP, up to 2 MB". Dots low along the bottom edge. "{n} of 20 uploads left today" |
+| Idle | Title "Upload a receipt". The warning. The box: "Drop a receipt photo here", pill "Choose a photo", "JPEG, PNG or WebP. A photo over 2 MB is made smaller before it is sent." Dots low along the bottom edge. "{n} of 20 uploads left today" |
 | Dragging | The dots rise to a hill under the pointer, as in ref 3; the rim lights. "Drop it" |
 | Refused file | The words above in the box (`role="alert"`), the choose pill stays |
 | Chosen | Ref 4: the photo stands in the box, "Read this receipt?", pills "Cancel" and "Read it". Nothing has been sent, so a wrong drop costs nothing |
@@ -235,7 +235,7 @@ keyboard, 360 px, reduced motion, docs. Then he sees it.
 3. From the laptop, one read through `storage` with Neon's address, so the two tables exist before two cold functions race to create them.
 4. Merge. In Vercel's dashboard the cron job is listed.
 5. Live check, about Rs 1.50: one new photo of a dev receipt whose readers differ; read the fields against the photo, the seconds, the Rs from the log line (Hobby logs are short-lived:
-   read them at once); send it again (nothing spent); approve and undo it; a second browser profile gets a 404; `X-Vercel-Cache` never HIT; a 3 MB and a 6 MB file are refused in our words.
+   read them at once); send it again (nothing spent); approve and undo it; a second browser profile gets a 404; `X-Vercel-Cache` never HIT; a 3 MB and a 6 MB photo are made smaller and read.
 6. The next day: the cron ran. Its first real work is on 31 Dec, on the test visitors' rows from the live checks of #7 and #8.
 7. Wrong: Vercel's instant rollback. The new tables harm nothing.
 

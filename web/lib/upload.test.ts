@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { afterEach, beforeEach, mock, test } from "node:test";
 import type { Upload, Uploads } from "./api.ts";
-import { capReached, opensAt, pillWords, readPhoto, refusalOf } from "./upload.ts";
+import { capReached, fitted, opensAt, pillWords, readPhoto, refusalOf, smallerSize } from "./upload.ts";
 
 process.env.TZ = "Asia/Kolkata"; // the visitor's clock
 
@@ -12,15 +12,17 @@ const NO_ANSWER =
   "The AI readers did not answer. Tally kept nothing of your photo. Try again later, or open a sample receipt.";
 const LOST = "Tally did not answer. Try again: a photo that did arrive is not read a second time.";
 
-test("a file over 2 MB is refused before it is sent, one of exactly 2 MB is not", () => {
-  assert.equal(refusalOf({ size: 2_097_153, type: "image/jpeg" }), TOO_LARGE);
-  assert.equal(refusalOf({ size: 2_097_152, type: "image/jpeg" }), null);
+test("only JPEG, PNG and WebP are taken", () => {
+  for (const type of ["image/jpeg", "image/png", "image/webp"]) assert.equal(refusalOf({ type }), null);
+  for (const type of ["image/heic", "image/gif", "application/pdf", ""]) assert.equal(refusalOf({ type }), NOT_A_PHOTO);
 });
 
-test("only JPEG, PNG and WebP are taken", () => {
-  for (const type of ["image/jpeg", "image/png", "image/webp"]) assert.equal(refusalOf({ size: 9, type }), null);
-  for (const type of ["image/heic", "image/gif", "application/pdf", ""])
-    assert.equal(refusalOf({ size: 9, type }), NOT_A_PHOTO);
+test("a photo made smaller keeps its shape, is never made larger and never without a side", () => {
+  const size = (width: number, height: number) => Object.values(smallerSize({ width, height }));
+  assert.deepEqual(size(4000, 3000), [2000, 1500]);
+  assert.deepEqual(size(3000, 4000), [1500, 2000]);
+  assert.deepEqual(size(1999, 1200), [1999, 1200]);
+  assert.deepEqual(size(2, 9000), [1, 2000]);
 });
 
 test("the pill counts the model calls that started", () => {
@@ -201,4 +203,48 @@ test("a reading that was cut off is not waited for longer than the API can take"
     await pass(5);
     assert.equal(seen.length, asked);
   }
+});
+
+const LIMIT = 2 * 1024 * 1024;
+
+/** The browser's own part: it decodes a photo of 4000 x 3000 and saves what is drawn as a file of `size` bytes. */
+function fakeBrowser(size: number) {
+  const steps: unknown[] = [];
+  const saved = new Blob([new Uint8Array(size)]);
+  const photo = { width: 4000, height: 3000, close: () => {} };
+  const pen = {
+    fillStyle: "",
+    fillRect: (...box: number[]) => steps.push([pen.fillStyle, ...box]),
+    drawImage: (_: unknown, ...box: number[]) => steps.push(["photo", ...box]),
+  };
+  class OffscreenCanvas {
+    getContext = () => pen;
+    convertToBlob = async () => saved;
+  }
+  Object.assign(globalThis, { createImageBitmap: async () => photo, OffscreenCanvas });
+  return { steps, saved };
+}
+
+test("a file of exactly 2 MB is sent as it is, a larger one is drawn smaller on white first", async () => {
+  const { steps, saved } = fakeBrowser(LIMIT);
+  const small = new Blob([new Uint8Array(LIMIT)]);
+  assert.equal(await fitted(small), small);
+  assert.deepEqual(steps, []);
+
+  assert.equal(await fitted(new Blob([new Uint8Array(LIMIT + 1)])), saved);
+  assert.deepEqual(steps, [
+    ["white", 0, 0, 2000, 1500],
+    ["photo", 0, 0, 2000, 1500],
+  ]);
+});
+
+test("a photo that is over 2 MB also when it is drawn smaller is refused", async () => {
+  fakeBrowser(LIMIT + 1);
+  assert.deepEqual(await fitted(new Blob([new Uint8Array(LIMIT + 1)])), { refusal: TOO_LARGE });
+});
+
+test("a file over 2 MB that the browser cannot decode is refused", async () => {
+  fakeBrowser(1);
+  Object.assign(globalThis, { createImageBitmap: () => Promise.reject(new DOMException("", "InvalidStateError")) });
+  assert.deepEqual(await fitted(new Blob([new Uint8Array(LIMIT + 1)])), { refusal: NOT_A_PHOTO });
 });

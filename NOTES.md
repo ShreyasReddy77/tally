@@ -480,3 +480,16 @@ Remove-Item Env:DATABASE_URL
 - One 49 megapixel PNG took 628 MB to decode (measured once by hand in the review), so photos are decoded one at a time. That lock holds for one process: Vercel may start more.
 - Also fixed: a cap reached after choosing a photo is said aloud, a very wide photo stays in the box, the footer credits only the sample photos to CORD.
 - Left as it is: a photo's id is cut in the printer's header at 360 px; of two dropped files only the first is taken, without a word.
+
+## 25 Dec 2026 - Slice 08 (#9): the browser makes a large photo smaller
+
+- His yes to question 1 of the plan. A photo over 2 MB is drawn again in the browser, at most 2,000 px long, after "Read it" is pressed and before it is sent. In that
+  time there is no Cancel and no other photo can be chosen, as while it is sent, so an old photo cannot come back.
+- Seen in Chromium on the built site with a faked provider, by the hash of what was sent and the photo in the database: a JPEG and a PNG lying on their side came out
+  upright, a see-through PNG on white, a file of exactly 2 MB was sent byte for byte, and one byte more was made smaller. The same file in two separate browser sessions gave the
+  same hash. A broken file, a JPEG cut off half way and a photo of pure noise (still over 2 MB) were refused in the page's words, and nothing was sent.
+- Did not work: making it smaller inside `readPhoto`. Its first look at the list then came later for every photo, small ones too, and two tests saw it. It is a step of its own now.
+- The drawing asks for no graphics card (`willReadFrequently`), so that a repeat has the same bytes. Another browser, or a new version of it, may give other bytes: then the
+  same photo is read again and takes one more of the 20.
+- A very long, thin photo loses most of its width at 2,000 px: 700 x 16,000 becomes 88 x 2,000. The API does the same to a small file, so this is not new.
+- Not checked: Safari, Firefox, a real phone and its memory.
