@@ -241,8 +241,10 @@ def printed_report(
     folder: Path,
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
+    last_score: float = 1.0,
 ) -> list[str]:
-    """The lines `tally.score` prints for a run of auto-approved egg tart receipts on a fake, unsealed split."""
+    """The lines `tally.score` prints for a run of egg tart receipts on a fake, unsealed split, all approved but the last
+    if its score is lower."""
     label: dict[str, object] = {
         "menu": {"nm": "EGG TART", "cnt": "1", "price": "13.000"},
         "total": {"total_price": "13.000"},
@@ -251,7 +253,11 @@ def printed_report(
     (folder / "freeze.txt").write_text(freeze.setup_hash(), encoding="utf-8")
     monkeypatch.setattr(cord, "CORD_DIR", folder)
     monkeypatch.setattr(freeze, "FREEZE_MARKER", folder / "freeze.txt")
-    records = [record(f"{split}-{index:03d}", read, read, read, score=1.0) for index, read in enumerate(tally)]
+    scores = [1.0] * (len(tally) - 1) + [last_score]
+    records = [
+        record(f"{split}-{index:03d}", read, read, read, score)
+        for index, (read, score) in enumerate(zip(tally, scores, strict=True))
+    ]
     saved = folder / "run.jsonl"
     saved.write_text("".join(line.model_dump_json() + "\n" for line in records), encoding="utf-8")
     monkeypatch.setattr(sys, "argv", ["tally.score", split, str(saved)])
@@ -272,7 +278,7 @@ def test_the_test_report_uses_the_dev_threshold_and_picks_none(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     dev = printed_report("dev", [RIGHT, WRONG_TOTAL], tmp_path, monkeypatch, capsys)
-    test = printed_report("test", [RIGHT, WRONG_TOTAL], tmp_path, monkeypatch, capsys)
+    test = printed_report("test", [WRONG_TOTAL, RIGHT], tmp_path, monkeypatch, capsys, last_score=0.75)
 
     def threshold_lines(report: list[str]) -> list[str]:
         return [line for line in report if line.startswith(("threshold:", "straight-through"))]
@@ -280,7 +286,7 @@ def test_the_test_report_uses_the_dev_threshold_and_picks_none(
     assert threshold_lines(dev) == ["threshold: none (lowest score with auto-approved >= 97% fully correct)"]
     assert threshold_lines(test) == [
         "threshold: 1.00 (picked on dev, unchanged)",
-        "straight-through rate at it: 2/2 (100.0%)",
+        "straight-through rate at it: 1/2 (50.0%)",
     ]
 
 

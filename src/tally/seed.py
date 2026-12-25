@@ -9,8 +9,8 @@ from pathlib import Path
 
 from tally import llm
 from tally.cord import load_split
-from tally.receipt import FIELD_NAMES, EvalRecord
-from tally.run import RUNS_DIR
+from tally.receipt import FIELD_NAMES
+from tally.run import RUNS_DIR, load_run
 from tally.scoring import label_mismatches
 from tally.storage import Sample, save_sample
 
@@ -21,8 +21,7 @@ SAMPLE_IDS = ("dev-000", "dev-008", "dev-014", "dev-021", "dev-028", "dev-049", 
 
 def seed(sample_ids: Sequence[str], run: Path) -> None:
     """Save these dev receipts with their verdicts from the saved run. Again gives the same rows, never a second copy."""
-    records = [EvalRecord.model_validate_json(line) for line in run.read_text(encoding="utf-8").splitlines()]
-    verdicts = {record.receipt_id: record.verdict for record in records}
+    verdicts = {record.receipt_id: record.verdict for record in load_run(run)}
     receipts = {receipt.id: receipt for receipt in load_split("dev")}  # dev only: test is for the headline (T1)
     for sample_id in sample_ids:
         receipt, verdict = receipts[sample_id], verdicts[sample_id]

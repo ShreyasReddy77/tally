@@ -29,7 +29,7 @@ from tally.duplicates import points_apart, same_items, same_total, similar_photo
 from tally.freeze import setup_hash
 from tally.matching import mismatches
 from tally.receipt import EvalRecord, Receipt, ReceiptFields
-from tally.run import RECEIPTS_AT_ONCE, RUNS_DIR, save_run
+from tally.run import RECEIPTS_AT_ONCE, RUNS_DIR, load_run, save_run
 from tally.score import share
 from tally.storage import DuplicateCounts, DuplicateReport, save_duplicate_report
 from tally.upload import as_photo
@@ -81,8 +81,7 @@ def main() -> None:
         _read_copies(copied, photos, path)
 
     copies = [CopyRecord.model_validate_json(line) for line in path.read_text(encoding="utf-8").splitlines()]
-    lines = (RUNS_DIR / ORIGINALS_RUN).read_text(encoding="utf-8").splitlines()
-    originals = {record.receipt_id: record.verdict.fields for record in map(EvalRecord.model_validate_json, lines)}
+    originals = {record.receipt_id: record.verdict.fields for record in load_run(RUNS_DIR / ORIGINALS_RUN)}
 
     def pair(first: str, second: str) -> Pair:
         points = points_apart(photos[first], photos[second])

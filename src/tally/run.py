@@ -58,5 +58,9 @@ def save_run(path: Path, records: Sequence[EvalRecord]) -> None:
     partial.replace(path)  # a run cut short leaves no saved records, only the cache to resume from
 
 
+def load_run(path: Path) -> list[EvalRecord]:
+    return [EvalRecord.model_validate_json(line) for line in path.read_text(encoding="utf-8").splitlines()]
+
+
 if __name__ == "__main__":
     main()

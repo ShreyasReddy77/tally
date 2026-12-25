@@ -1,8 +1,9 @@
 import json
+from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
-from datetime import UTC, datetime, tzinfo
+from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any, Self
+from typing import Any
 
 import pytest
 from conftest import png, real_verdict
@@ -22,10 +23,10 @@ pytestmark = pytest.mark.usefixtures("samples")
 
 @pytest.fixture
 def client() -> TestClient:
-    return new_visitor()
+    return fresh_browser()
 
 
-def new_visitor() -> TestClient:
+def fresh_browser() -> TestClient:
     """A browser with no cookie yet. Over https, else the client would not send the Secure cookie back."""
     return TestClient(app, base_url="https://testserver")
 
@@ -182,7 +183,7 @@ def test_edited_fields_are_checked_by_the_validation_rules(client: TestClient) -
 
 
 def test_one_visitors_review_never_shows_for_another() -> None:
-    first, second = new_visitor(), new_visitor()
+    first, second = fresh_browser(), fresh_browser()
     queue, receipt = second.get("/api/review").json(), second.get("/api/review/dev-001").json()
 
     assert decide(first, "approve", {**fields_of(first), "total": 25_000}) == 204
@@ -319,7 +320,7 @@ def test_undo_puts_the_receipt_back_with_its_edits(client: TestClient) -> None:
 
 
 def test_one_visitors_audit_log_never_shows_for_another() -> None:
-    first, second = new_visitor(), new_visitor()
+    first, second = fresh_browser(), fresh_browser()
     fields = fields_of(first)
     assert decide(first, "approve", fields) == 204
     assert decide(second, "reject", fields) == 204
@@ -340,14 +341,9 @@ def test_audit_log_lists_events_newest_first(client: TestClient) -> None:
 
 
 def test_events_of_the_same_instant_are_listed_last_saved_first(
-    client: TestClient, monkeypatch: pytest.MonkeyPatch
+    client: TestClient, set_clock: Callable[[datetime], None]
 ) -> None:
-    class StoppedClock(datetime):
-        @classmethod
-        def now(cls, tz: tzinfo | None = None) -> Self:
-            return cls(2026, 12, 24, 9, 24, 47, tzinfo=tz)
-
-    monkeypatch.setattr(storage, "datetime", StoppedClock)
+    set_clock(datetime(2026, 12, 24, 9, 24, 47, tzinfo=UTC))
     fields = fields_of(client)
     assert (decide(client, "approve", fields), undo(client), decide(client, "reject", fields)) == (204, 204, 204)
 
@@ -380,7 +376,7 @@ def test_audit_log_gives_the_receipt_the_changes_the_decision_and_the_time(clien
 
 @pytest.mark.parametrize("cookie", [None, "mine", VISITOR])
 def test_audit_log_of_somebody_who_only_looked_is_empty(client: TestClient, cookie: str | None) -> None:
-    assert decide(new_visitor(), "approve", fields_of(client)) == 204  # somebody else's event
+    assert decide(fresh_browser(), "approve", fields_of(client)) == 204  # somebody else's event
     answer = client.get("/api/review/audit", headers={"Cookie": f"tally_visitor={cookie}"} if cookie else None)
 
     assert (answer.status_code, answer.json()) == (200, [])

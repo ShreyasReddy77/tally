@@ -17,7 +17,8 @@ from pathlib import Path
 from tally import PROJECT_DIR
 from tally.cord import load_split
 from tally.freeze import setup_hash
-from tally.receipt import EvalRecord, RunCounts
+from tally.receipt import RunCounts
+from tally.run import load_run
 from tally.scoring import TARGET_FULLY_CORRECT, pick_threshold, repeats, score_run
 from tally.storage import SavedReport, save_report
 from tally.threshold import THRESHOLD
@@ -35,8 +36,7 @@ def main() -> None:
     parser.add_argument("--save", action="store_true", help="put the report in the database, for the site")
     args = parser.parse_args()
 
-    lines = args.records.read_text(encoding="utf-8").splitlines()
-    records = [EvalRecord.model_validate_json(line) for line in lines]
+    records = load_run(args.records)
     receipts = {receipt.id: receipt for receipt in load_split(args.split)}
     labels = {receipt.id: receipt.label for receipt in receipts.values()}
     repeated = repeats(list(receipts.values()))

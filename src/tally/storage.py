@@ -169,7 +169,7 @@ class DuplicateReport(BaseModel):
 
 
 class Review(BaseModel):
-    """One visitor's own copy of a sample receipt: the fields as they last saved them, and what they decided."""
+    """One visitor's own copy of a receipt in the review queue: the fields as they last saved them, and what they decided."""
 
     receipt_id: str
     fields: ReceiptFields

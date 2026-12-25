@@ -370,12 +370,12 @@ def test_when_the_readers_do_not_answer_nothing_is_kept(provider: FakeProvider, 
     assert read_upload(VISITOR, PHOTO).verdict is not None  # the same photo can be sent again
 
 
-@pytest.mark.parametrize("trouble", ["reader 2 refused", "timeout", "connection lost", "gateway timeout"])
-def test_a_reading_that_was_partly_paid_counts(provider: FakeProvider, trouble: str) -> None:
+@pytest.mark.parametrize("trouble", ["reader 2 refused", "timeout", "connection lost", 502, 504])
+def test_a_reading_that_was_partly_paid_counts(provider: FakeProvider, trouble: str | int) -> None:
     if trouble == "reader 2 refused":
         provider.credit = threading.Semaphore(1)
-    elif trouble == "gateway timeout":
-        provider.busy_answers, provider.busy_status = 1, 504
+    elif isinstance(trouble, int):
+        provider.busy_answers, provider.busy_status = 1, trouble
     else:
         provider.lost_calls = [{"timeout": httpx.ReadTimeout, "connection lost": httpx.ReadError}[trouble]("gone")]
 
@@ -684,8 +684,8 @@ def test_the_upload_page_makes_the_sandbox_before_anything_is_sent() -> None:
         f"tally_visitor={visitor}; HttpOnly; Max-Age=604800; Path=/api; SameSite=lax; Secure"
     )
     browser.get("/api/uploads")
-    browser.post("/api/uploads", content=PHOTO)
-    assert browser.cookies["tally_visitor"] == visitor
+    sent = browser.post("/api/uploads", content=PHOTO)
+    assert sent.headers["set-cookie"] == answer.headers["set-cookie"]  # the same visitor, for 7 more days
 
 
 def test_a_database_error_never_prints_a_receipt(client: TestClient, tmp_path: Path) -> None:

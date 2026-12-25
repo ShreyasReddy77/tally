@@ -24,6 +24,7 @@ from tally.api import app
 from tally.freeze import setup_hash
 from tally.reader import FLASH_LITE_READER, GEMINI_VOTER, HAIKU_READER
 from tally.receipt import FIELD_NAMES, EvalRecord, LineItem, ReceiptFields, Verdict
+from tally.run import load_run
 from tally.seed import seed
 
 
@@ -197,8 +198,7 @@ def samples(saved_run: Path) -> None:
 
 def real_verdict(receipt_id: str) -> Verdict:
     """The verdict a real dev receipt got in the published run."""
-    lines = (PROJECT_DIR / "runs" / "dev-100.jsonl").read_text(encoding="utf-8").splitlines()
-    records = {record.receipt_id: record for record in map(EvalRecord.model_validate_json, lines)}
+    records = {record.receipt_id: record for record in load_run(PROJECT_DIR / "runs" / "dev-100.jsonl")}
     return records[receipt_id].verdict
 
 
