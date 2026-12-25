@@ -166,8 +166,9 @@ everything else is on free tiers.
 - **Eval runner.** Takes a split (required), runs `check_receipt` over its receipts, saves one record per receipt
   and resumes from the cache. Refuses the test split until a freeze marker exists, and refuses to overwrite a
   saved run.
-- **Scoring.** `score_run(records, labels) -> report`: fully correct per receipt, the straight-through rate at the
-  threshold, the curve, both baselines, and failures counted by type. Pure: saved records in, report out.
+- **Scoring.** `score_run(records, labels, repeated) -> report`: fully correct per receipt, the straight-through rate at the
+  threshold, the curve, both baselines, and failures counted by type. `repeated` names the receipts that are in the split
+  more than once. Pure: saved records in, report out.
 - **Dataset loader.** Loads CORD v2 dev and test with their labels into Tally's receipt shape. Downloaded data is
   kept out of git.
 - **API (FastAPI, a Python function on Vercel).** Endpoints for sample receipts (from saved results), upload,

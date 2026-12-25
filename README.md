@@ -1,6 +1,9 @@
 # Tally
 Reads expense receipts for a fictional company's claims desk and measures how many it can approve with no human. Work in progress.
 
+**Result:** on 100 test receipts, read once, Tally approved 70 with no human, and 61 of those 70 (87.1%) are fully correct.
+The target was at least 97%, so it is **missed**.
+
 Live: https://tally-eight-flame.vercel.app (8 sample receipts, no sign-in)
 
 ## How a receipt is scored
@@ -25,6 +28,35 @@ The model requests, the validation rules and the strict comparison between the t
 dev run: every saved record carries their hash, and the test split opens only for the same hash. The two * rules touch
 only the comparison with the label, so they change no reading and no approval.
 
+## Test result (100 receipts, read once after the freeze)
+
+`uv run python -m tally.score test runs/test-100.jsonl`
+
+Tally approved **70 of 100** receipts with no human, at threshold 1.00, picked on dev and not changed. **61 of those 70
+(87.1%)** are fully correct: the 97% target is **missed**. By the strict rule: 57 of 70 (81.4%). On dev it was 62/63
+(98.4%), so dev flattered it.
+
+| | Fully correct |
+|---|---|
+| Auto-approved at threshold 1.00: 70 of 100 receipts | **61/70 (87.1%)**, under the 97% target |
+| The same 70 by the strict rule, without the two * rules | 57/70 (81.4%), under the 97% target |
+| Baseline: accept all | 76/100 |
+| Baseline: one reader, no checks | 66/100 |
+| The second reader alone, no checks | 79/100, above accept all |
+
+The curve: 1.00 is the highest threshold there is, and a lower one approves more receipts with more mistakes.
+
+| Threshold | Auto-approved | Of those fully correct |
+|---|---|---|
+| 1.00 | 70/100 | 61/70 (87.1%) |
+| 0.75 | 87/100 | 71/87 (81.6%) |
+| 0.50 | 92/100 | 74/92 (80.4%) |
+| 0.25 | 94/100 | 76/94 (80.9%) |
+| 0.00 | 100/100 | 76/100 (76.0%) |
+
+One photo is in both of CORD v2's splits: test-038 is the same as dev-059. It stays in the count. Every failure, looked at
+beside its photo, is in `NOTES.md` (25 Dec, "the test run").
+
 ## Dev result (100 receipts, used for tuning)
 
 `uv run python -m tally.score dev runs/dev-100.jsonl`
@@ -38,19 +70,19 @@ only the comparison with the label, so they change no reading and no approval.
 | The second reader alone, no checks | 83/100, level with accept all |
 
 The two * rules were chosen after seeing these receipts, and without them no threshold reaches 97%. The margin is thin
-too: one more wrong receipt among the 63 (61/63, 96.8%) would miss the target. The sealed test split is the real check,
-and it will be reported by both rules.
+too: one more wrong receipt among the 63 (61/63, 96.8%) would miss the target. The test split is the real check: above.
 
 ## Run the sample receipts
 
-8 dev receipts with their saved verdicts, and the dev result above, served from a database. No model is called and no key
-is needed. The seed downloads CORD v2's dev file the first time; `--save` puts the report it prints in the
-database. In PowerShell, from the project folder:
+8 dev receipts with their saved verdicts, and both results above, served from a database. No model is called and no key
+is needed. The first time, the seed downloads CORD v2's dev file and the test score its test file (234 MB); `--save` puts the
+report it prints in the database. In PowerShell, from the project folder:
 
 ```powershell
 $env:DATABASE_URL = "sqlite:///data/tally.db"
 uv run python -m tally.seed
 uv run python -m tally.score dev runs/dev-100.jsonl --save
+uv run python -m tally.score test runs/test-100.jsonl --save
 uv run uvicorn tally.api:app --port 8000
 ```
 
@@ -69,8 +101,8 @@ npm --prefix web ci
 npm --prefix web run dev
 ```
 
-Then open http://localhost:3000. The first page shows the saved report: the straight-through rate, the curve and both
-baselines. `/method` says how they were measured. Pick a receipt, and its saved reading prints line by line beside the
+Then open http://localhost:3000. The first page shows the test result: the straight-through rate, the curve and both
+baselines. `/method` shows both results and says how they were measured. Pick a receipt, and its saved reading prints line by line beside the
 photo, and the fields Tally doubts are lit.
 
 `/review` is the review queue: the 4 sample receipts Tally did not approve. Open one, and the photo zooms to the field you go to, if it

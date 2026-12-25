@@ -394,12 +394,12 @@
     border-top: 1px solid var(--hairline);
   }
 }
-/* As high while the report loads as with one report, so the words below stand still. */
+/* As high while the report loads as with both reports, so the words below stand still. */
 @utility numbers-box {
-  min-height: 87rem;
+  min-height: 168rem;
 
   @media (width >= 40rem) {
-    min-height: 47.5rem;
+    min-height: 92rem;
   }
 }
 

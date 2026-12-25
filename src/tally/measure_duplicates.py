@@ -72,7 +72,7 @@ def main() -> None:
     parser.add_argument("--save", action="store_true", help="put the counts in the database, for the site")
     args = parser.parse_args()
 
-    receipts = load_split("dev")  # dev only: the test split stays sealed (T1)
+    receipts = load_split("dev")  # dev only: test is for the headline (T1)
     photos = {receipt.id: as_photo(receipt.image) for receipt in receipts}
     second_photos = {second for _, second in REPEATS}
     copied = [receipt.id for receipt in receipts[::2] if receipt.id not in second_photos]

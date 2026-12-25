@@ -9,10 +9,11 @@ Slice 06 (#7) adds the review: each visitor's own copy of the queue, its audit e
 Slice 07 (#8) adds the audit log: one more route, which reads those events, and its page.
 Slice 08 (#9) adds uploads: the one route that calls a model, two tables of its own, and a clean-up every night.
 Slice 09 (#10) adds near-duplicates: an upload is compared with the visitor's earlier ones, and one command measures how well that works.
+Slice 10 (#11) reads the test split once: the same eval workflow, started from `main` after `freeze.txt`, and the same command saves its report.
 
 ```mermaid
 flowchart LR
-    HF["CORD v2 dev parquet<br/>(pinned revision)"] --> L["cord.load_split"]
+    HF["CORD v2 dev and test parquet<br/>(pinned revision)"] --> L["cord.load_split"]
     L -->|image| C["check.check_receipt"]
     C --> R["reader.read_receipt<br/>Flash-Lite, Claude Haiku 5.5; Gemini 3.8 Flash votes on disagreement"]
     R --> G["llm.ask<br/>allowed list, cache, pacing, call log"]
@@ -22,11 +23,11 @@ flowchart LR
     C --> M["matching.mismatches"]
     F["freeze.setup_hash<br/>requests, rules, comparison"] -->|"on every record"| REC
     F -->|"test split sealed without freeze.txt"| L
-    C --> REC["uv run --env-file .env python -m tally.run dev --limit 30<br/>runs/dev-30.jsonl<br/>full dev run: .github/workflows/eval.yml"]
+    C --> REC["uv run --env-file .env python -m tally.run dev --limit 30<br/>runs/dev-30.jsonl<br/>full dev run, and the test run once: .github/workflows/eval.yml<br/>runs/dev-100.jsonl, runs/test-100.jsonl"]
     REC --> S["scoring.score_run, pick_threshold"]
     M --> S
     L -->|label| S
-    S --> OUT["uv run python -m tally.score dev runs/dev-100.jsonl"]
+    S --> OUT["uv run python -m tally.score dev runs/dev-100.jsonl<br/>uv run python -m tally.score test runs/test-100.jsonl"]
     S -->|"--save: the counts, one row per split"| DB
     REC --> SEED["uv run python -m tally.seed<br/>8 sample receipts, on the laptop"]
     L -->|"photo as JPEG, label"| SEED

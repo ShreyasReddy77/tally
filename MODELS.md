@@ -21,6 +21,11 @@ paces calls, logs tokens, cost and latency, and refuses any model not in this ta
   after the other: 2.9 + 3.4 = 6.3 s, and 15.8 s with the vote's 9.5. The slowest vote took 66.8 s.
 - Pilot total: Rs 16.17 for 30 receipts (70 calls). Full dev run: Rs 26.09 for the other 70 (162 calls, from
   `calls.jsonl` in the artifact of Actions run 51052961767). So Rs 42.26 per 100 receipts, about two thirds of it votes.
+- Test run (#11), 25 Dec 2026: Rs 49.32 for 100 receipts, 227 calls: Flash-Lite 100 for Rs 9.67, Haiku 100 for Rs 4.73, 27 votes for Rs 34.93 (Rs 0.24 to 3.32 each). In PowerShell:
+
+  ```powershell
+  uv run python -c "import json; calls = [json.loads(line) for line in open('runs/test-100-calls.jsonl', encoding='utf-8')]; [print(m, len(c), 'calls, Rs', round(sum(c), 2), 'min', round(min(c), 2), 'max', round(max(c), 2)) for m in sorted({x['model'] for x in calls}) for c in [[x['cost'] for x in calls if x['model'] == m]]]; print('Rs', round(sum(x['cost'] for x in calls), 2))"
+  ```
 - Image boxes: one Flash-Lite call for each receipt in the review queue. The 4 sample receipts: Rs 0.375 in all, Rs 0.06 to 0.13
   a call, 1.6 to 2.6 s (the last 4 lines of `calls.jsonl` after `uv run --env-file .env python -m tally.boxes`, 23 Dec 2026).
 - Upload (#9), one real check with the live key, 24 Dec 2026, measured once by a script that is not in the repo: Rs 0.683 and 12.5 s in all. Flash-Lite Rs 0.097, 1.6 s; Haiku Rs 0.025, 1.7 s; the vote

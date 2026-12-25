@@ -23,7 +23,7 @@ def seed(sample_ids: Sequence[str], run: Path) -> None:
     """Save these dev receipts with their verdicts from the saved run. Again gives the same rows, never a second copy."""
     records = [EvalRecord.model_validate_json(line) for line in run.read_text(encoding="utf-8").splitlines()]
     verdicts = {record.receipt_id: record.verdict for record in records}
-    receipts = {receipt.id: receipt for receipt in load_split("dev")}  # dev only: the test split stays sealed (T1)
+    receipts = {receipt.id: receipt for receipt in load_split("dev")}  # dev only: test is for the headline (T1)
     for sample_id in sample_ids:
         receipt, verdict = receipts[sample_id], verdicts[sample_id]
         wrong = {mismatch.field for mismatch in label_mismatches(verdict.fields, receipt.label)}

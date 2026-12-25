@@ -94,7 +94,9 @@ export function Curve({ report }: { report: SavedReport }) {
             title={`Threshold ${dot.threshold.toFixed(2)}: ${outOf(dot.auto_approved, receipts)} approved, ${outOf(dot.fully_correct, dot.auto_approved)} of those fully correct`}
           >
             {!dot.chosen && (
-              <span className={`absolute bottom-1/2 left-1/2 pb-1 text-ink-soft ${areClose ? "pl-2.5" : "pl-1"}`}>
+              <span
+                className={`absolute text-ink-soft ${dot.nameBelow ? "top-1/2 right-1/2 pt-1 pr-1" : `bottom-1/2 left-1/2 pb-1 ${areClose ? "pl-2.5" : "pl-1"}`}`}
+              >
                 {dot.threshold.toFixed(2)}
               </span>
             )}

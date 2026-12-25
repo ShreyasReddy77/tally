@@ -90,6 +90,16 @@ test("the dot at the saved threshold is the chosen one", () => {
   );
 });
 
+test("a threshold's name stands below its dot only when the next dot is less than 5 points away", () => {
+  // 80, 85 and 89 of 100 approved: 5 points apart, then 4.
+  const curve = [80, 85, 89].map((approved) => ({ threshold: 0.5, auto_approved: approved, fully_correct: 70 }));
+  const chart = chartOf({ ...madeUp, receipts: 100, curve });
+  assert.deepEqual(
+    chart.curve.map((dot) => dot.nameBelow),
+    [false, true, false],
+  );
+});
+
 test("the tally has one mark per receipt, in fives, the right ones first", () => {
   assert.deepEqual(tallyGroups({ right: 4, wrong: 2, person: 1 }), [
     ["right", "right", "right", "right", "wrong"],

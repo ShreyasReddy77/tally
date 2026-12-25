@@ -3,6 +3,8 @@ import type { CurvePoint, DuplicateReport, SavedReport } from "./api.ts";
 /** Hides how the saved counts become the shares, sentences and dots a visitor sees. */
 
 const MOST_TENS = 7; // more printed ticks than this touch each other on a phone
+// shortcut: with three dots this close in a row two names touch, give every second one the other side if a run has that
+const CLOSE_DOTS = 0.05; // nearer across to the next dot than this, a threshold's name stands below its own
 const CLOSE_BASELINES = 0.1; // closer than this, the names stand one under the other and get this much room below
 
 /** At most one decimal: 98.4%, 83%. Never compare what this prints: 32 of 33 prints as 97%. */
@@ -49,7 +51,7 @@ export function tallyGroups(counts: Record<Mark, number>): Mark[][] {
 
 /** A place in the plot, in percent of its width and height from the top left corner. */
 type Place = { left: number; top: number };
-type CurveDot = CurvePoint & Place & { chosen: boolean };
+type CurveDot = CurvePoint & Place & { chosen: boolean; nameBelow: boolean };
 
 /** Where everything stands in the chart: across, the share approved; up, the share of those that is fully correct. */
 export function chartOf(report: SavedReport) {
@@ -71,10 +73,11 @@ export function chartOf(report: SavedReport) {
     across,
     up,
     curve: points.map(
-      (point): CurveDot => ({
+      (point, index): CurveDot => ({
         ...point,
         ...place(point.auto_approved / receipts, point.fully_correct / point.auto_approved),
         chosen: point.threshold === threshold,
+        nameBelow: (points[index + 1]?.auto_approved ?? Infinity) - point.auto_approved < CLOSE_DOTS * receipts,
       }),
     ),
     acceptAll: place(1, accept_all / receipts),

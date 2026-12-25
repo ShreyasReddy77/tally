@@ -200,3 +200,13 @@ Short versions of portfolio decisions D65-D67 (`C:\My-Portfolio\DECISIONS.md` ha
   pHash (missed more copies at the same number of wrong flags) and a package for it. Cost: a new photo of the same paper from another angle is likely missed, and that is not measured.
 - **Interview:** "Precision is 44 of 44, but I say on the page that the test is easy: the items alone get 50 of the 51 pairs right. The hard case is the same
   order at the same shop on another day, and the data has none."
+
+## T18 - The test run: once, whole, from `main`, and published as it came (#11, 25 Dec 2026)
+- **Chosen:** the words for a miss, the guards and `freeze.txt` were public on `main` before the first test receipt was read. The eval workflow then read the 100 test
+  receipts from `main`, with a cache per split, so a stopped run goes on without paying twice. The test split is read whole or not at all, so there is one file of records and it is never
+  overwritten. The score command takes the threshold from dev and has no option for another. Two receipts are the same only when their labels are equal and their photos similar.
+  The result is a miss: 61 of 70 approved receipts fully correct (87.1%), 57 of 70 by the strict rule, against 62 of 63 (98.4%) on dev. Nothing was changed after it.
+- **Given up:** a fix and a second test run (the prompt broke its own rule in 4 of the 9 wrong receipts, but a second look would make test a tuning set); an excuse beside the number, although in
+  3 of the 9 the label differs from the print. Cost: the headline misses its own target.
+- **Interview:** "In all nine mistakes both readers agreed and the sums passed. Two readers that make the same mistake are not caught by comparing them, and dev was too small and
+  too tuned to show it."

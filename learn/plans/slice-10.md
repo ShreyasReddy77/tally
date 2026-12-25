@@ -95,7 +95,7 @@ The report decides everything, as built in #6 (T14). The home page shows only th
 
 | Where | Today | Then |
 |---|---|---|
-| `hero.tsx`, line under the figures | "Dev split: receipts used for tuning", nothing for test | Test: "Test split, read once. Target {97%}: {reached or missed}", by `targetWord`. The first screen is at least 640 px high, so the line keeps clear of the horizon in a short window One line of 268 px at 360, in the place that is kept for it |
+| `hero.tsx`, line under the figures | "Dev split: receipts used for tuning", nothing for test | Test: "Test split, read once. Target {97%}: {reached or missed}", by `targetWord`. The first screen is at least 640 px high, so the line keeps clear of the horizon in a short window. One line of 268 px at 360, in the place that is kept for it |
 | `result.tsx`, under the figures | Dev: "...No test result is published yet." Test: "...read once, after the freeze." | Unchanged, both right |
 | `result.tsx`, strict row | "loosened after the dev run, before any test receipt was read" | Unchanged |
 | `result.tsx`, "The curve as a table" | The table | Under it "The command that gives these numbers" and `report.command`. Headline and baselines have theirs on `/method`, the curve is only here |

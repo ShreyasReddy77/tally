@@ -11,7 +11,8 @@ import { Count, Numbers, TallyMarks } from "./numbers";
 export function MethodView() {
   const answer = useReports();
   const reports = answer.state === "ready" ? answer.data : [];
-  const onlyDev = reports.length > 0 && !reports.some((report) => report.split === "test");
+  const hasTest = reports.some((report) => report.split === "test");
+  const onlyDev = reports.length > 0 && !hasTest;
   return (
     <article className="relative text-pretty bg-linear-to-b from-deep to-[70svh] to-page">
       <div aria-hidden="true" className="afterglow absolute inset-x-0 top-0 h-72 rotate-180" />
@@ -35,6 +36,8 @@ export function MethodView() {
             The test split is for the final number: it is read once, after the freeze.
             {onlyDev &&
               " No test result is published yet, so every number here is from the dev split and may flatter Tally."}
+            {hasTest &&
+              " One photo is in both of CORD v2's splits: test-038 is the same as dev-059. It stays in the count."}
           </p>
         </Chapter>
         <Chapter title="How a receipt is read">
