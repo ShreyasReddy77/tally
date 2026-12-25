@@ -77,9 +77,7 @@ function Rows({ queue }: { queue: ReviewSummary[] }) {
                 <Link href={`/review/${row.receipt_id}`} className="queue-row queue-link">
                   <span className="row-id">{row.receipt_id}</span>
                   <span className="flex items-center gap-3 text-ink-soft max-sm:order-last max-sm:col-span-3">
-                    {row.doubtful_fields > 0 && (
-                      <TallyMarks right={0} wrong={0} person={row.doubtful_fields} className="tally-lit" />
-                    )}
+                    <TallyMarks right={0} wrong={0} person={row.doubtful_fields} className="tally-lit" />
                     {whyQueued(row)}
                   </span>
                   <span className="row-total text-right font-display text-title">{breakableMoney(row.total)}</span>

@@ -963,6 +963,7 @@
   &.tally-marks {
     display: flex;
     gap: 4px;
+    min-width: 34px; /* one group, so that a near-duplicate without a stroke lines up too */
   }
   & > .tally-group > path {
     stroke: var(--color-accent);
