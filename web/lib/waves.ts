@@ -1,3 +1,4 @@
+import { clamp, mix, scatter, smooth } from "./blend";
 import { pixelRatio, readColors } from "./gl";
 import { css } from "./orb";
 
@@ -42,18 +43,6 @@ const STREAKS = 150;
 const POUR_SECONDS = 1.4; // the last streak leaves the photo
 const STREAK_SECONDS = 0.85;
 const ARRIVAL = 1.05; // seconds until enough light is in the pill for the waves to gather
-
-const mix = (from: number, to: number, at: number) => from + (to - from) * at;
-const clamp = (value: number) => Math.min(Math.max(value, 0), 1);
-const smooth = (from: number, to: number, value: number) => {
-  const at = clamp((value - from) / (to - from));
-  return at * at * (3 - 2 * at);
-};
-/** Always the same number, 0 to 1, for the same streak. */
-const scatter = (streak: number, part: number) => {
-  const value = Math.sin(streak * 127.1 + part * 311.7) * 43758.5453;
-  return value - Math.floor(value);
-};
 
 export function createWaves(canvas: HTMLCanvasElement) {
   const ctx = canvas.getContext("2d");

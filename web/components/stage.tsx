@@ -3,6 +3,7 @@
 import { usePathname, useRouter } from "next/navigation";
 import { createContext, type ReactNode, use, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { imageUrl } from "@/lib/api";
+import { mix, smooth } from "@/lib/blend";
 import { onTheme, prefersStill, type Quad, runQuad } from "@/lib/gl";
 import { CANVAS_SCALE, type Curve, curveUniforms, HORIZON_SHADER, horizonColors, restingCurve } from "@/lib/horizon";
 
@@ -132,11 +133,6 @@ function createSignal() {
   return { given, give };
 }
 
-const smooth = (from: number, to: number, at: number) => {
-  const t = Math.min(Math.max((at - from) / (to - from), 0), 1);
-  return t * t * (3 - 2 * t);
-};
-const mix = (from: number, to: number, at: number) => from + (to - from) * at;
 /** Gathers speed, then leaves at that speed: the wave does not stop at the top, it goes out of sight. */
 const gather = (at: number) => (at < 0.36 ? (at * at) / 0.72 : at - 0.18) / 0.82;
 

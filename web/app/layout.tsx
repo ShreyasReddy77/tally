@@ -41,7 +41,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
             </noscript>
             <main className="flex flex-1 flex-col">{children}</main>
             <footer className="afterglow relative text-balance px-5 pt-24 pb-8 text-center text-ink-soft text-label">
-              Receipt photos:{" "}
+              Sample receipt photos:{" "}
               <a className="link" href="https://huggingface.co/datasets/naver-clova-ix/cord-v2">
                 CORD v2
               </a>

@@ -1384,7 +1384,7 @@
   perspective: 900px;
 
   & > img {
-    max-width: 100%;
+    max-width: min(100%, 560px); /* a wider one would turn out of the box */
     max-height: 300px;
     border-radius: 5px;
     box-shadow: 0 22px 44px -12px var(--photo-shadow);

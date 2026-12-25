@@ -1,3 +1,4 @@
+import { scatter } from "./blend";
 import { readColors } from "./gl";
 
 /** The confidence orb: a soft glow with a ring of small dots, as many of them lit as the confidence says. */
@@ -25,11 +26,6 @@ export const orbColors = (palette: OrbPalette): OrbColors => {
 export const css = (rgb: number[], alpha = 1) =>
   `rgb(${rgb.map((channel) => Math.round(channel * 255)).join(" ")} / ${alpha})`;
 
-/** Always the same scatter for the same dot, so a card and its page show the same ring. */
-const scatter = (seed: number) => {
-  const value = Math.sin(seed * 127.1 + 311.7) * 43758.5453;
-  return value - Math.floor(value);
-};
 const settle = (at: number) => 1 - (1 - at) ** 4 * Math.cos(at * 7); // lands with one small overshoot
 
 type Orb = {

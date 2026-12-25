@@ -11,7 +11,7 @@ import { showTime } from "@/lib/review";
 import { buttonsMoved } from "@/lib/second-tap";
 import {
   askUploads,
-  CAP_REACHED,
+  capReached,
   NOT_A_PHOTO,
   nextPoll,
   opensAt,
@@ -19,7 +19,6 @@ import {
   pillWords,
   readPhoto,
   refusalOf,
-  UPLOADS_A_DAY,
 } from "@/lib/upload";
 import { Icon } from "./icon";
 import { NoticeCard, TryAgain } from "./notice";
@@ -108,7 +107,7 @@ type DropBoxProps = { answer: Extract<ReturnType<typeof useUploads>, { state: "r
 
 /** The box: a photo is dropped or chosen, looked at once more, then read. Nothing is sent before "Read it" is pressed. */
 function DropBox({ answer }: DropBoxProps) {
-  const { uploads, left_today: left, opens_at: opens } = answer.data;
+  const { uploads, cap, left_today: left, opens_at: opens } = answer.data;
   const router = useRouter();
   const [step, setStep] = useState<Step>(IDLE);
   const box = useRef<HTMLElement>(null);
@@ -129,10 +128,12 @@ function DropBox({ answer }: DropBoxProps) {
   const url = step.name === "idle" ? null : step.url;
   useEffect(() => () => URL.revokeObjectURL(url ?? ""), [url]);
 
-  /** Show the next step, and go on with the keyboard from the control that `selector` names there. */
+  /** Show the next step, and go on with the keyboard from the control that `selector` names there. With no upload left there
+   * is none: then from the way to the samples. */
   function go(next: Step, selector: string) {
     flushSync(() => setStep(next));
-    box.current?.querySelector<HTMLElement>(selector)?.focus({ preventScroll: true });
+    const control = box.current?.querySelector<HTMLElement>(selector) ?? box.current?.querySelector("a");
+    control?.focus({ preventScroll: true });
     box.current?.scrollIntoView({ block: step.name === next.name ? "nearest" : "center" });
   }
 
@@ -180,10 +181,13 @@ function DropBox({ answer }: DropBoxProps) {
       />
       {isClosed ? (
         <>
-          <h2 className="font-display text-title">{CAP_REACHED}</h2>
-          <p className="mt-2 text-balance text-ink-soft">
-            New ones open at {opensAt(opens)}. The samples are always open.
-          </p>
+          {/* Said aloud when it comes in the place of a photo that was chosen already. */}
+          <div role={step === IDLE ? undefined : "alert"}>
+            <h2 className="font-display text-title">{capReached(cap)}</h2>
+            <p className="mt-2 text-balance text-ink-soft">
+              New ones open at {opensAt(opens)}. The samples are always open.
+            </p>
+          </div>
           <Link href="/#samples" className="pill pill-solid mt-7">
             See the samples
           </Link>
@@ -205,23 +209,13 @@ function DropBox({ answer }: DropBoxProps) {
               {step.refusal}
             </p>
           )}
-          <label className={`pill pill-solid drop-choose mt-6 ${isDragging ? "invisible" : ""}`}>
+          <ChoosePill look={`pill-solid mt-6 ${isDragging ? "invisible" : ""}`} rules="photo-rules" onChoose={take}>
             Choose a photo
-            <input
-              type="file"
-              accept={PHOTO_TYPES.join()}
-              className="sr-only"
-              aria-describedby="photo-rules"
-              onChange={(event) => {
-                take(event.target.files?.[0]);
-                event.target.value = ""; // else the same file cannot be chosen again
-              }}
-            />
-          </label>
+          </ChoosePill>
           <div className={`mt-4 grid gap-1 text-ink-soft text-label ${isDragging ? "invisible" : ""}`}>
             <p id="photo-rules">JPEG, PNG or WebP, up to 2 MB</p>
             <p>
-              {left} of {UPLOADS_A_DAY} uploads left today
+              {left} of {cap} uploads left today
             </p>
           </div>
         </>
@@ -260,6 +254,11 @@ function DropBox({ answer }: DropBoxProps) {
                     Cancel
                   </button>
                 )}
+                {failure && left > 0 && (
+                  <ChoosePill look="pill-line" onChoose={take}>
+                    Choose another photo
+                  </ChoosePill>
+                )}
                 {(!failure || left > 0) && (
                   <button type="button" data-read className="pill pill-solid" onClick={() => read(step)}>
                     {failure ? "Try again" : "Read it"}
@@ -281,11 +280,32 @@ function DropBox({ answer }: DropBoxProps) {
         {isReading && (
           // It waits until the light has gone into the pill above it.
           <p className="appear mt-4 text-balance text-ink-soft text-label [animation-delay:2300ms]">
-            Usually 5 to 15 seconds. A vote can take a minute.
+            Usually about 4 seconds. A vote makes it about 18, sometimes a minute.
           </p>
         )}
       </div>
     </section>
+  );
+}
+
+type ChoosePillProps = { look: string; rules?: string; onChoose: (file: File | undefined) => void; children: string };
+
+/** A pill with the real file input in it. `rules` is the id of the words that say which files it takes. */
+function ChoosePill({ look, rules, onChoose, children }: ChoosePillProps) {
+  return (
+    <label className={`pill drop-choose ${look}`}>
+      {children}
+      <input
+        type="file"
+        accept={PHOTO_TYPES.join()}
+        className="sr-only"
+        aria-describedby={rules}
+        onChange={(event) => {
+          onChoose(event.target.files?.[0]);
+          event.target.value = ""; // else the same file cannot be chosen again
+        }}
+      />
+    </label>
   );
 }
 

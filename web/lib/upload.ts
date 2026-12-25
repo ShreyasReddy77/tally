@@ -3,15 +3,13 @@ import type { Upload, Uploads } from "./api.ts";
 /** Hides one upload's way from the visitor's file to a receipt they can open, and every way it can end. */
 
 export const PHOTO_TYPES = ["image/jpeg", "image/png", "image/webp"];
-/** The cap of `storage.py`: the API sends only what is left of it. */
-export const UPLOADS_A_DAY = 20;
 const MAX_BYTES = 2 * 1024 * 1024; // the API's own limit
 
 /** The same words as in `api.py` and `upload.py`, for what the page finds out by itself. */
 const TOO_LARGE = "This file is over 2 MB. Crop the photo to the receipt, or save it smaller, and try again.";
 export const NOT_A_PHOTO =
   "Tally cannot read this file as a photo. Use a JPEG, PNG or WebP. An iPhone's HEIC photo has to be saved as JPEG first.";
-export const CAP_REACHED = `All ${UPLOADS_A_DAY} uploads of today are used.`;
+export const capReached = (cap: number) => `All ${cap} uploads of today are used.`;
 const NO_ANSWER =
   "The AI readers did not answer. Tally kept nothing of your photo. Try again later, or open a sample receipt.";
 const LOST = "Tally did not answer. Try again: a photo that did arrive is not read a second time.";
@@ -40,12 +38,14 @@ export type Reading = { receiptId: string } | { refusal: string } | { failure: s
 
 const POLL_MS = 1000;
 const MOST_MISSES = 5; // lists in a row that did not come, before the page stops waiting for them
+/** The API gives its readers 100 seconds (`VISITOR_SECONDS` in `llm.py`). A reading that takes longer than this was cut off. */
+const GIVE_UP_MS = 110_000;
 export const nextPoll = () => new Promise<void>((next) => setTimeout(next, POLL_MS));
 
 /** The visitor's uploads as they are now, null when the answer did not come. */
-export async function askUploads(): Promise<Uploads | null> {
+export async function askUploads(signal?: AbortSignal): Promise<Uploads | null> {
   try {
-    const response = await fetch("/api/uploads");
+    const response = await fetch("/api/uploads", { signal });
     return response.ok ? await response.json() : null;
   } catch {
     return null;
@@ -54,16 +54,19 @@ export async function askUploads(): Promise<Uploads | null> {
 
 /**
  * Send the photo and follow it to its receipt. `before` are the uploads the page knew already. `onUploads` gets each newer list,
- * and in it this photo's own row once it is there.
+ * and in it this photo's own row once it is there. After `GIVE_UP_MS` it stops waiting, whatever it waits for.
  */
 export async function readPhoto(
   photo: Blob,
   before: Upload[],
   onUploads: (uploads: Uploads, own: Upload | undefined) => void,
 ): Promise<Reading> {
+  const patience = new AbortController();
+  const { signal } = patience;
+  setTimeout(() => patience.abort(), GIVE_UP_MS);
   let own: string | undefined;
   const look = async () => {
-    const list = await askUploads();
+    const list = await askUploads(signal);
     if (!list) return null;
     // Until the photo's own answer names its row, that is the one the page did not know.
     own ??= list.uploads.find((row) => !before.some((known) => known.receipt_id === row.receipt_id))?.receipt_id;
@@ -77,7 +80,7 @@ export async function readPhoto(
     for (await nextPoll(); isSending; await nextPoll()) await look();
   };
   watch();
-  const sent = await send(photo);
+  const sent = await send(photo, signal);
   isSending = false;
 
   if (typeof sent === "object" && !("receipt_id" in sent)) {
@@ -89,7 +92,7 @@ export async function readPhoto(
     if (sent.outcome) return { receiptId: own };
   }
   // Still being read, or its answer was lost on the way. A reading that fails takes its row away.
-  for (let misses = 0; misses < MOST_MISSES; await nextPoll()) {
+  for (let misses = 0; misses < MOST_MISSES && !signal.aborted; await nextPoll()) {
     const seen = await look();
     if (!seen) misses++;
     else if (!seen.row) return { failure: own ? NO_ANSWER : LOST };
@@ -99,15 +102,18 @@ export async function readPhoto(
   return { failure: LOST };
 }
 
-async function send(photo: Blob): Promise<Upload | { refusal: string } | { failure: string } | "lost"> {
+async function send(
+  photo: Blob,
+  signal: AbortSignal,
+): Promise<Upload | { refusal: string } | { failure: string } | "lost"> {
   try {
-    const response = await fetch("/api/uploads", { method: "POST", body: photo });
+    const response = await fetch("/api/uploads", { method: "POST", body: photo, signal });
     if (response.ok) return await response.json();
     if (response.status === 413) return { refusal: TOO_LARGE }; // Vercel's own 413 comes without our words
     const { detail }: { detail: string } = await response.json();
     if (response.status === 503) return { failure: detail };
     return response.status < 500 ? { refusal: detail } : "lost";
   } catch {
-    return "lost"; // no network, or an answer that is not JSON: the photo may have arrived all the same
+    return "lost"; // no network, no patience left, or an answer that is not JSON: the photo may have arrived all the same
   }
 }

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { afterEach, beforeEach, mock, test } from "node:test";
 import type { Upload, Uploads } from "./api.ts";
-import { opensAt, pillWords, readPhoto, refusalOf } from "./upload.ts";
+import { capReached, opensAt, pillWords, readPhoto, refusalOf } from "./upload.ts";
 
 process.env.TZ = "Asia/Kolkata"; // the visitor's clock
 
@@ -32,6 +32,10 @@ test("the pill counts the model calls that started", () => {
   ]);
 });
 
+test("the words for a cap that is used up name the cap the API sent", () => {
+  assert.equal(capReached(7), "All 7 uploads of today are used.");
+});
+
 test("the cap opens again at a time on the visitor's own clock", () => {
   assert.equal(opensAt("2026-12-25T00:00:00Z"), "05:30 on 25 December");
 });
@@ -46,7 +50,7 @@ const row = (receipt_id: string, calls: number, outcome: Upload["outcome"] = nul
 });
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
 const list = (...uploads: Upload[]) =>
-  json({ uploads, left_today: 19, opens_at: "2026-12-25T00:00:00Z" } satisfies Uploads);
+  json({ uploads, cap: 20, left_today: 19, opens_at: "2026-12-25T00:00:00Z" } satisfies Uploads);
 
 let lists: (Response | "offline")[]; // the next answers of GET /api/uploads, the last one for ever
 let post: Promise<Response>; // the answer of POST /api/uploads
@@ -58,9 +62,12 @@ beforeEach(() => {
   posts = 0;
   mock.method(globalThis, "fetch", async (path: string, options?: RequestInit) => {
     assert.equal(path, "/api/uploads");
+    options?.signal?.throwIfAborted();
     if (options?.method === "POST") {
       posts++;
-      return post;
+      const { promise: gaveUp, reject } = Promise.withResolvers<never>();
+      options.signal?.addEventListener("abort", () => reject(options.signal?.reason));
+      return Promise.race([post, gaveUp]);
     }
     const next = lists.length > 1 ? lists.shift() : lists[0];
     if (!next || next === "offline") throw new TypeError("Failed to fetch");
@@ -173,4 +180,25 @@ test("a connection that stays away is not waited for without end", async () => {
   const { answer } = read();
   await pass(10);
   assert.deepEqual(await answer, { failure: LOST });
+});
+
+test("a reading that was cut off is not waited for longer than the API can take", async () => {
+  const never = new Promise<Response>(() => {});
+  const lost = new Response("gone", { status: 502 });
+  for (const answerOfPost of [never, Promise.resolve(lost)]) {
+    post = answerOfPost;
+    lists = [list(row("up-1", 1))];
+    let ending: unknown;
+    const { answer, seen } = read();
+    answer.then((reading) => {
+      ending = reading;
+    });
+    await pass(109);
+    assert.equal(ending, undefined);
+    await pass(2);
+    assert.deepEqual(ending, { failure: LOST });
+    const asked = seen.length;
+    await pass(5);
+    assert.equal(seen.length, asked);
+  }
 });

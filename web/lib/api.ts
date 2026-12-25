@@ -40,8 +40,8 @@ export type Upload = {
   total: number | null;
 };
 
-/** `left_today` and `opens_at` are the daily cap, which all visitors share. */
-export type Uploads = { uploads: Upload[]; left_today: number; opens_at: string };
+/** All visitors share the daily cap: `cap` uploads, of which `left_today` are left until `opens_at`. */
+export type Uploads = { uploads: Upload[]; cap: number; left_today: number; opens_at: string };
 
 export type Decision = "approve" | "reject";
 
