@@ -439,14 +439,14 @@ Remove-Item Env:DATABASE_URL
 
 ## 24 Dec 2026 - Slice 08 (#9): uploads, the Python half
 
-- Trial before building (one real check with the live key, `learn/plans/slice-08.md`): dev-022 lying on its side, turned upright by us, 12.5 s and Rs 0.683. It went to
+- Trial before building (one real check with the live key, measured once by a script that is not in the repo, `learn/plans/slice-08.md`): dev-022 lying on its side, turned upright by us, 12.5 s and Rs 0.683. It went to
   the review queue (score 0.75): Flash-Lite read two free extras as items, the vote sided with Haiku, and the fields equal the label.
-- A script broke 60,000 small JPEG, PNG and WebP files at random: Pillow raised eight kinds of error, `AttributeError` and `struct.error` among them. So any
-  error while decoding means "not a photo".
+- A script (run once, not in the repo) broke small JPEG, PNG and WebP files at random: Pillow raised many kinds of error, `AttributeError` and `struct.error` among
+  them. So any error while decoding means "not a photo".
 - Did not work: turning a photo with `ImageOps.exif_transpose` alone. It writes the EXIF back, and fails on a tag with an unusual type, so a good photo
   would be refused. Now the metadata is dropped before the photo is turned.
-- On a throwaway Postgres 16 (Docker), provider faked, 5 rounds: 25 images at once gave 20 read and 5 refused; the same image 25 times at once gave
-  1 reading, 2 calls and 1 place used.
+- On a throwaway Postgres 16 (Docker), tried once by hand with the provider faked: many images at once never passed the cap, and the same image many times at once
+  was read once. The cap has a test since the first review: `tests/test_postgres.py`.
 - Also there: a decision saved while the clean-up runs was deleted by it. The clean-up now locks the old reviews first, and the decision stays. SQLite cannot show this.
 - Not checked: Neon, Vercel's cron and time limit, a real phone.
 
@@ -462,5 +462,21 @@ Remove-Item Env:DATABASE_URL
 - Layout shift while `/upload` loads at 1280x800: 0.008 (`PerformanceObserver` on `layout-shift`, one load, empty list).
 - Not checked: real models through the page, Vercel (its time limit and its own limit on a body's size), a real phone, a screen reader, Safari, Firefox.
 - 24 Dec, his wish: waves instead of the grid of dots (`web/lib/waves.ts`). Did not work: making the glow by shrinking the picture 14 times in one step. It skipped most of each thin
-  line and left bright spots; halving it five times gives an even glow. 320 frames a second on the laptop, worst frame 15 ms (4 s while reading, dev server).
+  line and left bright spots; halving it five times gives an even glow. It ran smoothly on the laptop.
 - First real reading through the page (local site, SQLite, the `tally-live` key): dev-034, 6 s, Rs 0.147, both readers agreed, auto-approved, and every field equals the photo.
+
+## 25 Dec 2026 - Slice 08 (#9): what the first review found
+
+- A see-through PNG with black ink became all black, and a photo in 16-bit grey all white, and both would have been paid for. See-through parts are white now, and the greys stay.
+- A model call that failed left nothing in the log: a wrong key, no credit, a busy provider and a timeout all looked the same. Each call now leaves one line with the
+  upload's id, the model, and its cost or what went wrong.
+- A reading killed half way kept its photo for up to 7 days, although the page says nothing was kept. The nightly clean-up takes it too now.
+- After such a crash "Try again" waited about 5 minutes with no way out. The page now stops waiting after 110 s (the API gives its readers 100), and "Choose another
+  photo" stands beside "Try again".
+- The lock that keeps a decision while the clean-up runs had no test: SQLite lets one writer in at a time, so taking it out changed nothing. `tests/test_postgres.py`
+  now stops a decision half way on a real Postgres, in CI too. Without the lock it fails: the decision is gone.
+- Several tests could not fail. Each one added since was seen failing with the line it guards broken.
+- "Usually 5 to 15 seconds" on the page came from nowhere. It is now the dev run's medians, with the command in MODELS.md.
+- One 49 megapixel PNG took 628 MB to decode (measured once by hand in the review), so photos are decoded one at a time. That lock holds for one process: Vercel may start more.
+- Also fixed: a cap reached after choosing a photo is said aloud, a very wide photo stays in the box, the footer credits only the sample photos to CORD.
+- Left as it is: a photo's id is cut in the printer's header at 360 px; of two dropped files only the first is taken, without a word.

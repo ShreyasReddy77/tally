@@ -278,9 +278,9 @@ function DropBox({ answer }: DropBoxProps) {
         {/* Always there, so that a screen reader hears each step from the first one on. */}
         <div role="status">{isReading && <CountingPill ref={pill} calls={step.calls} />}</div>
         {isReading && (
-          // It waits until the light has gone into the pill above it.
+          // The dev run's medians (MODELS.md). It waits until the light has gone into the pill above it.
           <p className="appear mt-4 text-balance text-ink-soft text-label [animation-delay:2300ms]">
-            Usually about 4 seconds. A vote makes it about 18, sometimes a minute.
+            Usually about 6 seconds. A vote makes it about 16, sometimes a minute.
           </p>
         )}
       </div>

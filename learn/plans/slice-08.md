@@ -40,7 +40,7 @@ upright and saved as JPEG the way this plan does it, then `check_receipt`. No tr
 2. **The verdict:** review queue, score 0.75. Flash-Lite read "Free Mini Candle" and "Large Box" as items without a price, Haiku did not, the vote sided with Haiku. The
    fields equal CORD's label, so a person would only have to press Approve.
 3. **The same image again:** 0.01 s, no call, from the cache file. On Vercel that file does not exist, so repeats must be answered by the database.
-4. **How long it can take:** the vote's slowest was 66.8 s in the dev run (MODELS.md). Usual is 5 to 15 s.
+4. **How long it can take:** the vote's slowest was 66.8 s in the dev run. Usual is about 6 s, about 16 s with a vote (MODELS.md has the command).
 5. **Turning the photo is ours to do.** `llm._as_jpeg` is frozen and ignores the EXIF mark: without our step the readers get a receipt lying on its side.
 
 ## What was checked, and what it means
@@ -52,7 +52,7 @@ upright and saved as JPEG the way this plan does it, then `check_receipt`. No tr
 | Bundle | 500 MB for Python. Our packages for Linux: 61 MB. Vercel installs with `uv sync --no-dev` ([source](https://github.com/vercel/vercel/blob/main/packages/python/src/uv.ts)), so no pyarrow. `httpx` and `pillow` are deployed already | No new package. `python-multipart` is not needed: the file is sent as the request body |
 | Disk | Read-only; `llm.py` writes `data/cache` | A visitor's call writes no file |
 | Tracing | `trace_call` sends the whole answer: every item and amount, and an id made from the image | A visitor's call is never traced, in code, not only because the keys are missing on Vercel |
-| Logs | A database error prints the values of the statement: the fields, part of the photo | `hide_parameters=True` on the engine (tried: the value is gone). One log line per call: model, tokens, Rs, seconds. No answer, no hash |
+| Logs | A database error prints the values of the statement: the fields, part of the photo | `hide_parameters=True` on the engine (tried: the value is gone). One log line per call: the upload's id, the model, tokens and Rs or why it failed, seconds. No answer, no hash |
 | aicredits.in | "We normally keep request and response content (prompts and responses) for 7 days and then delete it" ([privacy](https://aicredits.in/privacy)). It does not say how long Google and Anthropic keep it | The warning says exactly that |
 | Nightly clean-up | Vercel cron is free on Hobby, once a day, some time in the chosen hour, may miss a night | Used. **Why it is needed:** if rows went only when somebody uploads, a quiet week would make "deleted after 7 days" untrue. His "no nightly timer" was about eval runs |
 | Neon free | 1 GB, and 6 hours of restore history | 140 photos (20 a day, 7 days) are at most 0.5 GB. A deleted row can be restored for 6 more hours |
@@ -71,7 +71,7 @@ upright and saved as JPEG the way this plan does it, then `check_receipt`. No tr
 | 3. Two visitors | `test_an_upload_shows_only_for_the_visitor_who_sent_it`: B asks for A's list, receipt, photo, review, decision and undo | Empty, then 404 each time, word for word the 404 of an id that never was |
 | 4. Seven days | `test_uploads_older_than_7_days_are_deleted`: `storage.datetime` faked | At 7 days minus a minute all is there. After: the clean-up removes the upload, its photo, its review and its audit events |
 | 5. Cap | `test_the_21st_upload_of_the_day_is_refused`, and the 1st of the next UTC day is taken | 429 and the words; no call |
-| 5. All at once | `test_simultaneous_uploads_never_pass_the_cap`: 25 threads, 25 images | 20 read, 5 refused |
+| 5. All at once | `test_simultaneous_uploads_never_pass_the_cap`: 25 threads, 25 images. On a real Postgres too: `test_simultaneous_claims_never_pass_the_cap` in `tests/test_postgres.py` | Never more than 20 read |
 | 6. Warning | `agent-browser`: the text stands above the drop box and beside "Read it", at 1280 and 360 px | Seen before anything is sent |
 | 7. Live (V6) | Going live, step 5 | Verdict read, Rs written down |
 
@@ -84,14 +84,19 @@ upright and saved as JPEG the way this plan does it, then `check_receipt`. No tr
 | Provider down | `test_when_the_readers_do_not_answer_nothing_is_kept`: 402, 503, lost connection: 503 and the words, no row, still 20 left, the same photo can be sent again |
 | Fails after a paid answer | `test_a_reading_that_was_partly_paid_counts`: reader 2 fails, or a call times out: no row, 19 left |
 | Slow provider | `test_a_visitors_check_gives_up_in_time`: clock faked: no call starts after 100 s, no 15 to 180 s waits |
-| Reading killed half way | `test_a_dead_reading_can_be_sent_again`: a row with no verdict, 5 minutes old, is replaced and not listed |
+| Reading killed half way | `test_a_dead_reading_can_be_sent_again`: a row with no verdict, 5 minutes old, is replaced and not listed. `test_the_clean_up_deletes_readings_that_died_and_no_other` |
+| Sent again meanwhile | `test_a_reading_that_ends_after_it_was_sent_again_leaves_the_new_one_alone` |
+| Fails after midnight | `test_a_reading_that_fails_after_midnight_gives_its_place_back_to_the_day_before` |
 | Turned photo | `test_a_phone_photo_is_turned_upright_and_loses_its_metadata`: the stored JPEG is upright and has no EXIF (so no GPS) |
 | Bomb | `test_a_photo_with_too_many_pixels_is_refused_before_it_is_decoded` |
+| See-through, 16-bit grey | `test_a_see_through_photo_is_laid_on_white`, `test_a_photo_in_16_bit_grey_keeps_its_greys` |
+| Many large photos at once | `test_photos_are_decoded_one_at_a_time` |
 | Large photo | `test_a_large_photo_is_kept_at_2000_pixels` |
 | No trace, no file | `test_an_upload_leaves_no_trace_and_no_cache_file`: Langfuse keys set, fake Langfuse gets nothing, `CACHE_DIR` stays empty |
-| Logs | `test_a_database_error_never_prints_a_receipt` |
+| Logs | `test_a_database_error_never_prints_a_receipt`, `test_a_failed_call_leaves_one_line_that_says_why` |
 | Clean-up cannot hurt | `test_the_clean_up_never_touches_samples_reports_or_boxes`: clock 10 years ahead: these four tables are row for row the same |
 | Reviews of samples | `test_old_reviews_and_audit_events_are_deleted`; a review decided again on day 5 stays until day 12 |
+| Clean-up and a decision at once | `test_a_decision_saved_while_the_clean_up_runs_is_kept`, on Postgres only |
 | Clean-up twice | The second one answers 204 and changes nothing |
 | Pages stay free | `test_samples_are_served_with_no_model_call` gets `/api/uploads`. The old import test becomes `test_api_starts_without_pyarrow` |
 | Nothing frozen moved | `test_setup_is_still_the_frozen_one` passes untouched. `test_llm.py` passes untouched: the eval's gateway behaves as before |
@@ -127,25 +132,26 @@ Two new tables. No old table changes, so no migration; the `shortcut:` comment i
 
 **`upload.py`** (new). Hides everything between a file and a receipt:
 - `as_photo(file) -> bytes`: `Image.open(..., formats=("JPEG", "PNG", "WEBP"))`, so the content decides, never the name or type, and no other decoder is reachable.
-  Refuses over 50 million pixels from the header alone. Then upright (`ImageOps.exif_transpose`), RGB, at most 2,000 px on the long side, JPEG 90, which drops EXIF and GPS.
+  Refuses over 50 million pixels from the header alone. Then upright (`ImageOps.exif_transpose`), white where it is see-through, RGB, at most 2,000 px on the long side, JPEG 90, which drops EXIF and GPS.
+  One photo at a time: decoding 50 megapixels takes hundreds of MB.
   Why 2,000: pure noise at that size is 3.6 MB, under aicredits' 5 MiB as base64 and Vercel's 4.5 MB answer. 85 of the 100 dev photos are not larger.
-- `read_upload(visitor, file) -> str` (the id): known already, answer it; else decode, claim, `check_receipt` inside `for_a_visitor`, save the verdict. If anything
+- `read_upload(visitor, file) -> storage.Upload`: decode, claim (known already: answer that one), `check_receipt` inside `for_a_visitor`, save the verdict. If anything
   stops it, a `finally` drops the row, so no half-made receipt is left. Decoding comes before the claim: a refused file costs nothing.
 
 **What counts against the 20:** every reading that starts, also a failed one, because the money may be gone. Given back only when it surely is not: the first call was
 refused or never connected. A repeat never counts. The day is UTC: Windows has no time zone data without a new package, and the page shows the time on the visitor's own clock.
 
 **`storage.py`:** `claim_upload`, `count_call`, `finish_upload`, `drop_upload`, `list_uploads`, `load_upload`, `load_upload_image`, `uploads_left`, `delete_expired`.
-All reads leave out what is older than 7 days, so a missed night never shows an expired receipt. The verdict column needs `JSON(none_as_null=True)`.
+All reads leave out what is older than 7 days, so a missed night never shows an expired receipt.
 
-**`delete_expired()`** takes no argument, so nothing can point it at anything. It names three tables: the expired uploads with their reviews and events; then `audit_events` older
+**`delete_expired()`** takes no argument, so nothing can point it at anything. It names three tables: the expired uploads, and readings that died, with their reviews and events; then `audit_events` older
 than 7 days; then `reviews` with no event left. `reviews` has no time of its own, but every decision and undo writes an event in the same transaction, so its last event is its age.
 
 **`api.py`** (`/api/uploads` joins the `private, no-store` rule):
 
 | Route | Gives |
 |---|---|
-| `GET /api/uploads` | `uploads` (id, time, calls, outcome and total, or null while it is read), `left_today`, `opens_at` (next UTC midnight). **Sets the cookie**, else two first taps would be two visitors and two payments. Saves nothing |
+| `GET /api/uploads` | `uploads` (id, time, calls, outcome and total, or null while it is read), `cap` (the 20), `left_today`, `opens_at` (next UTC midnight). **Sets the cookie**, else two first taps would be two visitors and two payments. Saves nothing |
 | `POST /api/uploads` | The file is the body, read piece by piece and stopped past 2 MB. 200 with the id; 202 while the same image is still read; 413, 415, 429, 503 |
 | `GET /api/uploads/{id}` | The shape of a sample, without `mismatched_fields`: there is no label |
 | `GET /api/uploads/{id}/image` | The JPEG |
@@ -181,10 +187,10 @@ a pill "Upload your own receipt" under the sample row. A button, not a link in a
 | Dragging | The dots rise to a hill under the pointer, as in ref 3; the rim lights. "Drop it" |
 | Refused file | The words above in the box (`role="alert"`), the choose pill stays |
 | Chosen | Ref 4: the photo stands in the box, "Read this receipt?", pills "Cancel" and "Read it". Nothing has been sent, so a wrong drop costs nothing |
-| Reading | The photo stays. Once, thin light runs from it into the pill. The dots gather and sweep from side to side. The pill counts the calls that really started: "Sending", "Reader 1/2", "Reader 2/2", then only if there is one "The readers differ: a third model votes". Below: "Usually 5 to 15 seconds. A vote can take a minute." |
+| Reading | The photo stays. Once, thin light runs from it into the pill. The dots gather and sweep from side to side. The pill counts the calls that really started: "Sending", "Reader 1/2", "Reader 2/2", then only if there is one "The readers differ: a third model votes". Below: "Usually about 6 seconds. A vote makes it about 16, sometimes a minute." After 110 s without an answer the page stops waiting and offers "Try again" |
 | Result | `/receipt/{id}`, the page the samples have: the outlines fill in to the photo, the printer prints, the orb gives the outcome, "Review this receipt" |
 | Cap reached | Shown before a file is chosen: the words with the time, and "See the samples" as the main pill |
-| Readers down | The words, "Try again" with the photo still there, "See the samples" |
+| Readers down | The words, "Try again" with the photo still there, "Choose another photo", "See the samples" |
 | Page did not load | As everywhere: the notice with "Try again" |
 
 Under the box "Your uploads", when there are any: id, outcome, total, time, each a link; one still being read says so and is asked for again each second. It is the only way back to
@@ -205,9 +211,10 @@ way back is "Your uploads". No wave from `/upload`: it belongs to home and a rec
 | File | Change |
 |---|---|
 | `src/tally/upload.py` (new), `llm.py`, `storage.py`, `api.py`, `vercel.json` | Part A |
-| `tests/test_upload.py` (new), `test_api.py`, `conftest.py` (a provider that can hold a call) | Checks |
+| `tests/test_upload.py`, `tests/test_postgres.py` (new, with a job in `ci.yml`), `test_api.py`, `conftest.py` (a provider that can hold a call) | Checks |
 | `web/app/upload/page.tsx`, `components/upload-view.tsx`, `components/dots.tsx`, `lib/dots.ts`, `lib/upload.ts` with its test (new) | The page. The dots are a 2D canvas built like `orb.tsx`, on `whileVisible`, `onTheme`, `prefersStill` |
 | `web/lib/api.ts`, `reading.ts`, `components/paper.tsx`, `printer.tsx`, `receipt-view.tsx`, `site-header.tsx`, `app/page.tsx`, `globals.css` | The small changes above |
+| `web/lib/blend.ts` (new), `stage.tsx`, `lib/orb.ts`, `app/layout.tsx` | One copy of the drawings' small sums; the footer credits only the sample photos to CORD |
 | `web/next.config.ts` | `experimental.proxyTimeout: 120_000`: locally Next.js gives up on the API after 30 s, and a vote can take longer |
 
 **Docs:** README, `SPEC.md` (the two tables, the clean-up), `ARCHITECTURE.md`, `GLOSSARY.md` (Upload, Daily cap), `DECISIONS.md` (T16: private rows apart from samples, what counts, the cron),
@@ -216,7 +223,7 @@ MODELS.md and NOTES (trial and live run), `.env.example` (that Vercel's `AICREDI
 ## Build order (tests green and a commit after each)
 
 **Part A:** 1. `llm.for_a_visitor`, `test_llm.py` untouched. 2. `as_photo`. 3. Tables, claim, cap. 4. Routes, sandbox, review. 5. Clean-up and cron. Then once on a throwaway Postgres: the
-claim with 25 threads and the clean-up, since SQLite hides row locks.
+claim with 25 threads and the clean-up, since SQLite hides row locks (since the first review: `tests/test_postgres.py`, also in CI).
 **Part B:** 6. Words, address, receipt page for an upload. 7. The page with all states, against a faked provider. 8. Dots and light, next to the ref 3 and ref 4 sheets. 9. Entry points,
 keyboard, 360 px, reduced motion, docs. Then he sees it.
 

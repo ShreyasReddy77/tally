@@ -100,7 +100,9 @@ def nothing() -> None:
     pass
 
 
-def test_a_visitors_check_gives_up_in_time(provider: FakeProvider, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_a_visitors_check_gives_up_in_time(
+    provider: FakeProvider, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
     seconds = [0.0]  # a clock that only waiting moves
     waits: list[float] = []
 
@@ -120,6 +122,7 @@ def test_a_visitors_check_gives_up_in_time(provider: FakeProvider, monkeypatch: 
     assert provider.calls == [FLASH_LITE_READER, FLASH_LITE_READER, HAIKU_READER]
     assert provider.timeouts == [100, 49, 1]
     assert max(waits) == 3
+    assert capsys.readouterr().err.splitlines()[-1] == f"upload up-1: {GEMINI_VOTER}, no time left, 0.0 s"
 
 
 @pytest.mark.parametrize("error", [httpx.ReadTimeout, httpx.RemoteProtocolError, httpx.ConnectError])
