@@ -208,5 +208,5 @@ Short versions of portfolio decisions D65-D67 (`C:\My-Portfolio\DECISIONS.md` ha
   The result is a miss: 61 of 70 approved receipts fully correct (87.1%), 57 of 70 by the strict rule, against 62 of 63 (98.4%) on dev. Nothing was changed after it.
 - **Given up:** a fix and a second test run (the prompt broke its own rule in 4 of the 9 wrong receipts, but a second look would make test a tuning set); an excuse beside the number, although in
   3 of the 9 the label differs from the print. Cost: the headline misses its own target.
-- **Interview:** "In all nine mistakes both readers agreed and the sums passed. Two readers that make the same mistake are not caught by comparing them, and dev was too small and
-  too tuned to show it."
+- **Interview:** "In all nine mistakes both readers agreed and the sums passed. Two readers that make the same mistake are not caught by comparing them, and dev did not
+  show it: maybe too small, maybe too tuned."

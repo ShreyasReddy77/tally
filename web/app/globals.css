@@ -396,10 +396,10 @@
 }
 /* As high while the report loads as with both reports, so the words below stand still. */
 @utility numbers-box {
-  min-height: 168rem;
+  min-height: 172rem;
 
   @media (width >= 40rem) {
-    min-height: 92rem;
+    min-height: 97rem;
   }
 }
 

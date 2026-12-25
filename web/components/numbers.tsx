@@ -9,7 +9,7 @@ export function Numbers({ report }: { report: SavedReport }) {
   return (
     <div>
       <p className="max-w-[52ch] text-balance font-lead text-ink text-lead">
-        On the {split} split, Tally approved{" "}
+        On the {split} split{split === "dev" && ", the receipts used for tuning"}, Tally approved{" "}
         <em>
           {auto_approved} of {receipts} receipts
         </em>{" "}

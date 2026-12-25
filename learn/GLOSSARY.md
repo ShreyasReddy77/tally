@@ -1,7 +1,7 @@
 # Glossary
 
-Plain-English domain terms, each with a receipt example. Names and numbers in examples are made up to illustrate;
-real numbers come only from runs.
+Plain-English domain terms, each with a receipt example. Names and numbers in examples are made up to illustrate,
+unless the example names a split or a receipt id (dev-021): those are from saved runs.
 
 | Term | Meaning | Receipt example |
 |---|---|---|
@@ -16,7 +16,7 @@ real numbers come only from runs.
 | **Fully correct** | Every scored field on a receipt matches the label. An item name one letter off (at the same price and quantity) and a blank quantity read as 1 still match (T12). | One wrong item price makes the receipt not fully correct. |
 | **Wrong approval** | A receipt approved with no human that is not fully correct. | Test: 9 with Tally (70 approved, 61 fully correct), 24 if everything is approved. |
 | **Strict rule** | The frozen comparison: names equal after normalising, quantities equal. Readers are compared by it, and the report prints the auto-approved count by it beside the result. | "BREAD" against the label "BRE/D": wrong by the strict rule, right by the scoring rules. |
-| **Straight-through rate** | Share of receipts approved with no human, at the chosen threshold. | 60 of 100 test receipts auto-approved. |
+| **Straight-through rate** | Share of receipts approved with no human, at the chosen threshold. | Test: 70 of 100 receipts auto-approved. |
 | **Review queue** | Receipts not auto-approved, waiting for a person: to check the lit-up fields, or to compare a near-duplicate with the earlier receipt. | The readers disagree on the tax, so it waits for a person. |
 | **Review** | One visitor's own copy of a receipt in the review queue: the fields as they last saved them, and their decision (approve, reject, or none after an undo). Made on the first save. | dev-021 with the discount cleared, approved. |
 | **Sandbox** | Everything one visitor saved, named by a random value in the cookie `tally_visitor`. Nobody else sees it. | Two visitors open dev-021; one rejects it, for the other it still waits. |
