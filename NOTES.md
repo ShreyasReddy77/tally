@@ -524,3 +524,11 @@ Remove-Item Env:DATABASE_URL
   dev-016: the item name read as nothing and as "3". dev-056: photos 78 points apart, the limit is 76.
 - Of the two receipts that are in dev twice, dev-027/044 is flagged and dev-016/038 is not, for the same item name.
 - Not changed after seeing this: the rule was fixed first, and these 48 are the measurement.
+
+## 25 Dec 2026 - Slice 09 (#10): seen on the live site
+
+- Seen once, in Chromium through the live page (`agent-browser`, https://tally-eight-flame.vercel.app), the real models, one dev receipt and its altered copy, both made by the code of `tally.measure_duplicates`.
+- dev-018: auto-approved. Its copy in the same browser: read the same, confidence 1.00, and still sent to the review queue as a near-duplicate; the link opens the first receipt.
+- The same copy from a second browser session: auto-approved, not flagged, and that session gets 404 for both receipts of the first one. This is as decided: a visitor's uploads are compared with their own only.
+- `/method` shows the numbers of the command: 44 of 48 copies, 0 of 51 pairs, 1 of 2 repeats.
+- Not checked: the cost of these three readings in Rs, a real phone, Safari, Firefox, a screen reader.
