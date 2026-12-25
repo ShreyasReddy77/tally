@@ -547,3 +547,47 @@ Remove-Item Env:DATABASE_URL
 
 - `gh workflow run eval.yml --ref ticket-11-test-run-headline -f split=dev -f limit=4` (run 51777882033, 31 s): 8 calls, Rs 0.50. No receipt needed a vote this time, so the third model was not proven yet.
 - The same with `limit=5` (run 51778435365) took the first four from the saved answers and asked 3 new questions, one of them a Gemini 3.8 Flash vote. 11 calls and Rs 1.04 in all, none twice, by the `calls.jsonl` in its artifact.
+
+## 25 Dec 2026 - Slice 10 (#11): the test run, read once. The target is missed
+
+- Frozen at c92a1ef, then `gh workflow run eval.yml --ref main -f split=test -f limit=100` (run 51785225004, first attempt, 6 min 28 s). 100 records with one setup hash, 227 calls, none twice, every answer complete, Rs 49.32
+  by `runs/test-100-calls.jsonl`: Flash-Lite 100 calls Rs 9.67, Haiku 100 calls Rs 4.73, 27 votes Rs 34.93. Nothing was changed after it.
+- `uv run python -m tally.score test runs/test-100.jsonl`, without its list of receipts:
+
+```
+command: uv run python -m tally.score test runs/test-100.jsonl
+setup hash: 570a40177b7c270d65e13b76a56f550eb5f6db0a50ba695cc8f550a0a5efb96c
+threshold: 1.00 (picked on dev, unchanged)
+straight-through rate at it: 70/100 (70.0%)
+google/gemini-3.5-flash-lite: 66/100 (66.0%) fully correct
+anthropic/claude-haiku-5.5: 79/100 (79.0%) fully correct
+auto-approved: 70/100 (70.0%), of which fully correct 61/70 (87.1%)
+  different receipts among them: 70
+  by the strict rule (T12 loosened the scoring after the full dev run): 57/70 (81.4%)
+baseline accept all: 76/100 (76.0%) fully correct
+baseline one reader, no checks: 66/100 (66.0%) fully correct
+curve (receipt score >= threshold: auto-approved, of which fully correct):
+  1.00: 70/100 (70.0%), 61/70 (87.1%)
+  0.75: 87/100 (87.0%), 71/87 (81.6%)
+  0.50: 92/100 (92.0%), 74/92 (80.4%)
+  0.25: 94/100 (94.0%), 76/94 (80.9%)
+  0.00: 100/100 (100.0%), 76/100 (76.0%)
+repeats (equal label, similar photo): 0
+failures by type (Tally's fields):
+  line_items extra: 37
+  line_items missed: 26
+  total wrong: 5
+  subtotal wrong: 3
+```
+
+- Dev was 62/63 (98.4%), so dev flattered Tally: 9 of the 70 approved test receipts are not fully correct, against 1 of 63.
+- The 9, each looked at beside its photo and the raw label (sorted by eye):
+  - Tally broke its own rule, 4: an add-on read as an item (test-007, test-078), the quantity left in the item's name (test-018 "Propolis Cair 1", test-080 "1 Viet Milk Coffee"). test-018 also has a printed subtotal that the label does not give.
+  - The item code read as part of the name, 2 (test-012, test-067). It is printed on the same line and the prompt says "exactly as printed", but the label keeps it apart.
+  - The label differs from the print, 3: a missing price (test-026), the total filed as "total_etc" (test-037), "Superice Cauburry" for a print that reads like "SpcPrice Cadburry" (test-050).
+- In all 9 both readers agreed and the sums passed, so the confidence was 1.00: two readers that make the same mistake are not caught. No threshold helps, 1.00 is the highest.
+- The total equals the label on 69 of the 70 approved receipts. The other is test-037, whose label has no total (the photo says 20.000, as read). This was counted after the result and is no replacement for it: the target was every field.
+- The 15 wrong ones in the review queue: discount lines read as items (test-031, 033, 039, 061), add-ons as items (008, 096), quantity or unit price in the name (043, 070, 071), a total taken from the cash or card line where the label has none
+  (039, 057, 076), and a name that differs from the label (009, 016, 051, 059). test-009 also has a total that the label does not give, test-096 lacks the subtotal.
+- The loader does not know `itemsubtotal`, the only place where the label of test-012 has its prices. Not fixed: test-012 stays wrong by its item codes, and the other two receipts with that key have a `price` too, so no count changes.
+- Inside the test split no receipt repeats. One photo is in both splits: test-038 is dev-059 (0 of 256 points apart), approved and right. The other 6 pairs with the same total and items are 98 or more points apart. It stays in the count, the split is CORD's.
