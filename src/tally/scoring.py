@@ -84,8 +84,8 @@ def score_run(records: list[EvalRecord], labels: dict[str, ReceiptFields]) -> Re
         receipts=len(records),
         fully_correct_by_reader={model: reader_correct(model) for model in READERS},
         auto_approved=len(auto_approved),
-        # shortcut: two real receipts with equal items and amounts count as one, compare the photos when #10 brings its
-        # image hash.
+        # shortcut: two real receipts with equal items and amounts count as one, compare the photos (`duplicates.py`)
+        # when #11's test run has equal labels.
         auto_approved_different=len({labels[receipt_id].model_dump_json() for receipt_id in auto_approved}),
         auto_approved_fully_correct=len(auto_approved & correct),
         auto_approved_strictly_correct=len(auto_approved & strictly_correct),
