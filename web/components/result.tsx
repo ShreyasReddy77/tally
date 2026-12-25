@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { type ReactNode, useEffect, useRef } from "react";
 import type { Loaded, SavedReport } from "@/lib/api";
-import { outOf, reachesTarget, share } from "@/lib/report";
+import { outOf, share, targetWord } from "@/lib/report";
 import { Curve, DOTS } from "./curve";
 import { ReportNotice } from "./notice";
 import { keepPlace } from "./stage";
@@ -46,7 +46,7 @@ function Report({ report }: { report: SavedReport }) {
             <>
               <Row figure={share(auto_approved_fully_correct, auto_approved)}>
                 {auto_approved_fully_correct} of those {auto_approved} are fully correct. The target is at least{" "}
-                {share(report.target, 1)}: <strong>{reachesTarget(report) ? "reached" : "missed"}</strong>.
+                {share(report.target, 1)}: <strong>{targetWord(report)}</strong>.
               </Row>
               <Row figure={share(auto_approved_strictly_correct, auto_approved)}>
                 By the strict rule: {auto_approved_strictly_correct} of {auto_approved}. The scoring was loosened after

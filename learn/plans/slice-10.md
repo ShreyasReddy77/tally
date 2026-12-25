@@ -54,7 +54,7 @@ Not tried: light mode, Neon, the workflow, the GitHub secret.
 
 | Edge case | Check |
 |---|---|
-| Two real receipts with equal labels | `test_receipts_with_the_same_label_and_other_photos_are_different`; `test_approved_receipts_with_the_same_label_count_once_as_different` gets similar photos |
+| Two real receipts with equal labels | `test_receipts_with_the_same_label_and_other_photos_are_different`; `test_approved_receipts_with_the_same_label_and_photo_count_once_as_different` gets similar photos |
 | Baselines close together | `report.test.ts`: "two baselines close together leave room for both names under the dots" |
 | Nothing frozen moved | `test_setup_is_still_the_frozen_one`, untouched |
 
@@ -99,7 +99,7 @@ The report decides everything, as built in #6 (T14). The home page shows only th
 | `result.tsx`, under the figures | Dev: "...No test result is published yet." Test: "...read once, after the freeze." | Unchanged, both right |
 | `result.tsx`, strict row | "loosened after the dev run, before any test receipt was read" | Unchanged |
 | `result.tsx`, "The curve as a table" | The table | Under it "The command that gives these numbers" and `report.command`. Headline and baselines have theirs on `/method`, the curve is only here |
-| `curve.tsx`, "One reader, no checks" | Beside its dot | If its dot is level with or under accept all's: `top: max(its dot, accept all's dot + 36px)`. Tried in the browser: 3 px clear at both widths. Dev looks the same. In `chartOf`, less than 15 points apart, the axis starts at least 10 points under the lower one, so the name does not reach the ticks |
+| `curve.tsx`, "One reader, no checks" | Beside its dot | If its dot is level with or under accept all's: `top: max(its dot, accept all's dot + 36px)`. Tried in the browser: 3 px clear at both widths. Dev looks the same. In `chartOf`, less than 10 points apart (15 would change dev's chart), the axis starts at least 10 points under the lower one, so the name does not reach the ticks |
 | `numbers.tsx`, "The threshold is 1.00." | The same for both | Test: "The threshold is 1.00, picked on the dev split." |
 | `/method`, Two splits | "No test result is published yet, so every number here is from the dev split and may flatter Tally." | Goes by itself when test is there |
 | `/method`, The threshold | "The lowest score at which the approved dev receipts reach the target." | And: "It is not picked again on the test split." |

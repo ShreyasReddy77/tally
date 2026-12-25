@@ -16,8 +16,8 @@ export const outOf = (count: number, of: number) =>
   of === 0 ? "none approved" : `${count} of ${of} (${share(count, of)})`;
 
 /** Goes by the counts. A run that approved nothing has no share, so it does not reach the target. */
-export const reachesTarget = ({ auto_approved, auto_approved_fully_correct, target }: SavedReport) =>
-  auto_approved > 0 && auto_approved_fully_correct / auto_approved >= target;
+export const targetWord = ({ auto_approved, auto_approved_fully_correct, target }: SavedReport) =>
+  auto_approved > 0 && auto_approved_fully_correct / auto_approved >= target ? "reached" : "missed";
 
 const were = (count: number) => (count === 1 ? "was" : "were");
 

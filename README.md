@@ -11,7 +11,7 @@ A receipt is **fully correct** when every field matches CORD v2's label. Two of 
 - **Amounts** (subtotal, tax, service charge, discount, total) match by value, in whole Rupiah. Cents in a label round to
   the nearest Rupiah, and a discount counts as positive however it is printed.
 - **A field with more than one number in its label** takes the first subtotal, and for every other field the last number
-  that is not 0. An item whose label has no name can't be matched, so its receipt counts as wrong.
+  that is not 0. A rate before the amount ("10% 4,818") is left out. An item without a name in its label has an empty name.
 - **A printed 0 and a blank are the same** on tax, service charge and discount. On subtotal and total they are not.
 - **Line items** match on name, quantity and price together. Their order does not matter, how often each appears does.
 - **Names** match on letters and digits only: "S-Ovaltine 50%" and "s ovaltine 50" are the same.

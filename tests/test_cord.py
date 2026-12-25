@@ -55,7 +55,10 @@ def test_loader_reads_the_label_shapes_that_dev_does_not_have(tmp_path: Path, mo
         tmp_path / "dev.parquet",
         [
             {
-                "menu": [{"cnt": ["TRIPPLE CHEESE", "1"], "price": "39,200.0"}],
+                "menu": [
+                    {"cnt": ["TRIPPLE CHEESE", "1"], "price": "39,200.0"},
+                    {"nm": "Teh", "cnt": "1.00x", "price": "Rp.0"},
+                ],
                 "sub_total": {
                     "subtotal_price": ["73,638", "81,002"],
                     "tax_price": ["9,817.8", "0"],
@@ -77,7 +80,7 @@ def test_loader_reads_the_label_shapes_that_dev_does_not_have(tmp_path: Path, mo
     first, second = (receipt.label for receipt in load_split("dev"))
 
     assert first == ReceiptFields(
-        line_items=[LineItem(name="", quantity=1, price=39_200)],
+        line_items=[LineItem(name="", quantity=1, price=39_200), LineItem(name="Teh", quantity=1, price=0)],
         subtotal=73_638,
         tax=9_818,
         service_charge=7_000,

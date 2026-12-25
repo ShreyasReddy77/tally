@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { DuplicateReport, SavedReport } from "./api.ts";
-import { chartOf, duplicateWords, outOf, reachesTarget, share, tallyGroups } from "./report.ts";
+import { chartOf, duplicateWords, outOf, share, tallyGroups, targetWord } from "./report.ts";
 
 // A made-up run, so no number here can be mistaken for the measured one.
 const madeUp: SavedReport = {
@@ -33,15 +33,15 @@ test("a share prints with one decimal, and none when it is whole", () => {
 test("32 of 33 prints as 97% and still misses a target of 97%", () => {
   const report = { ...madeUp, target: 0.97, auto_approved: 33, auto_approved_fully_correct: 32 };
   assert.equal(share(32, 33), "97%");
-  assert.equal(reachesTarget(report), false);
-  assert.equal(reachesTarget({ ...report, auto_approved: 100, auto_approved_fully_correct: 97 }), true);
+  assert.equal(targetWord(report), "missed");
+  assert.equal(targetWord({ ...report, auto_approved: 100, auto_approved_fully_correct: 97 }), "reached");
 });
 
 test("a run that approves nothing has no share, does not reach the target and draws no dot for it", () => {
   const nothing = { ...madeUp, auto_approved: 0, auto_approved_fully_correct: 0, auto_approved_strictly_correct: 0 };
   assert.equal(share(0, 0), null);
   assert.equal(outOf(0, 0), "none approved");
-  assert.equal(reachesTarget(nothing), false);
+  assert.equal(targetWord(nothing), "missed");
   const chart = chartOf({ ...nothing, curve: [{ threshold: 0.75, auto_approved: 0, fully_correct: 0 }] });
   assert.deepEqual(chart.curve, []);
 });

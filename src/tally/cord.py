@@ -20,7 +20,8 @@ SPLIT_FILES: dict[Split, str] = {
 }
 DOWNLOAD_TIMEOUT_SECONDS = 600
 
-_CENTS = re.compile(r"[.,](\d{1,2})$")  # "8000.00": thousands groups have 3 digits, so 1 or 2 after the mark are cents
+# "8000.00", "1.00x": thousands groups have 3 digits, so 1 or 2 after the last mark are cents. "Rp.0" has none.
+_CENTS = re.compile(r"(?<=\d)[.,](\d{1,2})(?=\D*$)")
 _RATE = re.compile(r".*%(?=.*\d)")  # "Pb1 10% 7,000": the tax's name and rate are printed before the amount
 
 
@@ -66,7 +67,7 @@ def _label(ground_truth: str) -> ReceiptFields:
 
 
 def _line_item(item: dict[str, Any]) -> LineItem:
-    name = item.get("nm", "")  # a few labels leave the name out: no reading can match them
+    name = item.get("nm", "")  # a few labels leave the name out
     return LineItem(
         name=" ".join(name) if isinstance(name, list) else name,  # a few labels split one name into pieces
         quantity=_last(_numbers(item, "cnt")),

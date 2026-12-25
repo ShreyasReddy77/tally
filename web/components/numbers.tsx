@@ -1,6 +1,6 @@
 import type { CSSProperties, ReactNode } from "react";
 import type { SavedReport } from "@/lib/api";
-import { type Mark, outOf, reachesTarget, share, tallyGroups } from "@/lib/report";
+import { type Mark, outOf, share, tallyGroups, targetWord } from "@/lib/report";
 
 /** One saved report, counted out: a mark for every receipt, then the same receipts without Tally's checks. */
 export function Numbers({ report }: { report: SavedReport }) {
@@ -34,8 +34,7 @@ export function Numbers({ report }: { report: SavedReport }) {
             "None is approved, so there is no share to hold against it."
           ) : (
             <>
-              Tally has <strong>{outOf(correct, auto_approved)}</strong>: {reachesTarget(report) ? "reached" : "missed"}
-              .
+              Tally has <strong>{outOf(correct, auto_approved)}</strong>: {targetWord(report)}.
             </>
           )}{" "}
           The threshold is <strong>{report.threshold.toFixed(2)}</strong>

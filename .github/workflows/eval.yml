@@ -60,6 +60,7 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: ${{ inputs.split }}-${{ inputs.limit }}
+          overwrite: true # a second attempt of the same run has the full records
           path: |
             runs/${{ inputs.split }}-${{ inputs.limit }}.jsonl
             data/cache

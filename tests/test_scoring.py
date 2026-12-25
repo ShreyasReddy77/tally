@@ -169,7 +169,7 @@ def test_score_run_gives_rate_curve_and_baselines() -> None:
     ]
 
 
-def test_approved_receipts_with_the_same_label_count_once_as_different() -> None:
+def test_approved_receipts_with_the_same_label_and_photo_count_once_as_different() -> None:
     records = [
         record("dev-000", tally=RIGHT, flash_lite=RIGHT, haiku=RIGHT, score=1.0),
         record("dev-001", tally=WRONG_TOTAL, flash_lite=RIGHT, haiku=RIGHT, score=1.0),  # read differently, same label
