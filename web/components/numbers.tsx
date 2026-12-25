@@ -64,7 +64,7 @@ export function Numbers({ report }: { report: SavedReport }) {
   );
 }
 
-function Count({ mark, count, children }: { mark: Mark; count: number; children: ReactNode }) {
+export function Count({ mark, count, children }: { mark: Mark; count: number; children: ReactNode }) {
   return (
     <li className="flex items-center gap-2.5">
       <svg viewBox="0 0 12 48" className="tally-group h-8" aria-hidden="true">

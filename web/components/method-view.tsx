@@ -1,10 +1,10 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { useDuplicates, useReports } from "@/lib/api";
+import { type DuplicateReport, useDuplicates, useReports } from "@/lib/api";
 import { duplicateWords } from "@/lib/report";
 import { ReportNotice } from "./notice";
-import { Numbers } from "./numbers";
+import { Count, Numbers, TallyMarks } from "./numbers";
 
 /** The method page. The measured numbers stand in its first block and in the near-duplicates chapter, so the other words can be
  * read without the API. */
@@ -104,40 +104,83 @@ export function MethodView() {
 /** How well a photo that is sent again is found. Without the saved counts its words still say what was tested. */
 function NearDuplicates() {
   const answer = useDuplicates();
-  const report = answer.state === "ready" ? answer.data : null;
-  const words = report && duplicateWords(report);
   return (
     <>
       <Lead>
         An upload is flagged when it has the same total, the same items and a very similar photo as one you sent before.
       </Lead>
-      <p>
-        {words?.result ??
-          "The check is measured on altered copies of dev receipts, and on pairs of different receipts with the same total."}
-        {answer.state === "missing" && " No result is saved yet."}
-      </p>
-      {(answer.state === "loading" || answer.state === "error") && (
-        <div className="py-5">
-          <ReportNotice answer={answer} />
-        </div>
-      )}
-      <p>
-        This test is synthetic. Tally made the copies itself: turned, cropped, lighter or darker, smaller and saved
-        again. The pairs are real receipts that Tally put together.
-      </p>
-      <p>
-        {words?.pairs} The same order at the same shop on another day is not among {words ? "them" : "the pairs"}, and
-        neither is a second photo taken anew of the same paper.
-      </p>
-      <p>
-        {words?.repeats} The copies are of one half of the dev receipts, and the limits were picked on the other half.
-      </p>
-      {report && (
+      {answer.state === "ready" ? (
+        <DuplicateCounts report={answer.data} />
+      ) : (
         <>
-          <p className="pt-3 text-label">The command that gives these numbers</p>
-          <code className="wrap-anywhere block font-mono text-mono">{report.command}</code>
+          <p>
+            The check is measured on altered copies of dev receipts, and on pairs of different receipts with the same
+            total.
+            {answer.state === "missing" && " No result is saved yet."}
+          </p>
+          {answer.state !== "missing" && (
+            <div className="py-5">
+              <ReportNotice answer={answer} />
+            </div>
+          )}
+          <p>{SYNTHETIC} The pairs are real receipts that Tally put together.</p>
+          <p>
+            {NOT_TESTED} {TWO_HALVES}
+          </p>
         </>
       )}
+    </>
+  );
+}
+
+const SYNTHETIC =
+  "This test is synthetic. Tally made the copies itself: turned, cropped, lighter or darker, smaller and saved again.";
+const NOT_TESTED =
+  "The same order at the same shop on another day is not among the pairs, and neither is a second photo taken anew of the same paper.";
+const TWO_HALVES = "The copies are of one half of the dev receipts, and the limits were picked on the other half.";
+
+/** A lit mark is a flag that is right, a broken one a mistake, a thin one a receipt left alone as it should be. */
+function DuplicateCounts({ report }: { report: DuplicateReport }) {
+  const { copies, same_total: pairs, command } = report;
+  const words = duplicateWords(report);
+  const missed = copies.pairs - copies.flagged;
+  const leftAlone = pairs.pairs - pairs.flagged;
+  return (
+    <>
+      <div className="pt-7">
+        <h3 className="font-medium text-ink">{copies.pairs} altered copies of dev receipts</h3>
+        <TallyMarks right={copies.flagged} wrong={missed} person={0} className="tally-large tally-seen my-6" />
+        <ul className="mb-4 flex flex-wrap gap-x-10 gap-y-3">
+          <Count mark="right" count={copies.flagged}>
+            flagged, {words.recall}
+          </Count>
+          <Count mark="wrong" count={missed}>
+            missed
+          </Count>
+        </ul>
+        <p>{SYNTHETIC}</p>
+      </div>
+      <div className="pt-9">
+        <h3 className="font-medium text-ink">{pairs.pairs} pairs of different receipts with the same total</h3>
+        <TallyMarks right={0} wrong={pairs.flagged} person={leftAlone} className="tally-large tally-seen my-6" />
+        <ul className="mb-4 flex flex-wrap gap-x-10 gap-y-3">
+          <Count mark="person" count={leftAlone}>
+            not flagged
+          </Count>
+          <Count mark="wrong" count={pairs.flagged}>
+            flagged
+          </Count>
+        </ul>
+        <p>
+          Real receipts that Tally put together. {words.pairs} {NOT_TESTED}
+        </p>
+      </div>
+      {words.precision && <p className="pt-9 font-lead text-ink text-lead">{words.precision}</p>}
+      <p>
+        {words.repeats} {TWO_HALVES}
+      </p>
+      <p className="pt-3 text-label">The command that gives these numbers</p>
+      <code className="wrap-anywhere block font-mono text-mono">{command}</code>
     </>
   );
 }

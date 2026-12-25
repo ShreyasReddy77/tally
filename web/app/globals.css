@@ -616,6 +616,15 @@
     animation-timeline: view(78% 22%);
     animation-range: cover 0px cover 40px;
   }
+  /* Further down the page the marks are struck as they come up. */
+  .tally-seen {
+    view-timeline: --seen;
+  }
+  .tally-seen > .tally-group > path {
+    animation: strike linear both;
+    animation-timeline: --seen;
+    animation-range: entry calc(30px + var(--nth) * 4px) entry calc(80px + var(--nth) * 4px);
+  }
   .chapter > :is(h2, p),
   .chapter > div > p,
   .chapter li {

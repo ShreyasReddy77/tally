@@ -20,19 +20,15 @@ export const reachesTarget = ({ auto_approved, auto_approved_fully_correct, targ
 
 const were = (count: number) => (count === 1 ? "was" : "were");
 
-/** The measured near-duplicate check in sentences. Precision: the flags on altered copies, out of all flags. */
+/** What the drawn near-duplicate counts do not say by themselves. Precision: the flags on altered copies, out of all flags. */
 export function duplicateWords({ copies, same_total: pairs, repeats }: DuplicateReport) {
   const flags = copies.flagged + pairs.flagged;
   const precision = share(copies.flagged, flags);
   const areEasy = Math.min(pairs.by_items, pairs.by_photo) < pairs.pairs / 2;
   return {
-    result:
-      `Of ${copies.pairs} altered copies of dev receipts, ${copies.flagged} ${were(copies.flagged)} flagged ` +
-      `(recall ${share(copies.flagged, copies.pairs)}). Of ${pairs.pairs} pairs of different receipts with the same ` +
-      `total, ${pairs.flagged} ${were(pairs.flagged)} flagged.` +
-      (precision
-        ? ` So ${copies.flagged} of ${flags} flags ${were(copies.flagged)} right (precision ${precision}).`
-        : ""),
+    recall: `recall ${share(copies.flagged, copies.pairs)}`,
+    precision:
+      precision && `So ${copies.flagged} of ${flags} flags ${were(copies.flagged)} right (precision ${precision}).`,
     pairs:
       `${areEasy ? "The pairs are easy: their items" : "The items of the pairs"} alone would have flagged ` +
       `${pairs.by_items}, their photos alone ${pairs.by_photo}.`,

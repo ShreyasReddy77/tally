@@ -95,24 +95,19 @@ const duplicates = (copies: number[], sameTotal: number[], repeats: number[]): D
   return { command: "made up", copies: counts(copies), same_total: counts(sameTotal), repeats: counts(repeats) };
 };
 
-test("the near-duplicate counts become sentences, with recall and precision", () => {
+test("the near-duplicate counts get their recall, their precision and a sentence on what they show", () => {
   assert.deepEqual(duplicateWords(duplicates([40, 37, 38, 36], [30, 2, 5, 1], [2, 1, 2, 1])), {
-    result:
-      "Of 40 altered copies of dev receipts, 36 were flagged (recall 90%). " +
-      "Of 30 pairs of different receipts with the same total, 1 was flagged. " +
-      "So 36 of 37 flags were right (precision 97.3%).",
+    recall: "recall 90%",
+    precision: "So 36 of 37 flags were right (precision 97.3%).",
     pairs: "The pairs are easy: their items alone would have flagged 2, their photos alone 5.",
     repeats: "Some receipts really are in the dev split twice: 1 of the 2 was flagged.",
   });
 });
 
 test("a check that flags nothing has no precision, and none is claimed", () => {
-  const { result, repeats } = duplicateWords(duplicates([40, 0, 0, 0], [30, 0, 0, 0], [2, 0, 0, 0]));
-  assert.equal(
-    result,
-    "Of 40 altered copies of dev receipts, 0 were flagged (recall 0%). " +
-      "Of 30 pairs of different receipts with the same total, 0 were flagged.",
-  );
+  const { recall, precision, repeats } = duplicateWords(duplicates([40, 0, 0, 0], [30, 0, 0, 0], [2, 0, 0, 0]));
+  assert.equal(recall, "recall 0%");
+  assert.equal(precision, null);
   assert.equal(repeats, "Some receipts really are in the dev split twice: 0 of the 2 were flagged.");
 });
 
