@@ -98,6 +98,7 @@ The report decides everything, as built in #6 (T14). The home page shows only th
 | `hero.tsx`, line under the figures | "Dev split: receipts used for tuning", nothing for test | Test: "Test split, read once. Target {97%}: {reached or missed}", by `targetWord`. The first screen is at least 640 px high, so the line keeps clear of the horizon in a short window. One line of 268 px at 360, in the place that is kept for it |
 | `result.tsx`, under the figures | Dev: "...No test result is published yet." Test: "...read once, after the freeze." | Unchanged, both right |
 | `result.tsx`, strict row | "loosened after the dev run, before any test receipt was read" | Unchanged |
+| `result.tsx`, under the two shares | Nothing | "Wrong approvals: {n} with Tally, {m} if everything is approved." His wish, 25 Dec, after the result |
 | `result.tsx`, "The curve as a table" | The table | Under it "The command that gives these numbers" and `report.command`. Headline and baselines have theirs on `/method`, the curve is only here |
 | `curve.tsx`, "One reader, no checks" | Beside its dot | If its dot is level with or under accept all's: `top: max(its dot, accept all's dot + 36px)`. Tried in the browser: 3 px clear at both widths. Dev looks the same. In `chartOf`, less than 10 points apart (15 would change dev's chart), the axis starts at least 10 points under the lower one, so the name does not reach the ticks, and each name shows its own dot |
 | `numbers.tsx`, "The threshold is 1.00." | The same for both | Test: "The threshold is 1.00, picked on the dev split." |

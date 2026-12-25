@@ -307,22 +307,22 @@
 
 /* The result is as high in every state: a line or more higher than its words and chart are at any width of each range. */
 @utility result-box {
-  min-height: 121rem;
+  min-height: 125rem;
 
-  @media (width >= 17rem) {
-    min-height: 110rem;
+  @media (width >= 20rem) {
+    min-height: 112rem;
   }
   @media (width >= 22.5rem) {
-    min-height: 101rem;
+    min-height: 103rem;
   }
   @media (width >= 30rem) {
-    min-height: 93rem;
+    min-height: 94rem;
   }
   @media (width >= 40rem) {
-    min-height: 84rem;
+    min-height: 86rem;
   }
   @media (width >= 64rem) {
-    min-height: max(100svh, 58rem);
+    min-height: max(100svh, 62rem);
   }
 }
 

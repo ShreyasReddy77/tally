@@ -29,7 +29,7 @@ export function Result({ answer }: { answer: Loaded<SavedReport[]> }) {
 }
 
 function Report({ report }: { report: SavedReport }) {
-  const { receipts, auto_approved, auto_approved_fully_correct, auto_approved_strictly_correct } = report;
+  const { receipts, auto_approved, auto_approved_fully_correct, auto_approved_strictly_correct, accept_all } = report;
   return (
     <div className="appear grid items-center gap-x-14 gap-y-9 lg:grid-cols-12">
       <div className="lg:col-span-5">
@@ -55,7 +55,11 @@ function Report({ report }: { report: SavedReport }) {
             </>
           )}
         </dl>
-        <p className="mt-5 text-pretty text-ink-soft text-label">
+        <p className="mt-5 text-pretty">
+          Wrong approvals: {auto_approved - auto_approved_fully_correct} with Tally, {receipts - accept_all} if
+          everything is approved.
+        </p>
+        <p className="mt-3 text-pretty text-ink-soft text-label">
           {report.split === "dev"
             ? "These numbers are from the dev split, the receipts used for tuning. No test result is published yet."
             : "These numbers are from the test split, read once, after the freeze."}
