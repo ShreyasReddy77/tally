@@ -34,7 +34,12 @@ def test_saving_the_report_puts_its_numbers_in_the_database(
             ],
         )
     ]
-    assert "  different receipts among them: 1" in capsys.readouterr().out.splitlines()
+    printed = capsys.readouterr().out
+    assert "  different receipts among them: 1\n" in printed
+    # Those in the split more than once, approved or not.
+    assert (
+        "\nrepeats (equal label, similar photo): 2\n  dev-001 repeats dev-000\n  dev-002 repeats dev-000\n" in printed
+    )
 
 
 @pytest.mark.parametrize(

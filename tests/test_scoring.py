@@ -1,14 +1,15 @@
 import sys
+from io import BytesIO
 from pathlib import Path
 
 import pytest
-from conftest import write_cord_parquet
+from conftest import drawn, png, write_cord_parquet
 
 from tally import cord, freeze, score
 from tally.matching import mismatches
 from tally.reader import FLASH_LITE_READER, GEMINI_VOTER, HAIKU_READER
-from tally.receipt import FIELD_NAMES, CurvePoint, EvalRecord, LineItem, ReceiptFields, Verdict
-from tally.scoring import Report, pick_threshold, score_run
+from tally.receipt import FIELD_NAMES, CurvePoint, EvalRecord, LineItem, Receipt, ReceiptFields, Verdict
+from tally.scoring import Report, pick_threshold, repeats, score_run
 
 
 def fields(line_items: list[LineItem], total: int | None = 45_500, tax: int | None = None) -> ReceiptFields:
@@ -85,7 +86,7 @@ def one_item_receipt(name: str, quantity: int | None = 1, price: int = 9_000) ->
 
 def scored(read: ReceiptFields, label: ReceiptFields) -> Report:
     """The report on one auto-approved receipt that both readers and Tally read the same way."""
-    return score_run([record("dev-000", tally=read, flash_lite=read, haiku=read, score=1.0)], {"dev-000": label})
+    return score_run([record("dev-000", tally=read, flash_lite=read, haiku=read, score=1.0)], {"dev-000": label}, {})
 
 
 @pytest.mark.parametrize(
@@ -154,7 +155,7 @@ def test_score_run_gives_rate_curve_and_baselines() -> None:
         record("dev-002", tally=WRONG_TOTAL, flash_lite=WRONG_TOTAL, haiku=None, score=0.5),
     ]
 
-    report = score_run(records, LABELS)
+    report = score_run(records, LABELS, {})
 
     assert report.receipts == 3
     assert report.fully_correct_by_reader == {FLASH_LITE_READER: 1, HAIKU_READER: 2}
@@ -177,9 +178,33 @@ def test_approved_receipts_with_the_same_label_count_once_as_different() -> None
     ]
     labels = {"dev-000": RIGHT, "dev-001": RIGHT, "dev-002": fields([TOAST]), "dev-003": fields([TART, TOAST])}
 
-    report = score_run(records, labels)
+    receipts = [
+        Receipt(id=receipt_id, image=png(width, 8), label=label)
+        for width, (receipt_id, label) in enumerate(labels.items(), start=8)
+    ]
 
+    report = score_run(records, labels, repeats(receipts))
+
+    assert repeats(receipts) == {"dev-001": "dev-000"}
     assert (report.auto_approved, report.auto_approved_different) == (3, 2)
+
+
+def test_receipts_with_the_same_label_and_other_photos_are_different() -> None:
+    records = [
+        record("test-000", tally=RIGHT, flash_lite=RIGHT, haiku=RIGHT, score=1.0),
+        record("test-001", tally=RIGHT, flash_lite=RIGHT, haiku=RIGHT, score=1.0),
+    ]
+    other_photo = BytesIO()
+    drawn(1).save(other_photo, "PNG")
+    receipts = [
+        Receipt(id="test-000", image=png(8, 8), label=RIGHT),
+        Receipt(id="test-001", image=other_photo.getvalue(), label=RIGHT),
+    ]
+
+    report = score_run(records, {"test-000": RIGHT, "test-001": RIGHT}, repeats(receipts))
+
+    assert repeats(receipts) == {}
+    assert (report.auto_approved, report.auto_approved_different) == (2, 2)
 
 
 def test_failures_counted_by_type() -> None:
@@ -189,7 +214,7 @@ def test_failures_counted_by_type() -> None:
         record("dev-002", tally=MISSED_ITEM, flash_lite=None, haiku=None, score=0.0),
     ]
 
-    report = score_run(records, LABELS)
+    report = score_run(records, LABELS, {})
 
     assert report.failures == {"total wrong": 2, "line_items missed": 1}
     assert [str(mismatch) for mismatch in report.mismatches["dev-002"]] == ["line_items missed: EGG TART x1 = 13000"]
@@ -222,7 +247,7 @@ def printed_report(
         "menu": {"nm": "EGG TART", "cnt": "1", "price": "13.000"},
         "total": {"total_price": "13.000"},
     }
-    write_cord_parquet(folder / f"{split}.parquet", [label] * len(tally))
+    write_cord_parquet(folder / f"{split}.parquet", [label] * len(tally), [png(8, 8)] * len(tally))
     (folder / "freeze.txt").write_text(freeze.setup_hash(), encoding="utf-8")
     monkeypatch.setattr(cord, "CORD_DIR", folder)
     monkeypatch.setattr(freeze, "FREEZE_MARKER", folder / "freeze.txt")

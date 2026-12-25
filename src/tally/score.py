@@ -1,7 +1,8 @@
 """Score a saved run against the labels and print the report.
 
 The report: its own command, the threshold (on dev the one the written rule picks, on test dev's own), reader rates, the
-curve, both baselines, every failure with its Langfuse trace id (a receipt answered from the cache has no trace).
+curve, both baselines, the receipts that are in the split more than once, every failure with its Langfuse trace id (a
+receipt answered from the cache has no trace).
 
 Usage: uv run python -m tally.score dev runs/dev-30.jsonl
 With --save it also puts the report in the database for the site (DATABASE_URL set, a run of the whole split with
@@ -17,7 +18,7 @@ from tally import PROJECT_DIR
 from tally.cord import load_split
 from tally.freeze import setup_hash
 from tally.receipt import EvalRecord, RunCounts
-from tally.scoring import TARGET_FULLY_CORRECT, pick_threshold, score_run
+from tally.scoring import TARGET_FULLY_CORRECT, pick_threshold, repeats, score_run
 from tally.storage import SavedReport, save_report
 from tally.threshold import THRESHOLD
 from tally.tracing import trace_id
@@ -38,7 +39,8 @@ def main() -> None:
     records = [EvalRecord.model_validate_json(line) for line in lines]
     receipts = {receipt.id: receipt for receipt in load_split(args.split)}
     labels = {receipt.id: receipt.label for receipt in receipts.values()}
-    report = score_run(records, labels)
+    repeated = repeats(list(receipts.values()))
+    report = score_run(records, labels, repeated)
 
     total = report.receipts
     setups = {record.setup_hash or "none (saved before the freeze)" for record in records}
@@ -82,6 +84,10 @@ def main() -> None:
     out += [
         f"  {point.threshold:.2f}: {share(point.auto_approved, total)}, {share(point.fully_correct, point.auto_approved)}"
         for point in report.curve
+    ]
+    out += [
+        f"repeats (equal label, similar photo): {len(repeated)}",
+        *(f"  {later} repeats {first}" for later, first in repeated.items()),
     ]
     out += ["failures by type (Tally's fields):", *(f"  {kind}: {count}" for kind, count in report.failures.items())]
     for record in records:

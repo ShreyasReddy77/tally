@@ -6,12 +6,14 @@ one letter off counts as the same, and a blank quantity as 1.
 
 from collections import Counter
 from collections.abc import Callable
+from itertools import combinations
 from operator import eq
 from os.path import commonprefix
 
+from tally.duplicates import points_apart, similar_photos
 from tally.matching import Mismatch, mismatches, normalise_text
 from tally.reader import FLASH_LITE_READER, HAIKU_READER, READERS
-from tally.receipt import CurvePoint, EvalRecord, LineItem, ReceiptFields, RunCounts
+from tally.receipt import CurvePoint, EvalRecord, LineItem, Receipt, ReceiptFields, RunCounts
 
 TARGET_FULLY_CORRECT = 0.97  # of the auto-approved receipts, the written rule's target (T1)
 
@@ -61,8 +63,23 @@ def _digits(name: str) -> list[str]:
     return [character for character in name if character.isdigit()]
 
 
-def score_run(records: list[EvalRecord], labels: dict[str, ReceiptFields]) -> Report:
-    """Score saved records against the labels: reader rates, the auto-approved set, the curve and both baselines."""
+def repeats(receipts: list[Receipt]) -> dict[str, str]:
+    """The receipts that are in the split again: each later id to the first one with an equal label and a similar photo.
+
+    Two real receipts can have equal items and amounts, so the label alone does not tell.
+    """
+    first_ids: dict[str, str] = {}
+    for first, later in combinations(receipts, 2):
+        if first.label == later.label and similar_photos(points_apart(first.image, later.image)):
+            first_ids.setdefault(later.id, first.id)
+    return first_ids
+
+
+def score_run(records: list[EvalRecord], labels: dict[str, ReceiptFields], repeated: dict[str, str]) -> Report:
+    """Score saved records against the labels: reader rates, the auto-approved set, the curve and both baselines.
+
+    `repeated` is what `repeats` found in the split: a receipt and its repeat count once as different.
+    """
     found = {
         record.receipt_id: label_mismatches(record.verdict.fields, labels[record.receipt_id]) for record in records
     }
@@ -84,9 +101,7 @@ def score_run(records: list[EvalRecord], labels: dict[str, ReceiptFields]) -> Re
         receipts=len(records),
         fully_correct_by_reader={model: reader_correct(model) for model in READERS},
         auto_approved=len(auto_approved),
-        # shortcut: two real receipts with equal items and amounts count as one, compare the photos (`duplicates.py`)
-        # when #11's test run has equal labels.
-        auto_approved_different=len({labels[receipt_id].model_dump_json() for receipt_id in auto_approved}),
+        auto_approved_different=len({repeated.get(receipt_id, receipt_id) for receipt_id in auto_approved}),
         auto_approved_fully_correct=len(auto_approved & correct),
         auto_approved_strictly_correct=len(auto_approved & strictly_correct),
         accept_all=len(correct),
