@@ -542,3 +542,8 @@ Remove-Item Env:DATABASE_URL
 - The rules, fixed before any test label was read: the first subtotal (a later one has the tax or the discount in it), else the last number that is not 0; a missing name is an empty name, which no reading matches, so it counts against Tally.
 - Dev's 100 labels come out the same as before, and so does its score: 62/63.
 - Left: a label with a typing error ("57,0000") stays as it is written.
+
+## 25 Dec 2026 - Slice 10 (#11): the GitHub secret works, on 5 dev receipts
+
+- `gh workflow run eval.yml --ref ticket-11-test-run-headline -f split=dev -f limit=4` (run 51777882033, 31 s): 8 calls, Rs 0.50. No receipt needed a vote this time, so the third model was not proven yet.
+- The same with `limit=5` (run 51778435365) took the first four from the saved answers and asked 3 new questions, one of them a Gemini 3.8 Flash vote. 11 calls and Rs 1.04 in all, none twice, by the `calls.jsonl` in its artifact.
