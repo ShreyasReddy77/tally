@@ -514,3 +514,13 @@ Remove-Item Env:DATABASE_URL
 - The same photo again: the same receipt after 0.8 s, still 19 of 20 left. Another visitor: 404 for the reading and the photo, and an empty list. `X-Vercel-Cache` was MISS each time.
 - Approve and undo worked, both are in the audit log, and the receipt was back in the queue.
 - Not checked: the cost of these three in Rs (Vercel's log was not read), the first nightly clean-up, a real phone, Safari, Firefox, a screen reader.
+
+## 25 Dec 2026 - Slice 09 (#10): the near-duplicate check measured
+
+- `uv run python -m tally.measure_duplicates` (records in `runs/duplicates-48.jsonl`, 163 s, Rs 17.60 by `data/cache/calls.jsonl`; the trial before it Rs 4.61). The rule was fixed before the run.
+- 48 altered copies of dev receipts (synthetic, made by the command): 44 flagged, recall 91.7%. 51 pairs of different receipts with the same label total: 0 flagged, so 44 of 44 flags are right.
+- Alone, on the copies: total 48, items 45, photo 47. On the 51 pairs: total 51, items 1, photo 0. The pairs are easy: the items alone get 50 of 51 right.
+- The 4 misses. dev-022 and dev-036: one reading has extra items at Rp 0, and their names pull the names below 60% alike (the prices leave zeros out, the names do not).
+  dev-016: the item name read as nothing and as "3". dev-056: photos 78 points apart, the limit is 76.
+- Of the two receipts that are in dev twice, dev-027/044 is flagged and dev-016/038 is not, for the same item name.
+- Not changed after seeing this: the rule was fixed first, and these 48 are the measurement.
