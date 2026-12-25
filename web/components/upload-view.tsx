@@ -25,6 +25,7 @@ import {
 import { Icon } from "./icon";
 import { NoticeCard, TryAgain } from "./notice";
 import { ReviewPage, RowsTitle } from "./review-list";
+import { Slip } from "./slip";
 import { Waves } from "./waves";
 
 type Chosen = { file: File; url: string };
@@ -73,13 +74,11 @@ export function UploadView() {
         </div>
       )}
       {uploads && uploads.uploads.length > 0 && (
-        <div id="your-uploads" className="mt-12 scroll-mt-6 long-ids">
+        <div id="your-uploads" className="mt-12 scroll-mt-6">
           <RowsTitle count={uploads.uploads.length}>Your uploads</RowsTitle>
-          <ul className="border-[var(--hairline)] border-b">
+          <ul className="slips">
             {uploads.uploads.map((upload) => (
-              <li key={upload.receipt_id}>
-                <UploadRow upload={upload} />
-              </li>
+              <UploadSlip key={upload.receipt_id} upload={upload} />
             ))}
           </ul>
         </div>
@@ -366,27 +365,25 @@ function useDrop(box: RefObject<HTMLElement | null>, onDrop: (file: File | undef
   return isOver;
 }
 
-function UploadRow({ upload: { receipt_id, outcome, total, at, near_duplicate_of } }: { upload: Upload }) {
-  const cells = (
-    <>
-      <span className="row-id">{receipt_id}</span>
-      <span className="grid text-ink-soft max-sm:order-last max-sm:col-span-3">
-        <span className={outcome ? "text-ink" : ""}>
-          {outcome ? OUTCOME_LABELS[outcome] : "Being read"}
-          {near_duplicate_of && ", near-duplicate"}
-        </span>
-        <time dateTime={at} className="text-label">
-          {showTime(at)}
-        </time>
-      </span>
-      <span className="row-total text-right font-display text-title">{outcome && breakableMoney(total)}</span>
-    </>
-  );
-  if (!outcome) return <div className="queue-row">{cells}</div>;
+function UploadSlip({ upload: { receipt_id, outcome, total, at, near_duplicate_of } }: { upload: Upload }) {
   return (
-    <Link href={`/receipt/${receipt_id}`} className="queue-row queue-link">
-      {cells}
-      <Icon name="forward" />
-    </Link>
+    <Slip
+      receiptId={receipt_id}
+      href={outcome && `/receipt/${receipt_id}`}
+      earlier={near_duplicate_of}
+      total={outcome && breakableMoney(total)}
+    >
+      <span>
+        {outcome ? OUTCOME_LABELS[outcome] : "Being read"}
+        {near_duplicate_of && (
+          <>
+            , <span className="whitespace-nowrap">near-duplicate</span>
+          </>
+        )}
+      </span>
+      <time dateTime={at} className="text-label text-paper-soft">
+        {showTime(at)}
+      </time>
+    </Slip>
   );
 }

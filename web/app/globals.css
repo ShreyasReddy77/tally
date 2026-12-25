@@ -884,7 +884,7 @@
   }
 }
 
-/* The review queue: receipts in rows, each in the light of the horizon while it is pointed at. */
+/* The audit log: its events in rows. */
 @utility queue-row {
   position: relative;
   display: grid;
@@ -900,57 +900,9 @@
     column-gap: 12px;
   }
 }
-/* An upload's id is twice as long as a sample's. On a phone both are set smaller, so that the total still stands beside it. */
+/* An upload's id is twice as long as a sample's. */
 @utility long-ids {
   --id-width: 9.25rem;
-  --id-size: var(--text-mono);
-  --total-size: 1.25rem;
-}
-@utility row-id {
-  font-family: var(--font-mono);
-  white-space: nowrap;
-
-  @media (width < 40rem) {
-    font-size: var(--id-size, var(--text-body));
-  }
-}
-@utility row-total {
-  @media (width < 40rem) {
-    font-size: var(--total-size, var(--text-title));
-  }
-}
-@utility queue-link {
-  isolation: isolate;
-  border-radius: 2px;
-
-  &::before {
-    content: "";
-    position: absolute;
-    inset: 0 -20px;
-    z-index: -1;
-    background: radial-gradient(60% 130% at 50% 100%, var(--halo-3), var(--halo-4) 55%, transparent);
-    opacity: 0;
-    transition: opacity 300ms;
-  }
-  &::after {
-    content: "";
-    position: absolute;
-    inset: auto 0 -1px;
-    height: 1px;
-    background: linear-gradient(90deg, transparent, var(--periwinkle), var(--lilac), var(--periwinkle), transparent);
-    opacity: 0;
-    transition: opacity 300ms;
-  }
-  &:where(:hover, :focus-visible)::before,
-  &:where(:hover, :focus-visible)::after {
-    opacity: 1;
-  }
-  & > svg {
-    transition: transform 300ms var(--ease-out);
-  }
-  &:where(:hover, :focus-visible) > svg {
-    transform: translateX(4px);
-  }
 }
 @utility queue-blank {
   height: 14px;
@@ -958,21 +910,162 @@
   background: var(--color-chip);
   animation: glow 1.8s ease-in-out infinite;
 }
+/*
+ * Receipts in a list: slips of paper, two on a phone's line and three on a laptop's. Each has its photo behind it, in the light
+ * of the samples' orbs. The photo comes up when the slip is pointed at. Only transforms and opacities move: a list can be long.
+ */
+@utility slips {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 9.25rem), 1fr));
+  gap: 36px 16px;
+  padding-top: 20px; /* the photos lean and rise over it */
+
+  @media (width >= 40rem) {
+    grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+    gap: 52px 32px;
+  }
+}
+@utility slip {
+  --tilt: -3deg;
+  --photo-width: 6.75rem;
+  display: flex;
+  flex-direction: column;
+
+  @media (width >= 40rem) {
+    --photo-width: 9.5rem;
+  }
+  &:nth-child(3n + 2) {
+    --tilt: 2.5deg;
+    --late: 90ms;
+  }
+  &:nth-child(3n) {
+    --tilt: -1.25deg;
+    --late: 180ms;
+  }
+}
+@utility slip-body {
+  isolation: isolate;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+
+  &:focus-visible {
+    outline: none;
+
+    & > .slip-paper {
+      outline: 2px solid var(--color-accent);
+      outline-offset: 4px;
+    }
+  }
+}
+@utility slip-photos {
+  position: relative;
+  height: calc(var(--photo-width) * 1.14);
+
+  &::before {
+    content: "";
+    position: absolute;
+    inset: -22% -8% -38%;
+    background: radial-gradient(
+      closest-side,
+      var(--orb-violet) 30%,
+      var(--orb-orchid) 52%,
+      color-mix(in srgb, var(--orb-orchid) 28%, transparent) 74%,
+      transparent
+    );
+    opacity: 0.6;
+    transition: opacity 500ms;
+  }
+  & > img {
+    position: absolute;
+    left: calc(50% - var(--photo-width) / 2);
+    width: var(--photo-width);
+    height: calc(var(--photo-width) * 1.36); /* its foot stays behind the paper */
+    border-radius: 3px;
+    object-fit: cover;
+    box-shadow: 0 10px 24px -6px var(--photo-shadow);
+    transform: rotate(var(--tilt));
+    transition: transform 620ms var(--ease-out);
+    animation: slip-out 900ms var(--late, 0ms) var(--ease-out) backwards;
+  }
+  /* A near-duplicate: the earlier photo looks out behind its copy. */
+  & > img:where(:not(:last-child)) {
+    transform: translate(-24%, 5%) rotate(-9deg);
+  }
+  :where(.slip[data-decided="true"]) &::before {
+    opacity: 0;
+  }
+  :where(a:is(:hover, :focus-visible)) > &::before {
+    opacity: 1;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    :where(a:is(:hover, :focus-visible)) > & > img {
+      transform: translateY(-14px);
+    }
+    :where(a:is(:hover, :focus-visible)) > & > img:where(:not(:last-child)) {
+      transform: translate(-40%, -2%) rotate(-13deg);
+    }
+  }
+}
+@keyframes slip-out {
+  from {
+    opacity: 0;
+    transform: translateY(34%);
+  }
+}
+@utility slip-paper {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 11px 12px 9px;
+  font-size: var(--text-label);
+  filter: drop-shadow(0 8px 12px light-dark(#0f11171f, #00000080));
+
+  @media (width >= 40rem) {
+    padding: 14px 18px 11px;
+    font-size: var(--text-body);
+  }
+}
+@utility slip-total {
+  margin-top: auto;
+  font-size: 1.0625rem; /* a total of six digits fits a slip on a phone of 360 px */
+  line-height: 1.3;
+  text-align: right;
+
+  &::before {
+    content: "";
+    display: block;
+    margin-block: 9px 7px;
+    border-top: 1px dashed var(--color-paper-rule);
+  }
+  @media (width >= 40rem) {
+    font-size: var(--text-title);
+  }
+}
+@utility slip-blank {
+  height: 14px;
+  margin-block: 5px;
+  border-radius: 99px;
+  background: var(--color-paper-rule);
+  animation: glow 1.8s ease-in-out infinite;
+}
 /* One stroke for each doubtful field, lit like the field itself. */
 @utility tally-lit {
   &.tally-marks {
-    display: flex;
+    display: inline-flex;
     gap: 4px;
-    min-width: 34px; /* one group, so that a near-duplicate without a stroke lines up too */
+    margin-block: -4px;
+    vertical-align: middle;
   }
   & > .tally-group > path {
-    stroke: var(--color-accent);
+    stroke: var(--orb-blue);
     stroke-width: 3.4;
   }
   & > .tally-group {
-    width: 40px;
-    margin-right: -6px;
-    filter: drop-shadow(0 0 7px var(--periwinkle));
+    width: 34px;
+    margin-inline: -1px -6px;
+    filter: drop-shadow(0 0 5px var(--orb-mist));
   }
 }
 
