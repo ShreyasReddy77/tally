@@ -173,14 +173,16 @@ everything else is on free tiers.
 - **API (FastAPI, a Python function on Vercel).** Endpoints for sample receipts (from saved results), upload,
   receipt detail, review queue, review edit and approve/reject, the audit log and the report. Uploads are checked
   at the edge (<= 2 MB, images only; the page makes a larger photo smaller first), deduplicated by content hash (idempotent), checked for near-duplicates
-  (same total + same items + a close image hash), kept in a per-visitor cookie sandbox, deleted after 7 days, and
+  (same total + same items + a close image hash, against the visitor's own uploads of the last 7 days; same items means the same prices, and names at least 60% alike;
+  one that is flagged goes to the review queue), kept in a per-visitor cookie sandbox, deleted after 7 days, and
   limited by a daily upload cap. The sandbox also holds the visitor's own copy of the sample review queue and the
   audit log, so one visitor's edits never show for another.
 - **Storage.** Neon Postgres in production, through one storage module; tests use SQLite in a temp folder
   (`shortcut:` a Postgres-only bug can slip past tests, except the two races that `tests/test_postgres.py` runs on a real
   Postgres in CI; add the next one there if it appears). Tables: receipts,
   verdicts, reports (one per split, what `/api/reports` serves), boxes (where a doubtful field is printed), review edits, audit events,
-  uploads (a visitor's own photo and verdict, apart from the public samples), upload days (how many of the day's cap are used).
+  uploads (a visitor's own photo and verdict, apart from the public samples), upload days (how many of the day's cap are used), near-duplicates (an upload and the earlier one it
+  repeats), duplicate reports (the measured near-duplicate check, what `/api/duplicates` serves).
 - **Clean-up.** Once a night Vercel's cron job calls `/api/cleanup`: uploads older than 7 days go with their audit events and reviews, and so do
   audit events older than 7 days and reviews with none left. It never touches samples, their boxes or reports. An upload past its
   7 days is not shown, also before the clean-up has run. A reading that died half way goes the same night.

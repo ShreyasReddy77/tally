@@ -8,6 +8,7 @@ and shown by a Next.js site. Slice 05 (#6) adds the saved report: the command th
 Slice 06 (#7) adds the review: each visitor's own copy of the queue, its audit events, and the image boxes, found by hand once.
 Slice 07 (#8) adds the audit log: one more route, which reads those events, and its page.
 Slice 08 (#9) adds uploads: the one route that calls a model, two tables of its own, and a clean-up every night.
+Slice 09 (#10) adds near-duplicates: an upload is compared with the visitor's earlier ones, and one command measures how well that works.
 
 ```mermaid
 flowchart LR
@@ -30,7 +31,7 @@ flowchart LR
     REC --> SEED["uv run python -m tally.seed<br/>8 sample receipts, on the laptop"]
     L -->|"photo as JPEG, label"| SEED
     SEED --> DB[("storage.py<br/>Neon, or a SQLite file")]
-    DB --> API["api.py<br/>GET /api/samples, /{id}, /{id}/image<br/>GET /api/reports, test first"]
+    DB --> API["api.py<br/>GET /api/samples, /{id}, /{id}/image<br/>GET /api/reports, test first<br/>GET /api/duplicates"]
     DB -->|"photo, verdict"| BOX["uv run --env-file .env python -m tally.boxes<br/>doubtful fields of the review queue"]
     BOX -->|"photo on a square canvas"| G
     BOX -->|"boxes, one row per receipt"| DB
@@ -43,6 +44,11 @@ flowchart LR
     UP -->|"llm.for_a_visitor:<br/>no cache file, no trace, 100 s"| C
     DB -->|"GET /api/uploads, /{id}, /{id}/image<br/>only their own"| VISITOR
     DB -->|"their uploads"| REV
+    DUP["duplicates.py<br/>same total, same items, similar photo"] -->|"near-duplicate: to a person"| UP
+    DB -->|"their earlier uploads"| DUP
+    DUP --> MD["uv run --env-file .env python -m tally.measure_duplicates<br/>48 altered copies, 51 same-total pairs<br/>runs/duplicates-48.jsonl"]
+    MD -->|"the copies"| C
+    MD -->|"--save: the counts"| DB
     CRON["Vercel cron, every night<br/>GET /api/cleanup"] -->|"deletes what is older than 7 days"| DB
     API --> WEB["web/ (Next.js)<br/>/ the result and the samples, /method how it was measured,<br/>/receipt/{id} the saved reading, played back"]
 ```

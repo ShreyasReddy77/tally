@@ -25,6 +25,8 @@ paces calls, logs tokens, cost and latency, and refuses any model not in this ta
   a call, 1.6 to 2.6 s (the last 4 lines of `calls.jsonl` after `uv run --env-file .env python -m tally.boxes`, 23 Dec 2026).
 - Upload (#9), one real check with the live key, 24 Dec 2026, measured once by a script that is not in the repo: Rs 0.683 and 12.5 s in all. Flash-Lite Rs 0.097, 1.6 s; Haiku Rs 0.025, 1.7 s; the vote
   Rs 0.560, 9.1 s (`learn/plans/slice-08.md`, "Trial results"). All 20 a day at the dev run's average is Rs 8.45 a day.
+- Near-duplicates (#10), 25 Dec 2026: the 48 altered copies cost Rs 17.60 in 163 s (`uv run --env-file .env python -m tally.measure_duplicates`, by `data/cache/calls.jsonl`), the trial before it Rs 4.61.
+  The check itself calls no model.
 - Limits: 60 requests a minute (`/v1/credits`); a message over 5 MiB is refused (its 400 error), so images go as JPEG.
   It holds the price of the longest possible answer while a call runs, so `max_tokens` is capped.
 - aicredits keeps request content for 7 days; the upload page says so.

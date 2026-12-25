@@ -189,3 +189,14 @@ Short versions of portfolio decisions D65-D67 (`C:\My-Portfolio\DECISIONS.md` ha
   uploads (in a quiet week nothing would be deleted). Cost: one visitor can use the whole day's cap, and a provider that fails after it was paid costs the site a place.
 - **Interview:** "Two taps at the same moment must not pay twice, and 25 uploads at once must not pass a cap of 20. I let the database decide both in one
   transaction, and tried it on a real Postgres, because SQLite lets only one writer in and would hide a mistake."
+
+## T17 - Near-duplicates: three conditions, the visitor's own uploads, always to a person (#10, 25 Dec 2026)
+- **Chosen:** an upload is flagged when the total is equal, the items have the same prices and names at least 60% alike, and the photos differ in at most 76 of
+  256 dHash points. All three, because each alone fails: 62 pairs of different dev receipts share a total, and receipts of one shop look alike. A flagged one
+  is never auto-approved, whatever its confidence (his answer): paying a claim twice costs more than one look. Compared with the visitor's own uploads only,
+  because naming a stranger's would tell that somebody else sent it. No hash is stored: the earlier photo is in the database, and is only loaded when total
+  and items match. The limits were picked on the odd-numbered dev receipts and fixed before 48 altered copies of the even ones were read: 44 flagged, and 0 of 51 same-total pairs.
+- **Given up:** changing the rule after the 4 misses, although two come from items at Rp 0 and look easy to fix: these 48 are the measurement, not tuning data.
+  pHash (missed more copies at the same number of wrong flags) and a package for it. Cost: a new photo of the same paper from another angle is likely missed, and that is not measured.
+- **Interview:** "Precision is 44 of 44, but I say on the page that the test is easy: the items alone get 50 of the 51 pairs right. The hard case is the same
+  order at the same shop on another day, and the data has none."

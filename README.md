@@ -84,7 +84,13 @@ receipt opens on the same page the samples have. Your uploads stand under the bo
 costs money (on average Rs 0.42 a receipt over the 100 dev receipts, pilot included, `MODELS.md`), so the API then needs `AICREDITS_API_KEY`. In the same window, instead of the last command above:
 `uv run --env-file .env uvicorn tally.api:app --port 8000`.
 
+An upload with the same total, the same items and a very similar photo as one you sent before is a **near-duplicate**: it names the earlier one and goes
+to the review queue, however sure Tally is of it. `uv run python -m tally.measure_duplicates` counts how well that works from the saved run, with no
+model call: 44 of 48 altered copies flagged (recall 91.7%), and none of 51 pairs of different receipts with the same total (44 of 44 flags right).
+The test is synthetic: Tally made the copies itself, and the pairs are easy. A second photo taken anew of the same paper is not measured.
+With `--save` the counts go into the database, and `/method` shows them.
+
 The API's own answers are at http://127.0.0.1:8000/api/samples,
-`/api/samples/dev-021` and `/api/reports`.
+`/api/samples/dev-021`, `/api/reports` and `/api/duplicates`.
 Receipt photos: [CORD v2](https://huggingface.co/datasets/naver-clova-ix/cord-v2),
 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), converted to JPEG.
