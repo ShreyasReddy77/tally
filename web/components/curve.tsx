@@ -15,7 +15,7 @@ export const DOTS = {
  */
 export function Curve({ report }: { report: SavedReport }) {
   const { receipts, auto_approved, auto_approved_fully_correct, accept_all, one_reader_no_checks } = report;
-  const { across, up, curve, acceptAll, oneReader, targetTop } = chartOf(report);
+  const { across, up, curve, acceptAll, oneReader, areClose, targetTop } = chartOf(report);
   const chosen = curve.find((dot) => dot.chosen);
   const points = curve.map(({ left, top }) => `${left},${top}`).join(" ");
   return (
@@ -94,22 +94,31 @@ export function Curve({ report }: { report: SavedReport }) {
             title={`Threshold ${dot.threshold.toFixed(2)}: ${outOf(dot.auto_approved, receipts)} approved, ${outOf(dot.fully_correct, dot.auto_approved)} of those fully correct`}
           >
             {!dot.chosen && (
-              <span className="absolute bottom-1/2 left-1/2 pb-1 pl-1 text-ink-soft">{dot.threshold.toFixed(2)}</span>
+              <span className={`absolute bottom-1/2 left-1/2 pb-1 text-ink-soft ${areClose ? "pl-2.5" : "pl-1"}`}>
+                {dot.threshold.toFixed(2)}
+              </span>
             )}
           </Dot>
         ))}
-        <span className="absolute right-0 whitespace-nowrap pt-1 pr-1.5" style={{ top: `${acceptAll.top}%` }}>
+        {/* Baselines close together: the words around their dots keep clear of both. */}
+        <span
+          className={`absolute right-0 whitespace-nowrap pt-1 ${areClose ? "pr-3" : "pr-1.5"}`}
+          style={{ top: `${acceptAll.top}%` }}
+        >
           Accept all, {share(accept_all, receipts)}
         </span>
         <Dot
           {...oneReader}
           className={DOTS.oneReader}
           title={`One reader, no checks: ${outOf(one_reader_no_checks, receipts)} fully correct`}
+        />
+        {/* Beside its dot, or below the other name: there is no room between them, and above runs the curve. */}
+        <span
+          className="absolute right-3 -translate-y-1/2 whitespace-nowrap"
+          style={{ top: `max(${oneReader.top}%, ${acceptAll.top}% + 36px)` }}
         >
-          <span className="absolute top-1/2 right-full -translate-y-1/2 whitespace-nowrap">
-            One reader, no checks, {share(one_reader_no_checks, receipts)}
-          </span>
-        </Dot>
+          One reader, no checks, {share(one_reader_no_checks, receipts)}
+        </span>
       </div>
       <p className="mt-9 text-center sm:mr-9 sm:ml-11 text-ink-soft text-label">Approved with no human</p>
     </figure>
@@ -124,7 +133,7 @@ function Lines({ className, children }: { className: string; children: ReactNode
   );
 }
 
-type DotProps = { left: number; top: number; className: string; title: string; children: ReactNode };
+type DotProps = { left: number; top: number; className: string; title: string; children?: ReactNode };
 
 /** A dot with room around it for the pointer. */
 function Dot({ left, top, className, title, children }: DotProps) {

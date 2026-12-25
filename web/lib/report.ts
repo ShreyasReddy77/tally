@@ -3,6 +3,7 @@ import type { CurvePoint, DuplicateReport, SavedReport } from "./api.ts";
 /** Hides how the saved counts become the shares, sentences and dots a visitor sees. */
 
 const MOST_TENS = 7; // more printed ticks than this touch each other on a phone
+const CLOSE_BASELINES = 0.1; // closer than this, the names stand one under the other and get this much room below
 
 /** At most one decimal: 98.4%, 83%. Never compare what this prints: 32 of 33 prints as 97%. */
 const percent = (part: number) => `${Math.round(part * 1000) / 10}%`;
@@ -52,13 +53,14 @@ type CurveDot = CurvePoint & Place & { chosen: boolean };
 
 /** Where everything stands in the chart: across, the share approved; up, the share of those that is fully correct. */
 export function chartOf(report: SavedReport) {
-  const { receipts, target, threshold } = report;
+  const { receipts, target, threshold, accept_all, one_reader_no_checks } = report;
   const points = report.curve.filter((point) => point.auto_approved > 0);
   const across = axis(points.map((point) => point.auto_approved / receipts));
+  const areClose = Math.abs(accept_all - one_reader_no_checks) < CLOSE_BASELINES * receipts;
+  const lowerBaseline = Math.min(accept_all, one_reader_no_checks) / receipts;
   const up = axis([
     target,
-    report.accept_all / receipts,
-    report.one_reader_no_checks / receipts,
+    lowerBaseline - (areClose ? CLOSE_BASELINES : 0),
     ...points.map((point) => point.fully_correct / point.auto_approved),
   ]);
   const place = (approved: number, correct: number): Place => ({
@@ -75,8 +77,9 @@ export function chartOf(report: SavedReport) {
         chosen: point.threshold === threshold,
       }),
     ),
-    acceptAll: place(1, report.accept_all / receipts),
-    oneReader: place(1, report.one_reader_no_checks / receipts),
+    acceptAll: place(1, accept_all / receipts),
+    oneReader: place(1, one_reader_no_checks / receipts),
+    areClose,
     targetTop: 100 - up.at(target),
   };
 }

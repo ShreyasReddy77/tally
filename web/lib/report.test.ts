@@ -62,9 +62,23 @@ test("the target line lies inside the axes too", () => {
   assert.ok(chart.targetTop < 100);
 });
 
+test("two baselines close together leave room for both names under the dots", () => {
+  // 26 and 25 of 40: 65% and 62.5% fully correct. The curve and the target are higher.
+  const chart = chartOf({ ...madeUp, one_reader_no_checks: 25 });
+  assert.ok(chart.up.from <= 52.5, `${chart.up.from}`);
+  const level = chartOf({ ...madeUp, one_reader_no_checks: 26 });
+  assert.ok(level.up.from <= 55, `${level.up.from}`);
+});
+
+test("baselines 10 points apart need no more room: the axis starts under the lower one as before", () => {
+  // 83 and 73 of 100, as on dev.
+  const apart = { ...madeUp, receipts: 100, accept_all: 83, one_reader_no_checks: 73, curve: madeUp.curve.slice(0, 1) };
+  assert.equal(chartOf(apart).up.from, 70);
+});
+
 test("ticks stand at every ten, at every twenty when there would be too many for a phone", () => {
   assert.deepEqual(chartOf(madeUp).across.ticks, [20, 40, 60, 80, 100]);
-  const short = { ...madeUp, one_reader_no_checks: 29, curve: madeUp.curve.slice(1) };
+  const short = { ...madeUp, one_reader_no_checks: 30, curve: madeUp.curve.slice(1) };
   assert.deepEqual(chartOf(short).up.ticks, [60, 70, 80, 90, 100]);
 });
 
