@@ -503,3 +503,14 @@ Remove-Item Env:DATABASE_URL
 - A see-through photo was black on the dark box before sending. It lies on white there too now.
 - When the server took the question but never answered, a page stayed empty without end. Every page that loads its data now says after 30 s that it did not load.
 - Left as it is: a 16-bit grey PNG with a see-through colour still comes out black; a very long photo is unreadable at 2,000 px and nothing warns of it.
+
+## 25 Dec 2026 - Slice 08 (#9): seen on the live site
+
+- Each number here was seen once, in Chromium through the live page (`agent-browser`, https://tally-eight-flame.vercel.app/upload), the real models, three dev receipts. The times are the page's own request.
+- First try: all five uploads ended in "The AI readers did not answer" after about 1.4 s, and none counted for the cap. After the key in Vercel was looked at again and `main` redeployed, it worked.
+  The reason was not read in Vercel's log; a refused key is the likely one.
+- dev-053: 18.1 s, 3 models asked, sent to review for its line items. dev-018 as a 3 MB file: sent as 229 KB, 5.3 s, 2 models, auto-approved. dev-042 as a 6 MB file: sent as 369 KB, 5.2 s, 2 models,
+  auto-approved. All fields of dev-018 and dev-042 equal CORD's label. dev-053 has two items at Rp 0 that are on the photo and not in the label.
+- The same photo again: the same receipt after 0.8 s, still 19 of 20 left. Another visitor: 404 for the reading and the photo, and an empty list. `X-Vercel-Cache` was MISS each time.
+- Approve and undo worked, both are in the audit log, and the receipt was back in the queue.
+- Not checked: the cost of these three in Rs (Vercel's log was not read), the first nightly clean-up, a real phone, Safari, Firefox, a screen reader.
