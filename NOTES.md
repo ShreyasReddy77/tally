@@ -532,3 +532,13 @@ Remove-Item Env:DATABASE_URL
 - The same copy from a second browser session: auto-approved, not flagged, and that session gets 404 for both receipts of the first one. This is as decided: a visitor's uploads are compared with their own only.
 - `/method` shows the numbers of the command: 44 of 48 copies, 0 of 51 pairs, 1 of 2 repeats.
 - Not checked: the cost of these three readings in Rs, a real phone, Safari, Firefox, a screen reader.
+
+## 25 Dec 2026 - Slice 10 (#11): the loader meets the labels of CORD's train split
+
+- He agreed first: labels only, no photo, no model, Rs 0. Train is neither dev nor test, and nothing was tuned on it.
+- `uv run --with huggingface_hub python -c "import pyarrow.parquet as pq; from huggingface_hub import HfFileSystem; from tally.cord import REVISION, _label; hub = HfFileSystem(); labels = [text for file in hub.glob(f'datasets/naver-clova-ix/cord-v2@{REVISION}/data/train-*') for text in pq.read_table(file, columns=['ground_truth'], filesystem=hub)['ground_truth'].to_pylist()]; print(len([_label(text) for text in labels]), 'of', len(labels), 'labels read')"`: 800 of 800 labels read.
+- Before the fix 21 of the 800 stopped the loader: 14 with an amount or a quantity written as a list, 6 with an item without a name, 1 with the sub_total section twice. Dev has none of these shapes.
+- Others were read without an error, but wrong: one digit of cents ("39,200.0" as 392,000, a quantity "1.0" as 10) and a rate before the amount ("10% 4,818" as 104,818).
+- The rules, fixed before any test label was read: the first subtotal (a later one has the tax or the discount in it), else the last number that is not 0; a missing name is an empty name, which no reading matches, so it counts against Tally.
+- Dev's 100 labels come out the same as before, and so does its score: 62/63.
+- Left: a label with a typing error ("57,0000") stays as it is written.

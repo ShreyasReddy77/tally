@@ -20,7 +20,8 @@ SPLIT_FILES: dict[Split, str] = {
 }
 DOWNLOAD_TIMEOUT_SECONDS = 600
 
-_CENTS = re.compile(r"[.,](\d{2})$")  # "8000.00": thousands groups have 3 digits, so 2 after the mark are cents
+_CENTS = re.compile(r"[.,](\d{1,2})$")  # "8000.00": thousands groups have 3 digits, so 1 or 2 after the mark are cents
+_RATE = re.compile(r".*%(?=.*\d)")  # "Pb1 10% 7,000": the tax's name and rate are printed before the amount
 
 
 def load_split(split: Split) -> list[Receipt]:
@@ -53,23 +54,36 @@ def _label(ground_truth: str) -> ReceiptFields:
     parse = json.loads(ground_truth)["gt_parse"]
     menu = parse.get("menu", [])
     sub_total = parse.get("sub_total", {})
+    subtotals = _numbers(sub_total, "subtotal_price")
     return ReceiptFields(
         line_items=[_line_item(item) for item in ([menu] if isinstance(menu, dict) else menu)],
-        subtotal=_number(sub_total.get("subtotal_price")),
-        tax=_number(sub_total.get("tax_price")),
-        service_charge=_number(sub_total.get("service_price")),
-        discount=_positive(_number(sub_total.get("discount_price"))),
-        total=_number(parse.get("total", {}).get("total_price")),
+        subtotal=subtotals[0] if subtotals else None,  # a later one already has the tax or the discount in it
+        tax=_last(_numbers(sub_total, "tax_price")),
+        service_charge=_last(_numbers(sub_total, "service_price")),
+        discount=_positive(_last(_numbers(sub_total, "discount_price"))),
+        total=_last(_numbers(parse.get("total", {}), "total_price")),
     )
 
 
 def _line_item(item: dict[str, Any]) -> LineItem:
-    name = item["nm"]
+    name = item.get("nm", "")  # a few labels leave the name out: no reading can match them
     return LineItem(
         name=" ".join(name) if isinstance(name, list) else name,  # a few labels split one name into pieces
-        quantity=_number(item.get("cnt")),
-        price=_number(item.get("price")),
+        quantity=_last(_numbers(item, "cnt")),
+        price=_last(_numbers(item, "price")),
     )
+
+
+def _numbers(section: dict[str, Any] | list[dict[str, Any]], key: str) -> list[int]:
+    """Every number the label gives for one field: a few labels have a value, or the whole section, more than once."""
+    values = [block.get(key) for block in (section if isinstance(section, list) else [section])]
+    texts = [text for value in values for text in (value if isinstance(value, list) else [value])]
+    return [number for text in texts if (number := _number(text)) is not None]
+
+
+def _last(numbers: list[int]) -> int | None:
+    """The last number that is not 0: a total is printed again after rounding, and a 0 beside an amount says nothing."""
+    return next((number for number in reversed(numbers) if number), 0 if numbers else None)
 
 
 def _number(text: str | None) -> int | None:
@@ -79,11 +93,12 @@ def _number(text: str | None) -> int | None:
     """
     if text is None:
         return None
+    text = _RATE.sub("", text)
     cents = _CENTS.search(text)
     digits = re.sub(r"\D", "", text[: cents.start()] if cents else text)
     if not digits:
         return None
-    rounded = int(digits) + (1 if cents and int(cents.group(1)) >= 50 else 0)
+    rounded = int(digits) + (1 if cents and cents.group(1) >= "5" else 0)
     return -rounded if text.lstrip().startswith("-") else rounded
 
 
