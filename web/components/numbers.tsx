@@ -38,7 +38,8 @@ export function Numbers({ report }: { report: SavedReport }) {
               .
             </>
           )}{" "}
-          The threshold is <strong>{report.threshold.toFixed(2)}</strong>.
+          The threshold is <strong>{report.threshold.toFixed(2)}</strong>
+          {split === "test" && ", picked on the dev split"}.
         </p>
         <p>
           {auto_approved > 0 && (

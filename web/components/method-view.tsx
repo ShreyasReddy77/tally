@@ -55,12 +55,13 @@ export function MethodView() {
         </section>
         <Chapter title="The threshold">
           <Lead>The lowest score at which the approved dev receipts reach the target.</Lead>
+          <p>It is not picked again on the test split.</p>
         </Chapter>
         <Chapter title="The freeze">
           <Lead>The prompt, the models and the checks were fixed before the full dev run.</Lead>
           <p>
-            Every record of this run carries their setup hash, a kind of fingerprint, and the test split opens only for
-            that same hash.
+            Every record carries their setup hash, a kind of fingerprint, and the test split opens only for that same
+            hash.
           </p>
         </Chapter>
         <Chapter title="Two baselines">
@@ -71,9 +72,9 @@ export function MethodView() {
             <em>One reader, no checks:</em> approve every receipt with the first reader's fields.
           </Lead>
           <p>
-            The numbers above also count the second reader alone. Where it is level with accept all, the first reader
-            and the vote got no more receipts fully correct than it did by itself. Tally uses the same fields as accept
-            all, and sends the doubtful receipts to a person.
+            The numbers above also count the second reader alone. Where it is level with accept all or above it, the
+            first reader and the vote got no more receipts fully correct than it did by itself. Tally uses the same
+            fields as accept all, and sends the doubtful receipts to a person.
           </p>
         </Chapter>
         <Chapter title="Near-duplicates">

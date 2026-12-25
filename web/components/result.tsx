@@ -82,7 +82,7 @@ function Row({ figure, children }: { figure: string | null; children: ReactNode 
   );
 }
 
-function CurveNotes({ report: { curve, receipts } }: { report: SavedReport }) {
+function CurveNotes({ report: { curve, receipts, command } }: { report: SavedReport }) {
   const table = useRef<HTMLDetailsElement>(null);
   useEffect(() => {
     const close = (event: KeyboardEvent) => {
@@ -121,6 +121,8 @@ function CurveNotes({ report: { curve, receipts } }: { report: SavedReport }) {
               ))}
             </tbody>
           </table>
+          <p className="mt-4">The command that gives these numbers</p>
+          <code className="wrap-anywhere mt-1.5 block font-mono text-mono">{command}</code>
         </div>
       </details>
     </div>
