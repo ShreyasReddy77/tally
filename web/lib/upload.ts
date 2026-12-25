@@ -32,9 +32,9 @@ export function smallerSize({ width, height }: { width: number; height: number }
 /** The file as it is up to 2 MB. A larger one is drawn again as a smaller JPEG, upright and on white, or refused. */
 export async function fitted(file: Blob): Promise<Blob | { refusal: string }> {
   if (file.size <= MAX_BYTES) return file;
-  const photo = await createImageBitmap(file).catch(() => null); // turned upright by the browser
-  if (!photo) return { refusal: NOT_A_PHOTO };
   try {
+    const photo = await createImageBitmap(file).catch(() => null); // turned upright by the browser
+    if (!photo) return { refusal: NOT_A_PHOTO };
     const { width, height } = smallerSize(photo);
     const canvas = new OffscreenCanvas(width, height);
     // Not on the graphics card, so that the same file gives the same bytes: the API knows a repeat by its hash.

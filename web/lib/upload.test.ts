@@ -252,4 +252,6 @@ test("a good photo that the browser cannot draw smaller is called too large, not
   fakeBrowser(1);
   Object.assign(globalThis, { OffscreenCanvas: undefined }); // as in an older browser
   assert.deepEqual(await fitted(new Blob([new Uint8Array(LIMIT + 1)])), { refusal: TOO_LARGE });
+  Object.assign(globalThis, { createImageBitmap: undefined });
+  assert.deepEqual(await fitted(new Blob([new Uint8Array(LIMIT + 1)])), { refusal: TOO_LARGE });
 });
