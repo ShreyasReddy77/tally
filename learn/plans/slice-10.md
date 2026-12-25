@@ -79,7 +79,7 @@ Break the guarded line once for each new test. `test_test_split_opens_only_with_
 | Input `limit` only, job `dev`, `tally.run dev` | Input `split` (choice dev or test, required, no default), job `check`, `tally.run "$SPLIT" --limit "$LIMIT"`, both through `env` |
 | Cache `eval-cache-<run>-<attempt>`, restored by `eval-cache-` | `eval-cache-<split>-<run>-<attempt>`, restored by `eval-cache-<split>-` |
 | Step "Add the pilot's answers" | Removed. The files stay in `runs/dev-30-answers/` |
-| Artifact `dev-<limit>` | `<split>-<limit>`, with `runs/<split>-<limit>.jsonl` and `data/cache` |
+| Artifact `dev-<limit>` | `<split>-<limit>-<attempt>`, with `runs/<split>-<limit>.jsonl` and `data/cache` |
 
 The last two cache changes make a dev run start with no answers. That is what proves the secret: with today's cache all of dev is answered for free, also with a dead key.
 
@@ -95,11 +95,11 @@ The report decides everything, as built in #6 (T14). The home page shows only th
 
 | Where | Today | Then |
 |---|---|---|
-| `hero.tsx`, line under the figures | "Dev split: receipts used for tuning", nothing for test | Test: "Test split, read once. Target {97%}: {reached or missed}", by `reachesTarget`. One line of 268 px at 360, in the place that is kept for it |
+| `hero.tsx`, line under the figures | "Dev split: receipts used for tuning", nothing for test | Test: "Test split, read once. Target {97%}: {reached or missed}", by `targetWord`. The first screen is at least 640 px high, so the line keeps clear of the horizon in a short window One line of 268 px at 360, in the place that is kept for it |
 | `result.tsx`, under the figures | Dev: "...No test result is published yet." Test: "...read once, after the freeze." | Unchanged, both right |
 | `result.tsx`, strict row | "loosened after the dev run, before any test receipt was read" | Unchanged |
 | `result.tsx`, "The curve as a table" | The table | Under it "The command that gives these numbers" and `report.command`. Headline and baselines have theirs on `/method`, the curve is only here |
-| `curve.tsx`, "One reader, no checks" | Beside its dot | If its dot is level with or under accept all's: `top: max(its dot, accept all's dot + 36px)`. Tried in the browser: 3 px clear at both widths. Dev looks the same. In `chartOf`, less than 10 points apart (15 would change dev's chart), the axis starts at least 10 points under the lower one, so the name does not reach the ticks |
+| `curve.tsx`, "One reader, no checks" | Beside its dot | If its dot is level with or under accept all's: `top: max(its dot, accept all's dot + 36px)`. Tried in the browser: 3 px clear at both widths. Dev looks the same. In `chartOf`, less than 10 points apart (15 would change dev's chart), the axis starts at least 10 points under the lower one, so the name does not reach the ticks, and each name shows its own dot |
 | `numbers.tsx`, "The threshold is 1.00." | The same for both | Test: "The threshold is 1.00, picked on the dev split." |
 | `/method`, Two splits | "No test result is published yet, so every number here is from the dev split and may flatter Tally." | Goes by itself when test is there |
 | `/method`, The threshold | "The lowest score at which the approved dev receipts reach the target." | And: "It is not picked again on the test split." |
@@ -141,7 +141,7 @@ docstrings of `run.py`, `score.py`, `freeze.py`, `INTERVIEW.md`.
 **The run**
 
 6. `gh workflow run eval.yml --ref main -f split=test -f limit=100`. About 6 minutes. If it stops: the same command again. No change to code, prompt or scoring between two starts.
-7. At once, before looking at any score: `gh run download <id> --name test-100 --dir $env:TEMP/test-run`. Copy `runs/test-100.jsonl` into `runs/`, `data/cache/calls.jsonl` to `runs/test-100-calls.jsonl` (artifacts go after 90 days, and the cost needs its source), and the answers (`<hash>.json` only, never `calls.jsonl`: the laptop has its own) into `data/cache/`. Check:
+7. At once, before looking at any score: `gh run download <id> --name test-100-1 --dir $env:TEMP/test-run`. Copy `runs/test-100.jsonl` into `runs/`, `data/cache/calls.jsonl` to `runs/test-100-calls.jsonl` (artifacts go after 90 days, and the cost needs its source), and the answers (`<hash>.json` only, never `calls.jsonl`: the laptop has its own) into `data/cache/`. Check:
    `uv run python -c "import json; calls = [json.loads(line) for line in open('runs/test-100-calls.jsonl', encoding='utf-8')]; print(len(calls), len({c['request_hash'] for c in calls}), {c['finish_reason'] for c in calls}, 'Rs', round(sum(c['cost'] for c in calls), 2))"`
    The first two numbers must be equal. Commit and push both files to the branch, brought up to `main` first.
 

@@ -541,7 +541,7 @@ Remove-Item Env:DATABASE_URL
 - Others were read without an error, but wrong: cents the loader did not know ("39,200.0" as 392,000, a quantity "1.0" as 10 and "1.00x" as 100) and a rate before the amount ("10% 4,818" as 104,818).
 - The rules, fixed before any test label was read: the first subtotal (a later one has the tax or the discount in it), else the last number that is not 0; a missing name is an empty name. By the one-letter rule only a reading with no name, or a name of one letter, matches it.
 - Dev's 100 labels come out the same as before, and so does its score: 62/63.
-- Left: a label with a typing error ("57,0000") stays as it is written, a weight with three digits ("0.264X") is read as 264, and a rate after the amount ("4,818 10%", seen in no label) is read as one number.
+- Left: a label with a typing error ("57,0000") stays as it is written, a weight with three digits ("0.264X") is read as 264, a number after the cents ("1.00 x 2", made up) is read as one with them, and a rate after the amount ("4,818 10%", seen in no label) is read as one number.
 
 ## 25 Dec 2026 - Slice 10 (#11): the GitHub secret works, on 5 dev receipts
 
