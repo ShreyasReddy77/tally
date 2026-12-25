@@ -593,3 +593,10 @@ failures by type (Tally's fields):
 - The loader does not know `itemsubtotal`, the only place where the label of test-012 has its prices. Not fixed: test-012 stays wrong by its item codes, and the other two receipts with that key have a `price` too, so no count changes.
 - Inside the test split no receipt repeats. One photo is in both splits: test-038 is dev-059 (0 of 256 points apart), approved and right. The other 6 pairs with the same total and items are 98 or more points apart. It stays in the count, the split is CORD's.
   `uv run python -c "from tally.cord import load_split; from tally.duplicates import points_apart, same_items, same_total; dev, test = load_split('dev'), load_split('test'); [print(a.id, b.id, points_apart(a.image, b.image), 'of 256 points apart') for a in dev for b in test if same_total(a.label, b.label) and same_items(a.label, b.label)]"`
+
+## 25 Dec 2026 - Finish: one review of the whole project
+
+- Two reviews of everything since aaacdbc, one against the standards, one against the 56 stories: nothing that blocks. 54 stories are met. Story 2 is met in part, the target was missed; story 12 too, an upload gets no boxes.
+- Three lines could be broken with every test still green: the test report's straight-through rate, a 502 counted as unpaid, the cookie renewed by an upload. Each has a test now that was seen to fail.
+- The dev run's call log was only in a GitHub artifact that goes on 22 March 2027. It is `runs/dev-100-calls.jsonl` now, and the command in MODELS.md gives the same Rs 26.09 and medians from it.
+- The README named two scoring rules as later than the dev run. The way a label with several numbers is read came later too (65e5590), and it says so now.

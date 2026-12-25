@@ -1,10 +1,10 @@
 # Tally
-Reads expense receipts for a fictional company's claims desk and measures how many it can approve with no human. Work in progress.
+Reads expense receipts for a fictional company's claims desk and measures how many it can approve with no human.
 
 **Result:** on 100 test receipts, read once, Tally approved 70 with no human, and 61 of those 70 (87.1%) are fully correct.
 The target was at least 97%, so it is **missed**.
 
-Live: https://tally-eight-flame.vercel.app (8 sample receipts, no sign-in)
+Live: https://tally-eight-flame.vercel.app (8 sample receipts, a review queue, and your own photo if you like; no sign-in)
 
 ## How a receipt is scored
 
@@ -15,6 +15,7 @@ A receipt is **fully correct** when every field matches CORD v2's label. Two of 
   the nearest Rupiah, and a discount counts as positive however it is printed.
 - **A field with more than one number in its label** takes the first subtotal, and for every other field the last number
   that is not 0. A rate before the amount ("10% 4,818") is left out. An item without a name in its label has an empty name.
+  This way of reading a label was also settled after the dev run, before any test label was read. It changes no dev count.
 - **A printed 0 and a blank are the same** on tax, service charge and discount. On subtotal and total they are not.
 - **Line items** match on name, quantity and price together. Their order does not matter, how often each appears does.
 - **Names** match on letters and digits only: "S-Ovaltine 50%" and "s ovaltine 50" are the same.
@@ -25,7 +26,7 @@ A receipt is **fully correct** when every field matches CORD v2's label. Two of 
 
 The **threshold** is the lowest receipt score at which at least 97% of the auto-approved dev receipts are fully correct.
 The model requests, the validation rules and the strict comparison between the two readers were frozen before the full
-dev run: every saved record carries their hash, and the test split opens only for the same hash. The two * rules touch
+dev run: every record of the dev and the test run carries their hash, and the test split opens only for the same hash. The two * rules touch
 only the comparison with the label, so they change no reading and no approval.
 
 ## Test result (100 receipts, read once after the freeze)
@@ -86,7 +87,7 @@ uv run python -m tally.score test runs/test-100.jsonl --save
 uv run uvicorn tally.api:app --port 8000
 ```
 
-Optional, and the one step that calls a model: find where the doubtful fields are printed on the photos of the 4 receipts in the
+Optional, and it calls a model: find where the doubtful fields are printed on the photos of the 4 receipts in the
 review queue. It needs `AICREDITS_API_KEY` in `.env` and costs about Rs 0.4 the first time; a second run is answered from the
 cache. Without it everything works, with no boxes on the photos. Run it in the same window, before the last command:
 
@@ -105,7 +106,7 @@ Then open http://localhost:3000. The first page shows the test result: the strai
 baselines. `/method` shows both results and says how they were measured. Pick a receipt, and its saved reading prints line by line beside the
 photo, and the fields Tally doubts are lit.
 
-`/review` is the review queue: the 4 sample receipts Tally did not approve. Open one, and the photo zooms to the field you go to, if it
+`/review` is the review queue: the 4 sample receipts Tally did not approve, and your own uploads that need a person. Open one, and the photo zooms to the field you go to, if it
 has a box. Correct fields, add or remove items, and the validation rules run again on every change. Then approve it, or hold
 "Hold to reject" down; both can be undone. It all works by keyboard: Enter goes to the next lit field. Your copy is yours alone, kept by
 a cookie for 7 days after your last save.

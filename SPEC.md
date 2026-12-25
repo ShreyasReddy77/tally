@@ -160,7 +160,7 @@ everything else is on free tiers.
   fields with their reason (disagreement, failed sum, malformed), and auto-approve or review queue at the current
   threshold.
 - **Image boxes.** A separate small call after the verdict finds where the doubtful fields are printed. It never
-  changes the verdict, so it is outside the freeze. Gemini 3.5 Flash-Lite is tried first.
+  changes the verdict, so it is outside the freeze. For the sample receipts only: an upload gets no boxes. Gemini 3.5 Flash-Lite is tried first.
 - **Validation rules.** Line items (each line's printed price) sum to the subtotal; subtotal + tax + service - discount
   = total; amounts are whole positive Rupiah. Part of the frozen setup.
 - **Eval runner.** Takes a split (required), runs `check_receipt` over its receipts, saves one record per receipt
@@ -172,14 +172,14 @@ everything else is on free tiers.
 - **Dataset loader.** Loads CORD v2 dev and test with their labels into Tally's receipt shape. Downloaded data is
   kept out of git.
 - **API (FastAPI, a Python function on Vercel).** Endpoints for sample receipts (from saved results), upload,
-  receipt detail, review queue, review edit and approve/reject, the audit log and the report. Uploads are checked
+  receipt detail, review queue, review edit, approve/reject and undo, the audit log and the report. Uploads are checked
   at the edge (<= 2 MB, images only; the page makes a larger photo smaller first), deduplicated by content hash (idempotent), checked for near-duplicates
   (same total + same items + a close image hash, against the visitor's own uploads of the last 7 days; same items means the same prices, and names at least 60% alike;
   one that is flagged goes to the review queue), kept in a per-visitor cookie sandbox, deleted after 7 days, and
   limited by a daily upload cap. The sandbox also holds the visitor's own copy of the sample review queue and the
   audit log, so one visitor's edits never show for another.
 - **Storage.** Neon Postgres in production, through one storage module; tests use SQLite in a temp folder
-  (`shortcut:` a Postgres-only bug can slip past tests, except the two races that `tests/test_postgres.py` runs on a real
+  (`shortcut:` a Postgres-only bug can slip past tests, except the races that `tests/test_postgres.py` runs on a real
   Postgres in CI; add the next one there if it appears). Tables: receipts,
   verdicts, reports (one per split, what `/api/reports` serves), boxes (where a doubtful field is printed), review edits, audit events,
   uploads (a visitor's own photo and verdict, apart from the public samples), upload days (how many of the day's cap are used), near-duplicates (an upload and the earlier one it
@@ -188,7 +188,7 @@ everything else is on free tiers.
   audit events older than 7 days and reviews with none left. It never touches samples, their boxes or reports. An upload past its
   7 days is not shown, also before the clean-up has run. A reading that died half way goes the same night.
 - **Front end (Next.js on Vercel).** Pages: home (headline, curve, baselines, samples), receipt (the image being
-  "read", fields lit by confidence), review queue and review screen, audit log, method page. A sample receipt's page
+  "read", fields lit by confidence), review queue and review screen, audit log, upload, method page. A sample receipt's page
   also shows how the reading compares with CORD's label (decided 22 Dec 2026). Design references are chosen in the
   design ticket.
 
@@ -202,7 +202,8 @@ everything else is on free tiers.
   after normalising (case, spaces, punctuation); line items match as a multiset. Against the label only, an item name
   one letter off (added, dropped or changed, never a digit) counts as the same when the price and the quantity
   match, and a blank quantity counts as 1; two readers are still compared strictly. This was changed after the full
-  dev run and before the test run (T12), so the strict count is always reported beside the result. A receipt is fully
+  dev run and before the test run (T12), so the strict count is always reported beside the result. How a label with
+  several numbers in one field is read was settled in the same window and changes no dev count. A receipt is fully
   correct when every scored field matches. Merchant and date are not read: CORD blurs them. The exact rules go in the
   README.
 - Field confidence comes from reader agreement, the validation rules and well-formedness. The receipt's score is
@@ -233,14 +234,12 @@ everything else is on free tiers.
   counts.
 - **Seam 3: HTTP API** through FastAPI's test client, with SQLite in a temp folder and the provider faked: upload
   limits (size, type), idempotent re-upload, near-duplicate flag, sandbox isolation between two visitors,
-  7-day expiry (clock faked), daily cap, review edit + approve writes the audit log, test split refused before
-  the freeze.
+  7-day expiry (clock faked), daily cap, review edit + approve writes the audit log.
 - **Eval runner** guards (split required, test refused before the freeze, no overwrite, resume from cache) are
   tested through the runner's entry point with the provider faked.
 - **UI** has no component tests; each UI change is checked by eye in a browser at desktop and 360 px, light and
   dark (F5).
 - **Real runs** (V6): every prompt change gets one small real run whose output is read before it is called done.
-- **Prior art:** only the package-import test exists so far. The seams above set the pattern.
 
 ## Out of Scope
 

@@ -151,7 +151,7 @@ Short versions of portfolio decisions D65-D67 (`C:\My-Portfolio\DECISIONS.md` ha
   account for about 1.3 MB). Cost: Services is Beta and not deployed yet, a new seed can take a day to show, and a bug that only
   Postgres has can pass the SQLite tests.
 - **Interview:** "The samples are saved results, not live calls, and a test proves that opening one never reaches a model.
-  So a public page can't spend my credit."
+  So opening a sample can't spend my credit." (Uploads do spend it, under a daily cap: T16.)
 
 ## T14 - The command that prints the result also publishes it (#6, 23 Dec 2026)
 - **Chosen:** `tally.score --save` prints the report and puts its counts in a `reports` table, one row per split; the API gives

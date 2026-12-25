@@ -21,6 +21,8 @@ In Claude Code, inside `C:\Tally`, run `/setup-matt-pocock-skills`. It adds the 
 1. Go to https://aicredits.in, sign up and top up by UPI (minimum Rs 50, 18% GST comes out of it, no refunds).
    Don't save a card or turn on any automatic top-up.
 2. Create an API key named `tally`; paste it after `AICREDITS_API_KEY=`.
+3. Create a second key named `tally-live` with a budget of Rs 100. It pays for the uploads on the live site and goes only into
+   Vercel (step 5), not into `.env`.
 
 ## 3. GitHub repo
 
@@ -48,7 +50,7 @@ gh secret set LANGFUSE_BASE_URL
 
 ## 5. Neon and Vercel (the live site, #5)
 
-Neon keeps the 8 sample receipts. Vercel runs the site. Do this after the sample receipt page is on `main`. Both are free;
+Neon keeps the sample receipts, both results, and the visitors' uploads and reviews. Vercel runs the site. Do this after the sample receipt page is on `main`. Both are free;
 if either one asks for a card, stop and tell Claude.
 
 **Neon, the database**
@@ -64,7 +66,9 @@ if either one asks for a card, stop and tell Claude.
 1. Go to https://vercel.com and sign up with GitHub on the free **Hobby** plan.
 2. Press **Add New**, then **Project**. When GitHub asks which repositories Vercel may see, choose only `tally`, then import it.
 3. Framework: choose **Services**. The rest is read from `vercel.json`, so change nothing else.
-4. Add one environment variable: name `DATABASE_URL`, value the same Neon address **without the quote marks it has in
-   `.env`**, marked as a **Secret**, for **Production** only. Changed it later? It counts only after **Redeploy**.
+4. Add two environment variables, each marked as a **Secret**, for **Production** only. Changed one later? It counts only
+   after **Redeploy**.
+   - `DATABASE_URL`: the same Neon address **without the quote marks it has in `.env`**.
+   - `AICREDITS_API_KEY`: the `tally-live` key from step 2. Without it the samples work, but every upload fails.
 5. Press **Deploy** and wait for it to finish.
 6. Send Claude the site's address (it ends in `.vercel.app`). Never send the database address.
