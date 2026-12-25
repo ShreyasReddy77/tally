@@ -177,12 +177,13 @@ everything else is on free tiers.
   limited by a daily upload cap. The sandbox also holds the visitor's own copy of the sample review queue and the
   audit log, so one visitor's edits never show for another.
 - **Storage.** Neon Postgres in production, through one storage module; tests use SQLite in a temp folder
-  (`shortcut:` a Postgres-only bug can slip past tests; add a Postgres CI job if one appears). Tables: receipts,
+  (`shortcut:` a Postgres-only bug can slip past tests, except the two races that `tests/test_postgres.py` runs on a real
+  Postgres in CI; add the next one there if it appears). Tables: receipts,
   verdicts, reports (one per split, what `/api/reports` serves), boxes (where a doubtful field is printed), review edits, audit events,
   uploads (a visitor's own photo and verdict, apart from the public samples), upload days (how many of the day's cap are used).
 - **Clean-up.** Once a night Vercel's cron job calls `/api/cleanup`: uploads older than 7 days go with their audit events and reviews, and so do
   audit events older than 7 days and reviews with none left. It never touches samples, their boxes or reports. An upload past its
-  7 days is not shown, also before the clean-up has run.
+  7 days is not shown, also before the clean-up has run. A reading that died half way goes the same night.
 - **Front end (Next.js on Vercel).** Pages: home (headline, curve, baselines, samples), receipt (the image being
   "read", fields lit by confidence), review queue and review screen, audit log, method page. A sample receipt's page
   also shows how the reading compares with CORD's label (decided 22 Dec 2026). Design references are chosen in the
