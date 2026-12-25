@@ -606,3 +606,12 @@ failures by type (Tally's fields):
 - Every commit and file in the git history (1,164 objects) and the live site's 18 scripts and styles, searched by a script that is not in the repo for the keys in
   `.env` and for the usual key shapes: no secret found. The only hits are throwaway `localhost` test databases. The keys replaced on 24 Dec were searched by shape only.
 - README has a screenshot, "Design decisions" and "What didn't work". New: `learn/STUDY-GUIDE.md`, `docs/VIDEO-SHOT-LIST.md`, and `INTERVIEW.md` has its 15 questions.
+
+## 25 Dec 2026 - Ship gate: a rollback, a secret scan in CI, the live site
+
+- Rollback practised on the live site: an invisible mark on `/method` was live 35 s after its push, and gone 33 s after the push of its `git revert`. Steps in SETUP.md, step 6. Vercel's own Instant Rollback was not tried.
+- CI scans the whole git history for secrets with gitleaks (job `secrets`): 193 commits, none found. It does catch one: a made-up key, committed and then deleted in a throwaway repo, failed the scan.
+- Known holes in the packages, looked up once: npm none; Python one, CVE-2026-137940 in Pillow 13.0.0, with no fixed version yet. It needs Pillow's ImageMath, which Tally never uses.
+  Not in CI: it would turn red with nothing for us to change.
+- The live site walked along the shot list at 1280 px: receipt, review with a corrected discount, approve, undo, reject, audit log, result. At 360 px all 7 pages opened with nothing wider than the screen, and one approval was saved. No page errors.
+  No upload was sent, because it costs money. The shot list was wrong once: a receipt prints by itself, "Print receipt" shows only after "Tear off".

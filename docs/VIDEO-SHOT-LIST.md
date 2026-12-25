@@ -5,7 +5,7 @@ He records it: https://tally-eight-flame.vercel.app at 1280 px, his voice over i
 | # | Time | On screen | He says |
 |---|---|---|---|
 | 1 | 0-10 s | First page, top | "An expense desk checks every receipt by hand, because it can't tell which ones are safe to skip. Tally tries to answer that." |
-| 2 | 10-25 s | "See the samples", open dev-000, press Print receipt | "Two AI models read the receipt separately, and Tally checks that the sums add up. Everything agrees, so nobody has to look." |
+| 2 | 10-25 s | "See the samples", open dev-000, let it print by itself | "Two AI models read the receipt separately, and Tally checks that the sums add up. Everything agrees, so nobody has to look." |
 | 3 | 25-45 s | Review, open dev-021, clear the discount, approve | "Here they don't agree. The discount was counted twice, so the doubtful fields light up. I fix one and the sums pass." |
 | 4 | 45-52 s | Audit log | "Every decision is kept, with the old and the new value." |
 | 5 | 52-72 s | First page, the result part | "On 100 receipts it had never seen, it approved 70 with no human. 61 of those were fully correct: 87%. My target was 97, so it missed." |

@@ -72,3 +72,18 @@ if either one asks for a card, stop and tell Claude.
    - `AICREDITS_API_KEY`: the `tally-live` key from step 2. Without it the samples work, but every upload fails.
 5. Press **Deploy** and wait for it to finish.
 6. Send Claude the site's address (it ends in `.vercel.app`). Never send the database address.
+
+## 6. If a new version breaks the live site
+
+**The lasting way**, practised on 25 Dec 2026: undo the commit and push. The live site was back 33 seconds after the push.
+
+```powershell
+git revert --no-edit HEAD
+git push
+```
+
+**The instant way**, in Vercel, not practised: open the project `tally`, press **Instant Rollback** on the production tile, then **Confirm Rollback**. The free plan goes back one version only.
+After it, new pushes **do not go live** until you press **Manage** on the same tile, choose the newer version and
+press **Confirm**.
+
+Neither changes the database: a new version only ever adds tables, so the version before still works with it.
