@@ -1,9 +1,11 @@
-import { scatter } from "./blend";
-import { readColors } from "./gl";
+import { scatter } from "./blend.ts";
+import { readColors } from "./gl.ts";
 
 /** The confidence orb: a soft glow with a ring of small dots, as many of them lit as the confidence says. */
 
 const DOTS = 100;
+/** The radius on a canvas of width 1 that leaves room for the overshoot as it blooms. */
+export const ORB_RADIUS = 0.32;
 export const ORB_PALETTES = {
   orchid: ["orb-core", "orb-violet", "orb-orchid", "orb-pink", "orb-blush"],
   blue: ["orb-core", "orb-blue", "orb-sky", "orb-mist", "orb-frost"],

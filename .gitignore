@@ -25,3 +25,6 @@ node_modules/
 .vercel/
 next-env.d.ts
 *.tsbuildinfo
+
+# Launch video: footage, frames and the video itself
+brag-output/

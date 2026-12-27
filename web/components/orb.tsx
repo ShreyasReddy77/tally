@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { onTheme, pixelRatio, prefersStill, whileVisible } from "@/lib/gl";
-import { drawOrb, type OrbColors, orbColors } from "@/lib/orb";
+import { drawOrb, ORB_RADIUS, type OrbColors, orbColors } from "@/lib/orb";
 
 const BLOOM_MS = 1500;
 
@@ -28,7 +28,7 @@ export function Orb({ confidence }: { confidence: number }) {
       drawOrb(ctx, {
         x: size / 2,
         y: size / 2,
-        radius: size * 0.385,
+        radius: size * ORB_RADIUS,
         confidence,
         colors,
         bloom: bloomed / BLOOM_MS,
@@ -48,7 +48,7 @@ export function Orb({ confidence }: { confidence: number }) {
 
   return (
     <div className="relative grid aspect-square w-[340px] max-w-full place-items-center">
-      <canvas ref={canvas} className="absolute inset-0 size-full" />
+      <canvas ref={canvas} className="absolute -inset-[10%] size-[120%]" />
       <p className={`relative text-center text-white [animation-delay:350ms] ${seen ? "appear" : "invisible"}`}>
         <span className="block font-display text-figure">{confidence.toFixed(2)}</span>
         <span className="mt-1 block text-label leading-tight">
