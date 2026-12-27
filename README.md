@@ -124,3 +124,7 @@ npm --prefix web run build
 
 Receipt photos: [CORD v2](https://huggingface.co/datasets/naver-clova-ix/cord-v2),
 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), converted to JPEG.
+
+## Licence
+
+The code is [MIT](LICENSE). The receipt photos are not mine: they keep the CC BY 4.0 licence above.
