@@ -31,7 +31,7 @@ The scoring rules, the curve and every baseline: [docs/METHOD.md](docs/METHOD.md
 ## How it works
 
 ```mermaid
-flowchart LR
+flowchart TD
     I["Receipt photo"] --> R["Two readers<br/>Gemini 3.5 Flash-Lite, Claude Haiku 5.5"]
     R --> C["Compare every field"]
     C -->|"they differ"| V["Gemini 3.8 Flash votes"] --> S["Check that the sums add up"]
