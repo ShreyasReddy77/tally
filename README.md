@@ -23,6 +23,9 @@ right. The desk is **fictional**, the receipts are real and public ([CORD v2](ht
 | Accept all: the same readings, no receipt sent to a person | 100 | 76 (76.0%) | 24 |
 
 - **Dev looked better than the test.** On the 100 dev receipts, the ones used for tuning, it was 62 of 63 (98.4%).
+- **The totals were right.** On 69 of the 70 approved receipts the total equals the label. The other label has no total, and the
+  reading matches the photo. 8 of the 9 mistakes are in the items. Counted after the test, so it explains the 87.1% and does not
+  replace it ([command and all 9 cases](NOTES.md), 25 Dec).
 - **Two scoring rules were loosened** after the full dev run and before the test run. Without them the result is 57 of 70 (81.4%).
 - Numbers: `uv run python -m tally.score test runs/test-100.jsonl`, from the saved run, with no model call.
 
@@ -69,6 +72,8 @@ The full log: [NOTES.md](NOTES.md).
   In 4 Tally broke its own rule, in 2 it took the item code into the name, and in 3 the label differs from the print.
 - **Dev was too kind.** 62 of 63 there, 61 of 70 on the test. The pilot before it was kinder still: 17 of 17.
 - **The first dev run reached no threshold.** 59 of 63 (93.7%) by the strict rule. Loosening two rules fixed dev, not the test.
+- **Why it stops at a miss.** Fixing it and scoring the same 100 receipts again would prove nothing: they are no longer unseen.
+  A fair second try needs a new set of unseen receipts, which was outside this project's budget and time.
 - **Free model tiers.** Outages and a limit of 20 requests a day stopped the pilot at 15 of 30 receipts. A small prepaid credit replaced them.
 - **Finding a field on a tall photo.** Some boxes sat a line off. Putting the photo on a square canvas first helped.
 - **Near-duplicates.** 4 of 48 altered copies were missed, 2 of them because one reading had extra items at Rp 0. The rule was not

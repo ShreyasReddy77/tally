@@ -48,6 +48,8 @@ Every model call goes through `llm.py`. FastAPI and Next.js on Vercel, Postgres 
 
 Wrong approvals on test: 9 with Tally, 24 if everything is approved. Test run: Rs 49.32, about 71% of it votes. Near-duplicates: 44 of 48
 altered copies flagged, 0 of 51 same-total pairs (synthetic, easy pairs).
+The total was right on 69 of the 70 approved, and the other label has no total: 8 of the 9 mistakes are in the items. Counted after
+the test, so say it as an explanation, never as the result.
 
 ## Three things that did not work
 
